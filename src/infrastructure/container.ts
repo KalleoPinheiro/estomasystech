@@ -37,6 +37,7 @@ import type {
   ClinicalConditionRepository,
   ConditionAssessmentRepository,
   ConditionPhotoRepository,
+  DressingRecordRepository,
   EvolutionNoteRepository,
   InterventionRecordRepository,
   NursingPrescriptionRepository,
@@ -115,6 +116,7 @@ import {
 } from './persistence/drizzle/drizzle-clinical-repositories';
 import { DrizzleCommissionPayoutRepository } from './persistence/drizzle/drizzle-commission-payout-repository';
 import { DrizzleDataSubjectRequestRepository } from './persistence/drizzle/drizzle-data-subject-request-repository';
+import { DrizzleDressingRecordRepository } from './persistence/drizzle/drizzle-dressing-record-repository';
 import {
   DrizzleProcedureKitRepository,
   DrizzleProcedureRepository,
@@ -187,6 +189,7 @@ export interface Services {
   commissionPayouts: CommissionPayoutRepository;
   anamneses: AnamnesisRepository;
   evolutions: EvolutionNoteRepository;
+  dressingRecords: DressingRecordRepository;
   conditions: ClinicalConditionRepository;
   assessments: ConditionAssessmentRepository;
   conditionPhotos: ConditionPhotoRepository;
@@ -532,6 +535,11 @@ export async function getRepositories(tenant: TenantScope): Promise<Services> {
     ),
     anamneses: new DrizzleAnamnesisRepository(db, tenant.clinicId, cipher),
     evolutions: new DrizzleEvolutionNoteRepository(db, tenant.clinicId, cipher),
+    dressingRecords: new DrizzleDressingRecordRepository(
+      db,
+      tenant.clinicId,
+      cipher,
+    ),
     conditions: new DrizzleClinicalConditionRepository(
       db,
       tenant.clinicId,

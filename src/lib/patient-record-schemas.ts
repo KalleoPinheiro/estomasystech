@@ -7,6 +7,13 @@ import {
 } from '@/domain/clinical/clinical-condition';
 import { EXUDATE_LEVELS } from '@/domain/clinical/condition-assessment';
 import {
+  DRESSING_ITEM_ROLES,
+  DRESSING_ITEMS_MAX,
+  DRESSING_TEXT_MAX,
+  PAIN_MAX,
+  PAIN_MIN,
+} from '@/domain/clinical/dressing-record';
+import {
   EXUDATE_TYPES,
   INFECTION_LEVELS,
   WOUND_EDGES,
@@ -244,3 +251,58 @@ export const evaluationSchema = z.object({
 
 export type ConditionBody = z.input<typeof conditionSchema>;
 export type AssessmentBody = z.input<typeof assessmentSchema>;
+
+const dressingText = z.string().max(DRESSING_TEXT_MAX).nullish();
+const painScore = z.number().int().min(PAIN_MIN).max(PAIN_MAX).nullish();
+const laserNumber = z.number().nullish();
+const laserRegionSchema = z
+  .object({
+    wavelengthNm: laserNumber,
+    joulesPerPoint: laserNumber,
+    points: laserNumber,
+  })
+  .nullish();
+
+/**
+ * Curativo em etapas (#963, T4): a forma do corpo; as regras (obrigatórios,
+ * limites do laser, itens) ficam no domínio, que dá a mensagem em português.
+ */
+export const dressingRecordSchema = z.object({
+  appointmentId: z.string().min(1).max(100),
+  conditionId: z.string().min(1).max(100).nullish(),
+  painBefore: painScore,
+  removal: dressingText,
+  cleansingMethod: dressingText,
+  cleansingSolution: dressingText,
+  debridementType: dressingText,
+  debridementResult: dressingText,
+  adjuvantTherapy: dressingText,
+  periwoundProtection: dressingText,
+  primaryCover: z.string().max(DRESSING_TEXT_MAX),
+  secondaryCover: dressingText,
+  fixation: dressingText,
+  guidance: dressingText,
+  painAfter: painScore,
+  nextChangeOn: z.string().max(10),
+  laser: z
+    .object({
+      bed: laserRegionSchema,
+      edge: laserRegionSchema,
+      periwound: laserRegionSchema,
+      pdt: z.boolean().default(false),
+      ilib: z.boolean().default(false),
+    })
+    .nullish(),
+  items: z
+    .array(
+      z.object({
+        role: z.enum(DRESSING_ITEM_ROLES),
+        supplyId: z.string().min(1).max(100),
+        quantity: z.number(),
+      }),
+    )
+    .max(DRESSING_ITEMS_MAX)
+    .default([]),
+});
+
+export type DressingRecordBody = z.infer<typeof dressingRecordSchema>;

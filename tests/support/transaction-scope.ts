@@ -132,6 +132,7 @@ export function inMemoryScope(
     supplyBatches: new InMemorySupplyBatchRepository(),
     anamneses: new InMemoryAnamnesisRepository(),
     evolutions: new InMemoryEvolutionNoteRepository(),
+    dressingRecords: notInMemory('dressingRecords'),
     assessments: new InMemoryConditionAssessmentRepository(),
     partnerShareConsents: new InMemoryPartnerShareConsentRepository(),
     carePlans: new InMemoryCarePlanRepository(),

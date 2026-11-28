@@ -29,6 +29,7 @@ import {
 } from './drizzle-clinical-repositories';
 import { DrizzleCommissionPayoutRepository } from './drizzle-commission-payout-repository';
 import { DrizzleDataSubjectRequestRepository } from './drizzle-data-subject-request-repository';
+import { DrizzleDressingRecordRepository } from './drizzle-dressing-record-repository';
 import {
   DrizzleProcedureKitRepository,
   DrizzleProcedureRepository,
@@ -148,6 +149,11 @@ export class DrizzleTransactionManager implements TransactionManager {
       ),
       anamneses: new DrizzleAnamnesisRepository(tx, this.clinicId, this.cipher),
       evolutions: new DrizzleEvolutionNoteRepository(
+        tx,
+        this.clinicId,
+        this.cipher,
+      ),
+      dressingRecords: new DrizzleDressingRecordRepository(
         tx,
         this.clinicId,
         this.cipher,
