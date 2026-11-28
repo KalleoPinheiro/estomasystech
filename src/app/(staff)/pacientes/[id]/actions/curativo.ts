@@ -2,6 +2,8 @@
 
 import { z } from 'zod';
 import { AddDressingRecord } from '@/application/clinical/add-dressing-record';
+import { DispenseDressingItems } from '@/application/inventory/dispense-dressing-items';
+import { RegisterStockMovement } from '@/application/inventory/register-stock-movement';
 import type { DressingContent } from '@/domain/clinical/dressing-record';
 import { resolveSessionProfessionalId } from '@/lib/auth/session-professional';
 import { CLINIC_STAFF_ROLES } from '@/lib/auth/staff-roles';
@@ -97,6 +99,16 @@ export const addDressingRecord = defineAction({
       content: toContent(input.body),
       items: input.body.items,
     });
+    // Baixa dos insumos na mesma transação (T5, D1): sem saldo vira aviso, não bloqueia.
+    const stockWarnings = await new DispenseDressingItems(
+      tx.supplies,
+      new RegisterStockMovement(
+        tx.supplies,
+        tx.stockMovements,
+        tx.appointments,
+        tx.supplyBatches,
+      ),
+    ).execute(record);
     // Curativo com profissional concede/renova o vínculo, como a evolução (RBAC-19/20).
     if (professionalId) {
       await tx.professionalPatientLinks.ensureLink(
@@ -104,7 +116,7 @@ export const addDressingRecord = defineAction({
         input.patientId,
       );
     }
-    return toDressingRecordDto(record);
+    return { ...toDressingRecordDto(record), stockWarnings };
   },
   audit: ({ input, result }) => ({
     action: 'create',

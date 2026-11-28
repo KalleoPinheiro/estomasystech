@@ -156,6 +156,44 @@ describe('Feature: registrar o curativo em etapas na ficha (#963, T4)', () => {
     expect(exported.dressingRecords.map((d) => d.id)).toEqual([saved.id]);
   });
 
+  it('Dado insumo com saldo e outro sem, Quando registra, Então baixa o que tem, liga à consulta e avisa o resto', async () => {
+    const { patient, appointment, supply: empty } = await seed();
+    const r = await repos();
+    const gaze = Supply.create({
+      name: 'Gaze',
+      unit: 'un',
+      minQty: 0,
+      priceCents: 50,
+    }).registerEntry(10);
+    await r.supplies.save(gaze);
+    signIn('company_admin');
+    const { addDressingRecord } = await actions();
+
+    const result = await addDressingRecord({
+      patientId: patient.id,
+      body: body(appointment.id, {
+        items: [
+          { role: 'cobertura_secundaria', supplyId: gaze.id, quantity: 2 },
+          { role: 'fixacao', supplyId: gaze.id, quantity: 1 },
+          { role: 'cobertura_primaria', supplyId: empty.id, quantity: 1 },
+        ],
+      }),
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.data?.stockWarnings).toEqual([
+      'Estoque insuficiente de Alginato: precisa 1, há 0',
+    ]);
+    const after = await repos();
+    expect((await after.supplies.findById(gaze.id))?.stockQty).toBe(7);
+    const movements = await after.stockMovements.findByAppointmentId(
+      appointment.id,
+    );
+    expect(
+      movements.map((m) => [m.supplyId, m.type, m.quantity, m.reason]),
+    ).toEqual([[gaze.id, 'out', 3, 'Curativo']]);
+  });
+
   it('Dado ferida do paciente, Quando registra ligado a ela, Então guarda a ferida', async () => {
     const { patient, appointment } = await seed();
     const condition = ClinicalCondition.create({

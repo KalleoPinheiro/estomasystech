@@ -33,7 +33,7 @@ export interface AddDressingRecordRepos {
  * Registra o curativo em etapas de uma consulta (#963, T4). A consulta e a
  * ferida precisam ser do paciente e cada insumo precisa existir na empresa;
  * qualquer um fora disso responde "não encontrado", sem dizer se existe em
- * outro lugar. A baixa no estoque vem no T5.
+ * outro lugar. A baixa no estoque fica com `DispenseDressingItems` (T5).
  */
 export class AddDressingRecord {
   constructor(private readonly repos: AddDressingRecordRepos) {}
