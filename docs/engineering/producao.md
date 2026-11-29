@@ -287,6 +287,9 @@ proposital enquanto as migrações não têm `down`
    `SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user;` antes). Se não der,
    rode `npm run data:reencrypt` com a versão em produção (ela ainda converte o nascimento) e confira de novo; com
    pendência, **não aprove o deploy**, porque o nascimento dessas linhas sumiria da ficha.
+   **Release que leva a `0096` (2ª etapa da contração do nascimento):** a mesma conferência, `nascimento=0` na linha
+   `cifra_paciente`, antes do clique. A migração apaga a coluna `birth_date`: o que ainda estivesse só nela se perde.
+   Depois dela o rollback por redeploy só vale até a v0.13.0; tag anterior exige restaurar o backup.
    **Depois dessa conversão, voltar o código a uma versão anterior à `0074` trava o login:** aí o rollback é restaurar o
    backup. Da `v0.11.0` em diante o redeploy da tag basta, com ou sem a `0091`.
 1. **Antes:** a tag `vX.Y.Z` criada, a `main` com o CI verde (E2E e mutação rodam no Actions,

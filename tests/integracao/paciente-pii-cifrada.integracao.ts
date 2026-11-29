@@ -68,7 +68,7 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, Postgres real)',
     await repo.save(patient);
 
     const raw = await db.execute(
-      sql`SELECT full_name, email, phone, cpf, birth_date, birth_date_enc FROM patients WHERE id = ${patient.id}`,
+      sql`SELECT full_name, email, phone, cpf, birth_date_enc FROM patients WHERE id = ${patient.id}`,
     );
     const row = raw.rows[0] as Record<string, string | null>;
     for (const column of [
@@ -80,7 +80,11 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, Postgres real)',
     ]) {
       expect(row[column]).toMatch(/^v1\./);
     }
-    expect(row.birth_date).toBeNull();
+    // A coluna `birth_date` em claro saiu do banco (0096, contração do ADR-096).
+    const columns = await db.execute(
+      sql`SELECT column_name FROM information_schema.columns WHERE table_name = 'patients' AND column_name = 'birth_date'`,
+    );
+    expect(columns.rows).toHaveLength(0);
     expect(JSON.stringify(row)).not.toMatch(
       /Helena|clinica\.example|977776666|52998224725|1985/,
     );
