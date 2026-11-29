@@ -7,6 +7,7 @@ export * from './care-plan';
 export * from './clinic';
 export * from './clinical-condition';
 export * from './data-subject-request';
+export * from './dressing-record';
 export * from './evolution-note';
 export * from './followup';
 export * from './guardian';

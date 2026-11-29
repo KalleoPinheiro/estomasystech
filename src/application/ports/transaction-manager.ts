@@ -16,6 +16,7 @@ import type {
   ClinicalConditionRepository,
   ConditionAssessmentRepository,
   ConditionPhotoRepository,
+  DressingRecordRepository,
   EvolutionNoteRepository,
   InterventionRecordRepository,
   NursingPrescriptionRepository,
@@ -102,6 +103,7 @@ export interface TransactionScope {
   supplyBatches: SupplyBatchRepository;
   anamneses: AnamnesisRepository;
   evolutions: EvolutionNoteRepository;
+  dressingRecords: DressingRecordRepository;
   assessments: ConditionAssessmentRepository;
   partnerShareConsents: PartnerShareConsentRepository;
   carePlans: CarePlanRepository;

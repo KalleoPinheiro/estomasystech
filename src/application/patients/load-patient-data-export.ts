@@ -11,10 +11,12 @@ import type {
   ClinicalConditionRepository,
   ConditionAssessmentRepository,
   ConditionPhotoRepository,
+  DressingRecordRepository,
   EvolutionNoteRepository,
 } from '@/domain/clinical/clinical-repositories';
 import type { ConditionAssessment } from '@/domain/clinical/condition-assessment';
 import type { ConditionPhoto } from '@/domain/clinical/condition-photo';
+import type { DressingRecord } from '@/domain/clinical/dressing-record';
 import type { EvolutionNote } from '@/domain/clinical/evolution-note';
 import type {
   ConsentRecord,
@@ -29,6 +31,7 @@ import type { AppointmentRepository } from '@/domain/scheduling/appointment-repo
 export interface PatientDataExportRepos {
   anamneses: AnamnesisRepository;
   evolutions: EvolutionNoteRepository;
+  dressingRecords: DressingRecordRepository;
   conditions: ClinicalConditionRepository;
   assessments: ConditionAssessmentRepository;
   conditionPhotos: ConditionPhotoRepository;
@@ -45,6 +48,8 @@ export interface PatientDataExport {
   guardian: Guardian | null;
   anamnesis: Anamnesis | null;
   evolutions: EvolutionNote[];
+  /** Curativos em etapas (#963); ausente equivale a nenhum. */
+  dressingRecords?: DressingRecord[];
   conditions: ClinicalCondition[];
   assessments: ConditionAssessment[];
   photos: ConditionPhoto[];
@@ -75,10 +80,11 @@ export async function loadPatientDataExport(
       repos.consentRecords.findByPatientId(id),
     ]);
   const conditionIds = conditions.map((condition) => condition.id);
-  const [assessments, photos, packages] = await Promise.all([
+  const [assessments, photos, packages, dressingRecords] = await Promise.all([
     repos.assessments.findByConditionIds(conditionIds),
     repos.conditionPhotos.findByConditionIds(conditionIds),
     repos.sessionPackages.findByPatientId(id),
+    repos.dressingRecords.findByPatientId(id),
   ]);
   const guardian = patient.guardianId
     ? await repos.guardians.findById(patient.guardianId)
@@ -88,6 +94,7 @@ export async function loadPatientDataExport(
     guardian,
     anamnesis,
     evolutions,
+    dressingRecords,
     conditions,
     assessments,
     photos,
