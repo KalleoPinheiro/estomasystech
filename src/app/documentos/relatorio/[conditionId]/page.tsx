@@ -28,6 +28,7 @@ import { loadBlock } from '@/lib/server/data/load-block';
 import { getPatientRecord } from '@/lib/server/data/patient-record';
 import { findDocumentIssuance } from '@/lib/server/document-issuance';
 import { requireStaffPage } from '@/lib/server/session';
+import { stomaProfileSummary } from '@/lib/stoma-profile-summary';
 import { woundProfileSummary } from '@/lib/wound-profile-summary';
 import { timeSummary, woundExtrasSummary } from '@/lib/wound-time-summary';
 
@@ -87,6 +88,7 @@ export default async function PartnerReportPage({
   );
 
   const profile = woundProfileSummary(condition.data);
+  const stomaProfile = stomaProfileSummary(condition.data);
 
   return (
     <DocumentFrame
@@ -110,6 +112,11 @@ export default async function PartnerReportPage({
       {profile.length > 0 && (
         <p className="mb-1">
           <strong>Ferida:</strong> {profile.join(' · ')}
+        </p>
+      )}
+      {stomaProfile.length > 0 && (
+        <p className="mb-1">
+          <strong>Estomia:</strong> {stomaProfile.join(' · ')}
         </p>
       )}
       <p className="mb-4">

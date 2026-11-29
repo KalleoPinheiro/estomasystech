@@ -4,6 +4,15 @@ import {
 } from '../shared/errors';
 import { newId } from '../shared/id';
 import {
+  normalizeStomaProfile,
+  type StomaConstruction,
+  type StomaPermanence,
+  type StomaProfileProps,
+  type StomaQuadrant,
+  type StomaSurgeryUrgency,
+  validateStomaProfile,
+} from './stoma-profile';
+import {
   normalizeWoundProfile,
   validateWoundProfile,
   type WoundChronicity,
@@ -14,13 +23,22 @@ import {
 export const CONDITION_KINDS = ['stoma', 'wound'] as const;
 export type ConditionKind = (typeof CONDITION_KINDS)[number];
 
-export const STOMA_TYPES = ['colostomia', 'ileostomia', 'urostomia'] as const;
+/** Transversostomia e gastrostomia entraram com o perfil da estomia (#960). */
+export const STOMA_TYPES = [
+  'colostomia',
+  'ileostomia',
+  'urostomia',
+  'transversostomia',
+  'gastrostomia',
+] as const;
 export type StomaType = (typeof STOMA_TYPES)[number];
 
 export const CONDITION_STATUSES = ['active', 'resolved'] as const;
 export type ConditionStatus = (typeof CONDITION_STATUSES)[number];
 
-export interface ClinicalConditionProps extends WoundProfileProps {
+export interface ClinicalConditionProps
+  extends WoundProfileProps,
+    StomaProfileProps {
   patientId: string;
   kind: ConditionKind;
   title: string;
@@ -48,10 +66,11 @@ export class ClinicalCondition {
     }
     if (props.kind === 'stoma' && !props.stomaType) {
       throw new ValidationError(
-        'Estomia exige o tipo (colostomia, ileostomia ou urostomia)',
+        'Estomia exige o tipo (colostomia, ileostomia, urostomia, transversostomia ou gastrostomia)',
       );
     }
     validateWoundProfile(props);
+    validateStomaProfile(props);
 
     return new ClinicalCondition({
       patientId: props.patientId,
@@ -59,6 +78,7 @@ export class ClinicalCondition {
       title,
       stomaType: props.kind === 'stoma' ? props.stomaType : null,
       ...normalizeWoundProfile(props.kind, props),
+      ...normalizeStomaProfile(props.kind, props),
       startedAt: props.startedAt ?? null,
       notes: props.notes ?? null,
       id: newId(),
@@ -108,6 +128,26 @@ export class ClinicalCondition {
 
   get recurrent(): boolean | null {
     return this.state.recurrent ?? null;
+  }
+
+  get surgeryUrgency(): StomaSurgeryUrgency | null {
+    return (this.state.surgeryUrgency as StomaSurgeryUrgency | null) ?? null;
+  }
+
+  get preopMarking(): boolean | null {
+    return this.state.preopMarking ?? null;
+  }
+
+  get permanence(): StomaPermanence | null {
+    return (this.state.permanence as StomaPermanence | null) ?? null;
+  }
+
+  get construction(): StomaConstruction | null {
+    return (this.state.construction as StomaConstruction | null) ?? null;
+  }
+
+  get quadrant(): StomaQuadrant | null {
+    return (this.state.quadrant as StomaQuadrant | null) ?? null;
   }
 
   get startedAt(): Date | null {

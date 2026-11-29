@@ -42,6 +42,7 @@ import type {
   AssessmentBody,
   ConditionBody,
 } from '@/lib/patient-record-schemas';
+import { stomaProfileSummary } from '@/lib/stoma-profile-summary';
 import { isStaleTissueSumError } from '@/lib/wound-criteria';
 import { woundNumbers, woundProfileSummary } from '@/lib/wound-profile-summary';
 import {
@@ -70,6 +71,11 @@ import {
   type WoundExtrasValues,
 } from './assessment-wound-extras';
 import { ConditionPhotos } from './condition-photos';
+import {
+  EMPTY_STOMA_PROFILE,
+  StomaProfileFields,
+  toStomaProfilePayload,
+} from './stoma-profile-fields';
 import {
   EMPTY_WOUND_PROFILE,
   toWoundProfilePayload,
@@ -186,7 +192,10 @@ export function ConditionsSection({
                       {condition.startedAt
                         ? ` · desde ${formatCivilDate(condition.startedAt)}`
                         : ''}
-                      {woundProfileSummary(condition)
+                      {[
+                        ...woundProfileSummary(condition),
+                        ...stomaProfileSummary(condition),
+                      ]
                         .map((part) => ` · ${part}`)
                         .join('')}
                     </span>
@@ -432,6 +441,7 @@ function ConditionForm({
   const [startedAt, setStartedAt] = useState('');
   const [notes, setNotes] = useState('');
   const [profile, setProfile] = useState(EMPTY_WOUND_PROFILE);
+  const [stomaProfile, setStomaProfile] = useState(EMPTY_STOMA_PROFILE);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -457,7 +467,14 @@ function ConditionForm({
                   ConditionBody,
                   'etiology' | 'chronicity' | 'recurrent'
                 >)
-              : {}),
+              : (toStomaProfilePayload(stomaProfile) as Pick<
+                  ConditionBody,
+                  | 'surgeryUrgency'
+                  | 'preopMarking'
+                  | 'permanence'
+                  | 'construction'
+                  | 'quadrant'
+                >)),
           },
         }),
       );
@@ -515,7 +532,9 @@ function ConditionForm({
         />
       </label>
       <label className="font-medium text-sm">
-        Início (cirurgia/lesão)
+        {kind === 'stoma'
+          ? 'Início (data da cirurgia)'
+          : 'Início (cirurgia/lesão)'}
         <Input
           type="date"
           value={startedAt}
@@ -523,6 +542,14 @@ function ConditionForm({
           className="mt-1"
         />
       </label>
+      {kind === 'stoma' && (
+        <StomaProfileFields
+          values={stomaProfile}
+          onChange={(patch) =>
+            setStomaProfile((prev) => ({ ...prev, ...patch }))
+          }
+        />
+      )}
       {kind === 'wound' && (
         <WoundProfileFields
           values={profile}

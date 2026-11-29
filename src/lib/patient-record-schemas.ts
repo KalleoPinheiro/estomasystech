@@ -14,6 +14,12 @@ import {
   PAIN_MIN,
 } from '@/domain/clinical/dressing-record';
 import {
+  STOMA_CONSTRUCTIONS,
+  STOMA_PERMANENCES,
+  STOMA_QUADRANTS,
+  STOMA_SURGERY_URGENCIES,
+} from '@/domain/clinical/stoma-profile';
+import {
   WOUND_CHRONICITIES,
   WOUND_ETIOLOGIES,
 } from '@/domain/clinical/wound-profile';
@@ -71,6 +77,12 @@ export const conditionSchema = z.object({
   etiology: z.enum(WOUND_ETIOLOGIES).nullish(),
   chronicity: z.enum(WOUND_CHRONICITIES).nullish(),
   recurrent: z.boolean().nullish(),
+  // Perfil da estomia (#960): ignorado em ferida pelo domínio.
+  surgeryUrgency: z.enum(STOMA_SURGERY_URGENCIES).nullish(),
+  preopMarking: z.boolean().nullish(),
+  permanence: z.enum(STOMA_PERMANENCES).nullish(),
+  construction: z.enum(STOMA_CONSTRUCTIONS).nullish(),
+  quadrant: z.enum(STOMA_QUADRANTS).nullish(),
 });
 
 export const detArea = z.number().int().min(0).max(3).nullish();
