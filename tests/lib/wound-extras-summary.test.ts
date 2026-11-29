@@ -45,7 +45,7 @@ describe('Feature: Série da avaliação de ferida com o modelo da clínica (#95
         biofilmSigns: ['visible_film'],
       } as unknown as AssessmentDto),
     ).toBe(
-      'Estágio 3 · Túnel 15 mm às 12h · Pele adjacente: eritema, maceração · Dor no curativo 6/10 · Biofilme: película brilhante que volta após a limpeza',
+      'Estágio 3 · Túnel 15 mm às 12h · Pele adjacente: hiperemiada, macerada · Dor no curativo 6/10 · Biofilme: película brilhante que volta após a limpeza',
     );
   });
 

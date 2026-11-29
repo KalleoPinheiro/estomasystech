@@ -148,15 +148,15 @@ export const WOUND_CLASSIFICATION_LABELS: Record<string, string> = {
 /** Pele adjacente, de 10 a 20 cm da borda (#959). */
 export const PERIWOUND_SKIN_LABELS: Record<string, string> = {
   intact: 'Íntegra',
-  erythema: 'Eritema',
-  maceration: 'Maceração',
-  edema: 'Edema',
-  induration: 'Endurecimento',
-  xerosis: 'Ressecamento (xerose)',
-  hyperkeratosis: 'Hiperqueratose',
-  eczema: 'Eczema',
-  hyperpigmentation: 'Hiperpigmentação (dermatite ocre)',
-  excoriation: 'Escoriação',
+  erythema: 'Hiperemiada',
+  maceration: 'Macerada',
+  edema: 'Edemaciada',
+  induration: 'Endurecida',
+  xerosis: 'Ressecada (xerose)',
+  hyperkeratosis: 'Com hiperqueratose',
+  eczema: 'Com eczema',
+  hyperpigmentation: 'Hiperpigmentada (dermatite ocre)',
+  excoriation: 'Escoriada',
 };
 
 /** Sinais de biofilme (#959): o primeiro é direto, os outros indiretos. */

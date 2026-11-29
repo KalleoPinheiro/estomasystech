@@ -73,9 +73,9 @@ describe('Feature: avaliação de ferida com o modelo da clínica (#959)', () =>
     fireEvent.change(screen.getByLabelText(/Posição do túnel/), {
       target: { value: '12' },
     });
-    fireEvent.click(screen.getByText('Maceração'));
-    fireEvent.click(screen.getByText('Endurecimento'));
-    fireEvent.click(screen.getByText('Endurecimento')); // desmarca
+    fireEvent.click(screen.getByText('Macerada'));
+    fireEvent.click(screen.getByText('Endurecida'));
+    fireEvent.click(screen.getByText('Endurecida')); // desmarca
     fireEvent.click(screen.getByText('Esfacelo que se refaz rápido'));
     fireEvent.change(screen.getByLabelText('Dor no curativo (0–10)'), {
       target: { value: '6' },
