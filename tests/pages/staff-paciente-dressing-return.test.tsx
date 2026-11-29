@@ -100,3 +100,39 @@ describe('Feature: retorno sugerido pela próxima troca (#963, T6)', () => {
     expect(await screen.findByText('Erro ao programar o retorno')).toBeTruthy();
   });
 });
+
+describe('Feature: retorno já programado e troca atrasada na ficha (#1030)', () => {
+  const renderWith = (returnStates: PatientDressingsDto['returnStates']) =>
+    renderWithToast(
+      <DressingsSection
+        patientId="pac-1"
+        data={{ ...data, returnStates }}
+        conditions={[]}
+        error={null}
+        isLoading={false}
+        onSaved={vi.fn()}
+        onRetry={vi.fn()}
+        onDirtyChange={vi.fn()}
+      />,
+    );
+
+  it('Dado um retorno já programado, Quando abre a ficha, Então mostra o retorno sem o botão', () => {
+    renderWith({ 'cur-1': 'scheduled' });
+
+    expect(
+      screen.getByText('Retorno programado para 02/12/2026.'),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: /Programar retorno/ }),
+    ).toBeNull();
+  });
+
+  it('Dado a troca já passada sem retorno, Quando abre a ficha, Então destaca o atraso sem o botão', () => {
+    renderWith({ 'cur-1': 'overdue' });
+
+    expect(screen.getByText(/Troca atrasada desde 02\/12\/2026/)).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: /Programar retorno/ }),
+    ).toBeNull();
+  });
+});

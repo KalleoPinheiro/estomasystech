@@ -6,6 +6,29 @@ import { zonedInstant } from '@/domain/shared/time-zone';
 
 export const DRESSING_RETURN_REASON = 'Troca do curativo';
 
+/** O retorno da troca vence ao meio-dia da data, no fuso da clínica. */
+export function dressingReturnDueDate(nextChangeOn: string): Date {
+  const [year, month, day] = nextChangeOn.split('-').map(Number);
+  return zonedInstant(year, month, day, 12, 0);
+}
+
+/**
+ * Retorno pendente que já cobre a troca: mesma consulta e mesmo vencimento.
+ * A ficha usa a mesma regra para mostrar o retorno já programado ao recarregar.
+ */
+export function findDressingReturn(
+  pending: readonly FollowUp[],
+  record: { appointmentId: string; nextChangeOn: string },
+): FollowUp | undefined {
+  const dueDate = dressingReturnDueDate(record.nextChangeOn).getTime();
+  return pending.find(
+    (followUp) =>
+      followUp.status === 'pending' &&
+      followUp.appointmentId === record.appointmentId &&
+      followUp.dueDate.getTime() === dueDate,
+  );
+}
+
 export interface ScheduleDressingReturnInput {
   patientId: string;
   dressingRecordId: string;
@@ -33,22 +56,19 @@ export class ScheduleDressingReturn {
     if (!nextChangeOn) {
       throw new ValidationError('Curativo sem data da próxima troca');
     }
-    const [year, month, day] = nextChangeOn.split('-').map(Number);
-    const dueDate = zonedInstant(year, month, day, 12, 0);
     const pending = await this.followUps.findAll({
       patientId: input.patientId,
       status: 'pending',
     });
-    const existing = pending.find(
-      (followUp) =>
-        followUp.appointmentId === record.appointmentId &&
-        followUp.dueDate.getTime() === dueDate.getTime(),
-    );
+    const existing = findDressingReturn(pending, {
+      appointmentId: record.appointmentId,
+      nextChangeOn,
+    });
     if (existing) return existing;
     const followUp = FollowUp.create({
       patientId: input.patientId,
       appointmentId: record.appointmentId,
-      dueDate,
+      dueDate: dressingReturnDueDate(nextChangeOn),
       reason: DRESSING_RETURN_REASON,
     });
     await this.followUps.save(followUp);

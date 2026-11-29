@@ -1,11 +1,18 @@
 import 'server-only';
-import { startOfZonedDayAfter } from '@/domain/shared/time-zone';
+import { findDressingReturn } from '@/application/clinical/schedule-dressing-return';
+import type { DressingRecord } from '@/domain/clinical/dressing-record';
+import type { FollowUp } from '@/domain/followup/follow-up';
+import { startOfZonedDayAfter, zonedDateKey } from '@/domain/shared/time-zone';
 import { getRepositories } from '@/infrastructure/container';
 import { recordAudit } from '@/lib/audit';
 import { assertPatientAccessibleToProfessional } from '@/lib/auth/professional-patient-scope';
 import type { Session } from '@/lib/auth/session';
 import { sessionScope } from '@/lib/auth/tenant-scope';
-import { type PatientDressingsDto, toDressingRecordDto } from '@/lib/dto';
+import {
+  type DressingReturnState,
+  type PatientDressingsDto,
+  toDressingRecordDto,
+} from '@/lib/dto';
 
 /** Consulta cancelada ou falta não recebe curativo; a concluída sim. */
 const DRESSING_STATUSES: ReadonlySet<string> = new Set([
@@ -13,6 +20,33 @@ const DRESSING_STATUSES: ReadonlySet<string> = new Set([
   'confirmed',
   'completed',
 ]);
+
+/**
+ * Retorno já programado aparece ao recarregar; troca que já passou sem
+ * retorno fica atrasada, sem oferecer o botão (#1030).
+ */
+function returnStatesOf(
+  records: readonly DressingRecord[],
+  pending: readonly FollowUp[],
+  today: string,
+): Record<string, DressingReturnState> {
+  const states: Record<string, DressingReturnState> = {};
+  for (const record of records) {
+    const nextChangeOn = record.content?.nextChangeOn;
+    if (!nextChangeOn) continue;
+    if (
+      findDressingReturn(pending, {
+        appointmentId: record.appointmentId,
+        nextChangeOn,
+      })
+    ) {
+      states[record.id] = 'scheduled';
+    } else if (nextChangeOn < today) {
+      states[record.id] = 'overdue';
+    }
+  }
+  return states;
+}
 
 /** Bastam as últimas consultas: o curativo é registrado na consulta do dia. */
 export const DRESSING_APPOINTMENT_OPTIONS_MAX = 30;
@@ -34,6 +68,7 @@ export async function listPatientDressings(
     dressingRecords,
     appointments,
     supplies,
+    followUps,
     auditEvents,
     professionalPatientLinks,
   } = await getRepositories(sessionScope(session));
@@ -42,11 +77,13 @@ export async function listPatientDressings(
     id,
     professionalPatientLinks,
   );
-  const [records, patientAppointments, allSupplies] = await Promise.all([
-    dressingRecords.findByPatientId(id),
-    appointments.findByPatientId(id),
-    supplies.findAll(),
-  ]);
+  const [records, patientAppointments, allSupplies, pending] =
+    await Promise.all([
+      dressingRecords.findByPatientId(id),
+      appointments.findByPatientId(id),
+      supplies.findAll(),
+      followUps.findAll({ patientId: id, status: 'pending' }),
+    ]);
   recordAudit(auditEvents, session, {
     action: 'read',
     resourceType: 'curativo',
@@ -76,5 +113,6 @@ export async function listPatientDressings(
         unit: supply.unit,
         category: supply.category,
       })),
+    returnStates: returnStatesOf(records, pending, zonedDateKey(now)),
   };
 }

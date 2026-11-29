@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Card } from '@still-void/ui/react';
+import { Button, Card, Icon } from '@still-void/ui/react';
 import { useToast } from '@still-void/ui/react/client';
 import { useEffect, useState } from 'react';
 import {
@@ -23,6 +23,7 @@ import {
 import type {
   ConditionDto,
   DressingRecordDto,
+  DressingReturnState,
   PatientDressingsDto,
 } from '@/lib/dto';
 import { formatCivilDate, formatDateTime } from '@/lib/format';
@@ -137,6 +138,7 @@ export function DressingsSection({
         patientId={patientId}
         records={data.records}
         conditions={conditions}
+        returnStates={data.returnStates ?? {}}
       />
     </div>
   );
@@ -194,10 +196,12 @@ function DressingList({
   patientId,
   records,
   conditions,
+  returnStates,
 }: {
   patientId: string;
   records: DressingRecordDto[];
   conditions: ConditionDto[];
+  returnStates: Record<string, DressingReturnState>;
 }) {
   if (records.length === 0) {
     return <EmptyState message="Nenhum curativo registrado." />;
@@ -220,6 +224,7 @@ function DressingList({
               patientId={patientId}
               dressingRecordId={record.id}
               nextChangeOn={record.content.nextChangeOn}
+              initialState={returnStates[record.id]}
             />
           )}
           {record.items.length > 0 && (
@@ -267,13 +272,17 @@ function ReturnButton({
   patientId,
   dressingRecordId,
   nextChangeOn,
+  initialState,
 }: {
   patientId: string;
   dressingRecordId: string;
   nextChangeOn: string;
+  initialState?: DressingReturnState;
 }) {
   const { toast } = useToast();
-  const [state, setState] = useState<'idle' | 'saving' | 'done'>('idle');
+  const [state, setState] = useState<'idle' | 'saving' | 'done'>(
+    initialState === 'scheduled' ? 'done' : 'idle',
+  );
   const date = formatCivilDate(nextChangeOn);
   const schedule = async () => {
     setState('saving');
@@ -300,13 +309,21 @@ function ReturnButton({
       <p className="mt-2 text-ink-2 text-sm">Retorno programado para {date}.</p>
     );
   }
+  if (initialState === 'overdue') {
+    return (
+      <p className="mt-2 font-medium text-danger text-sm">
+        <Icon name="alert-triangle" /> Troca atrasada desde {date}
+      </p>
+    );
+  }
+  // Em 360 px o rótulo com a data quebra linha em vez de sair do card (#1030).
   return (
     <Button
       type="button"
       variant="secondary"
       disabled={state === 'saving'}
       onClick={schedule}
-      className="mt-3"
+      className="mt-3 h-auto min-h-11 w-full whitespace-normal text-left sm:w-auto"
     >
       {state === 'saving' ? 'Programando…' : `Programar retorno em ${date}`}
     </Button>
