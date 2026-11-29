@@ -76,7 +76,7 @@ function ChipGroup({ legend, options, selected, onToggle }: ChipGroupProps) {
             onClick={() => onToggle(code)}
             className={`rounded-full px-2.5 py-1 font-medium text-xs ${
               selected.includes(code)
-                ? 'bg-accent text-on-accent'
+                ? 'border border-accent bg-accent-soft text-accent-ink'
                 : 'border border-border-strong text-ink-2 hover:bg-surface-2'
             }`}
             variant="outline"
