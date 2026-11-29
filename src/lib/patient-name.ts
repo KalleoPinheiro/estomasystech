@@ -1,4 +1,4 @@
-import { formatDate } from '@/lib/format';
+import { formatCivilDate } from '@/lib/format';
 
 /** Partículas de nome em português: não viram inicial. */
 const PARTICLES = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
@@ -60,5 +60,5 @@ export function listPatientName(
 ): string {
   const name = abbreviatePatientName(row.patientName);
   if (!homonyms.has(row.patientId) || !row.patientBirthDate) return name;
-  return `${name} · nasc. ${formatDate(row.patientBirthDate)}`;
+  return `${name} · nasc. ${formatCivilDate(row.patientBirthDate)}`;
 }
