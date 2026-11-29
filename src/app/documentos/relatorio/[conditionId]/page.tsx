@@ -27,6 +27,7 @@ import { loadBlock } from '@/lib/server/data/load-block';
 import { getPatientRecord } from '@/lib/server/data/patient-record';
 import { findDocumentIssuance } from '@/lib/server/document-issuance';
 import { requireStaffPage } from '@/lib/server/session';
+import { woundProfileSummary } from '@/lib/wound-profile-summary';
 import { timeSummary } from '@/lib/wound-time-summary';
 
 /**
@@ -84,6 +85,8 @@ export default async function PartnerReportPage({
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
 
+  const profile = woundProfileSummary(condition.data);
+
   return (
     <DocumentFrame
       clinic={clinic.data}
@@ -103,6 +106,11 @@ export default async function PartnerReportPage({
           : ''}
         )
       </p>
+      {profile.length > 0 && (
+        <p className="mb-1">
+          <strong>Ferida:</strong> {profile.join(' · ')}
+        </p>
+      )}
       <p className="mb-4">
         <strong>Início do acompanhamento:</strong>{' '}
         {condition.data.startedAt

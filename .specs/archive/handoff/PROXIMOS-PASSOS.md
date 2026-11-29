@@ -26,7 +26,8 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
    `DROP COLUMN birth_date` e o drop dos quatro índices de texto do paciente (`pg_trgm` x3 e `idx_patients_full_name`). Antes
    do deploy que a leva: `nascimento=0` na linha `cifra_paciente` da verificação de integridade (`producao.md` § 3). Rollback
    por redeploy vale até a v0.13.0 (ela já não lê a coluna); tag anterior exige o backup.
-2. **Telas e avaliação:** #959 (campos que faltam na avaliação de ferida), #960 (estomia completa), #962 (Braden e RESVECH 2.0).
+2. **Telas e avaliação:** #959 (1ª parte, perfil da ferida, PRO-RN-49, migração `0097` só aditiva; 2ª parte em seguida: classificação
+   por etiologia, túnel, pele adjacente, dor no curativo, NERDS/STONEES e biofilme), #960 (estomia completa), #962 (Braden e RESVECH 2.0).
 3. **Depois:** #1016 (edição simultânea do insumo, P3), #965 a #967 (timbre, metas, anamnese), #958 e #976 (discovery).
    #961 espera a #376. #968 precisa de print e depende do EST-16. #974 e #975 precisam de print.
 4. **Espera decisão do dono** (regra 5): RM-14 WhatsApp com template da Meta, RM-05 pagamento online (PSP) e RM-17 TISS.

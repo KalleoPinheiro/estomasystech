@@ -52,6 +52,9 @@ export const createCondition = defineAction({
       stomaType: body.stomaType ?? null,
       startedAt: body.startedAt ? new Date(body.startedAt) : null,
       notes: body.notes ?? null,
+      etiology: body.etiology ?? null,
+      chronicity: body.chronicity ?? null,
+      recurrent: body.recurrent ?? null,
     });
     return toConditionDto(condition);
   },

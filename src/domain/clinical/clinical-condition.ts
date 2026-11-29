@@ -3,6 +3,13 @@ import {
   ValidationError,
 } from '../shared/errors';
 import { newId } from '../shared/id';
+import {
+  normalizeWoundProfile,
+  validateWoundProfile,
+  type WoundChronicity,
+  type WoundEtiology,
+  type WoundProfileProps,
+} from './wound-profile';
 
 export const CONDITION_KINDS = ['stoma', 'wound'] as const;
 export type ConditionKind = (typeof CONDITION_KINDS)[number];
@@ -13,7 +20,7 @@ export type StomaType = (typeof STOMA_TYPES)[number];
 export const CONDITION_STATUSES = ['active', 'resolved'] as const;
 export type ConditionStatus = (typeof CONDITION_STATUSES)[number];
 
-export interface ClinicalConditionProps {
+export interface ClinicalConditionProps extends WoundProfileProps {
   patientId: string;
   kind: ConditionKind;
   title: string;
@@ -44,12 +51,14 @@ export class ClinicalCondition {
         'Estomia exige o tipo (colostomia, ileostomia ou urostomia)',
       );
     }
+    validateWoundProfile(props);
 
     return new ClinicalCondition({
       patientId: props.patientId,
       kind: props.kind,
       title,
       stomaType: props.kind === 'stoma' ? props.stomaType : null,
+      ...normalizeWoundProfile(props.kind, props),
       startedAt: props.startedAt ?? null,
       notes: props.notes ?? null,
       id: newId(),
@@ -87,6 +96,18 @@ export class ClinicalCondition {
 
   get stomaType(): StomaType | null {
     return this.state.stomaType ?? null;
+  }
+
+  get etiology(): WoundEtiology | null {
+    return (this.state.etiology as WoundEtiology | null) ?? null;
+  }
+
+  get chronicity(): WoundChronicity | null {
+    return (this.state.chronicity as WoundChronicity | null) ?? null;
+  }
+
+  get recurrent(): boolean | null {
+    return this.state.recurrent ?? null;
   }
 
   get startedAt(): Date | null {

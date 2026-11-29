@@ -68,6 +68,44 @@ export const CONDITION_KIND_LABELS: Record<string, string> = {
   wound: 'Ferida',
 };
 
+/** Etiologia da ferida (#959). */
+export const WOUND_ETIOLOGY_LABELS: Record<string, string> = {
+  pressure_injury: 'Lesão por pressão',
+  burn: 'Queimadura',
+  dehiscence: 'Deiscência cirúrgica',
+  malignant: 'Ferida neoplásica',
+  radiodermatitis: 'Radiodermite',
+  skin_tear: 'Lesão por fricção',
+  incontinence_dermatitis: 'Dermatite associada à incontinência (DAI)',
+  marsi: 'Lesão por adesivo médico (MARSI)',
+  peristomal_dermatitis: 'Dermatite periestomal',
+  kennedy_terminal: 'Úlcera terminal de Kennedy',
+  venous: 'Úlcera venosa',
+  arterial: 'Úlcera arterial',
+  mixed: 'Úlcera mista',
+  diabetic_foot: 'Pé diabético',
+  other: 'Outra',
+};
+
+export const WOUND_CHRONICITY_LABELS: Record<string, string> = {
+  acute: 'Aguda',
+  chronic: 'Crônica',
+};
+
+/** Tempo de evolução legível: dias até 60, depois meses, depois anos. */
+export function formatEvolutionTime(days: number | null): string | null {
+  if (days == null) {
+    return null;
+  }
+  if (days < 60) {
+    return days === 1 ? '1 dia' : `${days} dias`;
+  }
+  if (days < 730) {
+    return `${Math.floor(days / 30)} meses`;
+  }
+  return `${Math.floor(days / 365)} anos`;
+}
+
 export const EXUDATE_LABELS: Record<string, string> = {
   none: 'Nenhum',
   low: 'Baixo',

@@ -4,10 +4,11 @@ import {
   type StomaType,
 } from '@/domain/clinical/clinical-condition';
 import type { ClinicalConditionRepository } from '@/domain/clinical/clinical-repositories';
+import type { WoundProfileProps } from '@/domain/clinical/wound-profile';
 import type { PatientRepository } from '@/domain/patient/patient-repository';
 import { NotFoundError } from '@/domain/shared/errors';
 
-export interface CreateConditionInput {
+export interface CreateConditionInput extends WoundProfileProps {
   patientId: string;
   kind: ConditionKind;
   title: string;

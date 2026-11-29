@@ -42,6 +42,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
       stomaType: body.stomaType ?? null,
       startedAt: body.startedAt ? new Date(body.startedAt) : null,
       notes: body.notes ?? null,
+      etiology: body.etiology ?? null,
+      chronicity: body.chronicity ?? null,
+      recurrent: body.recurrent ?? null,
     });
     recordAudit(auditEvents, guard.session, {
       action: 'create',
