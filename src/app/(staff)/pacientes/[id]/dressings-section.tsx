@@ -312,7 +312,7 @@ function ReturnButton({
   }
   if (initialState === 'overdue') {
     return (
-      <p className="mt-2 font-medium text-danger text-sm">
+      <p className="mt-2 flex items-center gap-1 font-medium text-danger text-sm">
         <Icon name="alert-triangle" /> Troca atrasada desde {date}
       </p>
     );

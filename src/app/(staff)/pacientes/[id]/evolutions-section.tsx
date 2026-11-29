@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Card, Textarea } from '@still-void/ui/react';
+import { Button, Card, NativeSelect, Textarea } from '@still-void/ui/react';
 import { useToast } from '@still-void/ui/react/client';
 import { useEffect, useState } from 'react';
 import {
@@ -12,7 +12,13 @@ import {
 import { SafeForm } from '@/components/safe-form';
 import { unwrapAction } from '@/lib/action-result';
 import { isSessionExpiredError } from '@/lib/client';
-import type { EvolutionNoteDto, ProfessionalOptionDto } from '@/lib/dto';
+import { dressingSummariesFor } from '@/lib/dressing-summary';
+import type {
+  DressingAppointmentOptionDto,
+  DressingRecordDto,
+  EvolutionNoteDto,
+  ProfessionalOptionDto,
+} from '@/lib/dto';
 import { formatDateTime } from '@/lib/format';
 import { useSessionDraft } from '@/lib/use-session-draft';
 import { addEvolutionNote } from './actions/prontuario';
@@ -28,6 +34,13 @@ interface EvolutionsSectionProps {
   onRetry: () => void;
   /** Reporta se há SOAP não salvo — troca de aba pede confirmação (issue #66). */
   onDirtyChange: (dirty: boolean) => void;
+  /** Curativos do paciente: o resumo aparece na evolução da mesma consulta (#963, T7). */
+  dressings?: DressingRecordDto[];
+  /**
+   * Consultas de hoje ou passadas, da mais nova (#1031): a evolução pode citar
+   * uma, com a mais recente já escolhida. Sem consulta, a evolução é avulsa.
+   */
+  appointments?: DressingAppointmentOptionDto[];
 }
 
 const SOAP_FIELDS = [
@@ -60,6 +73,11 @@ const EMPTY: Record<SoapKey, string> = {
 
 const EVOLUTIONS_VISIBLE_DEFAULT = 10;
 
+/** A consulta só entra no corpo quando escolhida: a evolução avulsa segue igual. */
+function evolutionBody(values: Record<SoapKey, string>, appointmentId: string) {
+  return appointmentId ? { ...values, appointmentId } : values;
+}
+
 function visibleEvolutions(
   evolutions: EvolutionNoteDto[],
   showAll: boolean,
@@ -76,9 +94,16 @@ export function EvolutionsSection({
   onSaved,
   onRetry,
   onDirtyChange,
+  dressings,
+  appointments = [],
 }: EvolutionsSectionProps) {
   const { toast } = useToast();
   const [values, setValues] = useState(EMPTY);
+  // `null` = ainda não mexeu: vale a consulta mais recente.
+  const [chosenAppointment, setChosenAppointment] = useState<string | null>(
+    null,
+  );
+  const appointmentId = chosenAppointment ?? appointments[0]?.id ?? '';
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -107,10 +132,16 @@ export function EvolutionsSection({
       // Autoria vem sempre da sessão autenticada no servidor (#64) — o corpo
       // nunca carrega professionalId, então não há como um papel forjar a
       // atribuição de uma nota clínica a outro profissional.
-      await unwrapAction(addEvolutionNote({ patientId, body: values }));
+      await unwrapAction(
+        addEvolutionNote({
+          patientId,
+          body: evolutionBody(values, appointmentId),
+        }),
+      );
       toast({ description: 'Evolução registrada', variant: 'success' });
       draft.dismiss();
       setValues(EMPTY);
+      setChosenAppointment(null);
       setShowForm(false);
       onSaved();
     } catch (err) {
@@ -125,14 +156,16 @@ export function EvolutionsSection({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <p className="text-ink-3 text-sm">
+      {/* flex-wrap (#1027): em 360 px o botão descia cortado na borda direita. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 text-ink-3 text-sm">
           Evoluções são imutáveis após registradas (integridade de prontuário).
         </p>
         <Button
           type="button"
           onClick={() => setShowForm((v) => !v)}
           variant="accent"
+          className="shrink-0"
         >
           {showForm ? 'Fechar' : '+ Nova evolução'}
         </Button>
@@ -145,6 +178,11 @@ export function EvolutionsSection({
         >
           {draft.recovered && <DraftRecoveredAlert action="registre" />}
           {formError && <ErrorAlert message={formError} />}
+          <EvolutionAppointmentSelect
+            appointments={appointments}
+            value={appointmentId}
+            onChange={setChosenAppointment}
+          />
           {SOAP_FIELDS.map((field) => (
             <label key={field.key} className="font-medium text-sm">
               {field.label}
@@ -206,6 +244,12 @@ export function EvolutionsSection({
                     </div>
                   ))}
                 </dl>
+                <DressingSummaries
+                  summaries={dressingSummariesFor(
+                    dressings ?? [],
+                    note.appointmentId,
+                  )}
+                />
               </Card>
             ))}
           </ul>
@@ -222,5 +266,50 @@ export function EvolutionsSection({
         </>
       )}
     </div>
+  );
+}
+
+function DressingSummaries({ summaries }: { summaries: string[] }) {
+  if (summaries.length === 0) return null;
+  return (
+    <div className="mt-3 border-border border-t pt-2 text-sm">
+      <p className="font-semibold text-accent-ink">Curativo da consulta</p>
+      <ul>
+        {summaries.map((summary, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: resumos sem id próprio, lista fixa da consulta.
+          <li key={index}>{summary}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Consulta da evolução (#1031): opcional, para não travar a evolução avulsa. */
+function EvolutionAppointmentSelect({
+  appointments,
+  value,
+  onChange,
+}: {
+  appointments: DressingAppointmentOptionDto[];
+  value: string;
+  onChange: (appointmentId: string) => void;
+}) {
+  if (appointments.length === 0) return null;
+  return (
+    <label className="font-medium text-sm">
+      Consulta
+      <NativeSelect
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="mt-1 w-full"
+      >
+        <option value="">Sem consulta (evolução avulsa)</option>
+        {appointments.map((appointment) => (
+          <option key={appointment.id} value={appointment.id}>
+            {formatDateTime(appointment.startsAt)} · {appointment.procedure}
+          </option>
+        ))}
+      </NativeSelect>
+    </label>
   );
 }
