@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+
+import { fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderWithToast } from '@/../tests/support/render-with-toast';
+import { DressingsSection } from '@/app/(staff)/pacientes/[id]/dressings-section';
+import type { DressingRecordDto, PatientDressingsDto } from '@/lib/dto';
+
+const { scheduleDressingReturn } = vi.hoisted(() => ({
+  scheduleDressingReturn: vi.fn(),
+}));
+vi.mock('@/app/(staff)/pacientes/[id]/actions/curativo', () => ({
+  addDressingRecord: vi.fn(),
+  scheduleDressingReturn,
+}));
+
+const record = {
+  id: 'cur-1',
+  patientId: 'pac-1',
+  appointmentId: 'con-1',
+  conditionId: null,
+  professionalId: null,
+  content: { primaryCover: 'Alginato', nextChangeOn: '2026-12-02' },
+  items: [],
+  createdAt: '2026-11-28T13:00:00.000Z',
+} as unknown as DressingRecordDto;
+
+const data: PatientDressingsDto = {
+  records: [record],
+  appointments: [],
+  supplies: [],
+};
+
+const render = () =>
+  renderWithToast(
+    <DressingsSection
+      patientId="pac-1"
+      data={data}
+      conditions={[]}
+      error={null}
+      isLoading={false}
+      onSaved={vi.fn()}
+      onRetry={vi.fn()}
+      onDirtyChange={vi.fn()}
+    />,
+  );
+
+afterEach(() => {
+  scheduleDressingReturn.mockReset();
+});
+
+describe('Feature: retorno sugerido pela próxima troca (#963, T6)', () => {
+  it('Dado um curativo com próxima troca, Quando a equipe confirma, Então programa o retorno da consulta e avisa a data', async () => {
+    scheduleDressingReturn.mockResolvedValue({
+      success: true,
+      data: { id: 'ret-1' },
+      error: null,
+    });
+    render();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Programar retorno em 02/12/2026' }),
+    );
+
+    expect(
+      await screen.findByText('Retorno programado para 02/12/2026.'),
+    ).toBeTruthy();
+    expect(scheduleDressingReturn).toHaveBeenCalledWith({
+      patientId: 'pac-1',
+      dressingRecordId: 'cur-1',
+    });
+  });
+
+  it('Dado a ação recusada, Quando confirma, Então avisa o erro e o botão volta', async () => {
+    scheduleDressingReturn.mockResolvedValue({
+      success: false,
+      data: null,
+      error: 'Curativo não encontrado',
+    });
+    render();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Programar retorno em 02/12/2026' }),
+    );
+
+    expect(await screen.findByText('Curativo não encontrado')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Programar retorno em 02/12/2026' }),
+    ).toBeTruthy();
+  });
+
+  it('Dado falha sem mensagem, Quando confirma, Então mostra o erro padrão', async () => {
+    scheduleDressingReturn.mockRejectedValue('falha');
+    render();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Programar retorno em 02/12/2026' }),
+    );
+
+    expect(await screen.findByText('Erro ao programar o retorno')).toBeTruthy();
+  });
+});

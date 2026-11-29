@@ -26,7 +26,7 @@ import type {
   PatientDressingsDto,
 } from '@/lib/dto';
 import { formatCivilDate, formatDateTime } from '@/lib/format';
-import { addDressingRecord } from './actions/curativo';
+import { addDressingRecord, scheduleDressingReturn } from './actions/curativo';
 import { DressingFormFields } from './dressing-form';
 
 interface DressingsSectionProps {
@@ -133,7 +133,11 @@ export function DressingsSection({
         />
       )}
 
-      <DressingList records={data.records} conditions={conditions} />
+      <DressingList
+        patientId={patientId}
+        records={data.records}
+        conditions={conditions}
+      />
     </div>
   );
 }
@@ -187,9 +191,11 @@ function DressingFormPanel({
 }
 
 function DressingList({
+  patientId,
   records,
   conditions,
 }: {
+  patientId: string;
   records: DressingRecordDto[];
   conditions: ConditionDto[];
 }) {
@@ -209,6 +215,13 @@ function DressingList({
             )}
           </p>
           <DressingSummary content={record.content} />
+          {record.content && (
+            <ReturnButton
+              patientId={patientId}
+              dressingRecordId={record.id}
+              nextChangeOn={record.content.nextChangeOn}
+            />
+          )}
           {record.items.length > 0 && (
             <p className="mt-2 text-ink-2 text-sm">
               {record.items.length}{' '}
@@ -243,5 +256,59 @@ function DressingSummary({ content }: { content: DressingContent | null }) {
         <dd>{formatCivilDate(content.nextChangeOn)}</dd>
       </div>
     </dl>
+  );
+}
+
+/**
+ * A próxima troca só sugere o retorno (#963, T6; D6): a equipe confirma aqui e
+ * o retorno pendente entra na lista de retornos. Confirmar de novo não duplica.
+ */
+function ReturnButton({
+  patientId,
+  dressingRecordId,
+  nextChangeOn,
+}: {
+  patientId: string;
+  dressingRecordId: string;
+  nextChangeOn: string;
+}) {
+  const { toast } = useToast();
+  const [state, setState] = useState<'idle' | 'saving' | 'done'>('idle');
+  const date = formatCivilDate(nextChangeOn);
+  const schedule = async () => {
+    setState('saving');
+    try {
+      await unwrapAction(
+        scheduleDressingReturn({ patientId, dressingRecordId }),
+      );
+      setState('done');
+      toast({
+        description: `Retorno programado para ${date}`,
+        variant: 'success',
+      });
+    } catch (err) {
+      setState('idle');
+      toast({
+        description:
+          err instanceof Error ? err.message : 'Erro ao programar o retorno',
+        variant: 'danger',
+      });
+    }
+  };
+  if (state === 'done') {
+    return (
+      <p className="mt-2 text-ink-2 text-sm">Retorno programado para {date}.</p>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      disabled={state === 'saving'}
+      onClick={schedule}
+      className="mt-3"
+    >
+      {state === 'saving' ? 'Programando…' : `Programar retorno em ${date}`}
+    </Button>
   );
 }
