@@ -33,6 +33,13 @@ export const INFECTION_SIGNS = [
   'lymphadenopathy',
   'fever',
   'malaise',
+  // NERDS/STONEES e sinais sistêmicos do modelo da clínica (#959).
+  'debris',
+  'wound_enlargement',
+  'probes_to_bone',
+  'satellite_breakdown',
+  'lethargy',
+  'appetite_loss',
 ] as const;
 export type InfectionSign = (typeof INFECTION_SIGNS)[number];
 
@@ -151,13 +158,22 @@ const LOCAL_SIGNS: readonly string[] = [
   'friable_granulation',
   'delayed_healing',
   'biofilm_suspected',
+  'debris',
+  'wound_enlargement',
+  'probes_to_bone',
+  'satellite_breakdown',
 ];
 const SPREADING_SIGNS: readonly string[] = [
   'spreading_erythema',
   'lymphangitis',
   'lymphadenopathy',
 ];
-const SYSTEMIC_SIGNS: readonly string[] = ['fever', 'malaise'];
+const SYSTEMIC_SIGNS: readonly string[] = [
+  'fever',
+  'malaise',
+  'lethargy',
+  'appetite_loss',
+];
 
 const LEVEL_RANK: Record<InfectionLevel, number> = {
   none: 0,

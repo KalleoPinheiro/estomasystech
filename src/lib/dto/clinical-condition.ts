@@ -91,8 +91,30 @@ export interface AssessmentDto {
   epithelialPct?: number | null;
   sloughPct?: number | null;
   necroticPct?: number | null;
+  // Modelo da clínica (#959): presentes só quando preenchidos.
+  woundClassification?: string | null;
+  tunnelDepthMm?: number | null;
+  tunnelClock?: number | null;
+  periwoundSkin?: string[];
+  painAtDressing?: number | null;
+  biofilmSigns?: string[];
   notes: string | null;
   createdAt: string;
+}
+
+/** Campos do modelo da clínica (#959) só quando preenchidos: a avaliação antiga segue igual. */
+function woundExtrasDto(assessment: ConditionAssessment) {
+  const entries = Object.entries({
+    woundClassification: assessment.woundClassification,
+    tunnelDepthMm: assessment.tunnelDepthMm,
+    tunnelClock: assessment.tunnelClock,
+    periwoundSkin: assessment.periwoundSkin,
+    painAtDressing: assessment.painAtDressing,
+    biofilmSigns: assessment.biofilmSigns,
+  }).filter(([, value]) =>
+    Array.isArray(value) ? value.length > 0 : value != null,
+  );
+  return Object.fromEntries(entries) as Partial<AssessmentDto>;
 }
 
 export const toAssessmentDto = (
@@ -120,6 +142,7 @@ export const toAssessmentDto = (
   epithelialPct: assessment.epithelialPct,
   sloughPct: assessment.sloughPct,
   necroticPct: assessment.necroticPct,
+  ...woundExtrasDto(assessment),
   notes: assessment.notes,
   createdAt: assessment.createdAt.toISOString(),
 });

@@ -44,7 +44,11 @@ import type {
 } from '@/lib/patient-record-schemas';
 import { isStaleTissueSumError } from '@/lib/wound-criteria';
 import { woundNumbers, woundProfileSummary } from '@/lib/wound-profile-summary';
-import { timeSummary, tissueProfile } from '@/lib/wound-time-summary';
+import {
+  timeSummary,
+  tissueProfile,
+  woundExtrasSummary,
+} from '@/lib/wound-time-summary';
 import {
   addConditionAssessment,
   createCondition,
@@ -58,6 +62,14 @@ import {
   toTimePayload,
   WoundBaseFields,
 } from './assessment-time-fields';
+import {
+  EMPTY_WOUND_EXTRAS,
+  InfectionScreenAlert,
+  PainAtDressingField,
+  toWoundExtrasPayload,
+  WoundExtrasFields,
+  type WoundExtrasValues,
+} from './assessment-wound-extras';
 import { ConditionPhotos } from './condition-photos';
 import {
   EMPTY_WOUND_PROFILE,
@@ -331,6 +343,11 @@ export function ConditionsSection({
                                   className={infectionCellClass(a)}
                                 >
                                   {timeSummary(a)}
+                                  {woundExtrasSummary(a) && (
+                                    <span className="block text-ink-3">
+                                      {woundExtrasSummary(a)}
+                                    </span>
+                                  )}
                                 </TableCell>
                                 <TableCell
                                   label="Dor"
@@ -556,7 +573,7 @@ function scoreLabel(assessment: AssessmentDto): string {
   return '—';
 }
 
-interface AssessmentFormValues extends TimeFormValues {
+interface AssessmentFormValues extends TimeFormValues, WoundExtrasValues {
   lengthMm: string;
   widthMm: string;
   depthMm: string;
@@ -624,6 +641,7 @@ const toAssessmentPayload = (values: AssessmentFormValues) => ({
   detOvergrowthArea: toNumberOrNull(values.detOvergrowthArea),
   detOvergrowthSeverity: toNumberOrNull(values.detOvergrowthSeverity),
   ...toTimePayload(values),
+  ...toWoundExtrasPayload(values),
   notes: toTextOrNull(values.notes),
 });
 
@@ -644,6 +662,7 @@ const INITIAL_ASSESSMENT_VALUES: AssessmentFormValues = {
   detOvergrowthArea: '',
   detOvergrowthSeverity: '',
   ...EMPTY_TIME_VALUES,
+  ...EMPTY_WOUND_EXTRAS,
   notes: '',
 };
 
@@ -701,6 +720,9 @@ function AssessmentForm({
     setValues((prev) => ({ ...prev, [key]: value }));
 
   const setTime = (patch: Partial<TimeFormValues>) =>
+    setValues((prev) => ({ ...prev, ...patch }));
+
+  const setExtras = (patch: Partial<WoundExtrasValues>) =>
     setValues((prev) => ({ ...prev, ...patch }));
 
   const toggleComplication = (code: string) =>
@@ -783,6 +805,12 @@ function AssessmentForm({
               onExudate={set('exudate')}
             />
             <TimeFields values={values} onChange={setTime} />
+            <InfectionScreenAlert signs={values.infectionSigns} />
+            <WoundExtrasFields
+              etiology={condition.etiology}
+              values={values}
+              onChange={setExtras}
+            />
             <label className="font-medium text-sm">
               Pele perilesional
               <Input
@@ -875,6 +903,12 @@ function AssessmentForm({
             className="mt-1"
           />
         </label>
+        {isWound && (
+          <PainAtDressingField
+            value={values.painAtDressing}
+            onChange={set('painAtDressing')}
+          />
+        )}
         <label className="font-medium text-sm">
           Observações
           <Textarea

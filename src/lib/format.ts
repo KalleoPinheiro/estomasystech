@@ -106,6 +106,70 @@ export function formatEvolutionTime(days: number | null): string | null {
   return `${Math.floor(days / 365)} anos`;
 }
 
+/** Classificação própria de cada etiologia (#959), na avaliação. */
+export const WOUND_CLASSIFICATION_LABELS: Record<string, string> = {
+  stage_1: 'Estágio 1',
+  stage_2: 'Estágio 2',
+  stage_3: 'Estágio 3',
+  stage_4: 'Estágio 4',
+  unstageable: 'Não classificável',
+  deep_tissue: 'Lesão tissular profunda',
+  first_degree: '1º grau',
+  superficial_second_degree: '2º grau superficial',
+  deep_second_degree: '2º grau profundo',
+  third_degree: '3º grau',
+  grade_1: 'Grau 1',
+  grade_2: 'Grau 2',
+  grade_3: 'Grau 3',
+  grade_4: 'Grau 4',
+  grade_5: 'Grau 5',
+  grade_6: 'Grau 6',
+  type_1: 'Tipo 1 (sem perda de pele)',
+  type_2: 'Tipo 2 (perda parcial do retalho)',
+  type_3: 'Tipo 3 (perda total do retalho)',
+  category_1a: '1A (eritema, sem sinal de infecção)',
+  category_1b: '1B (eritema com sinal de infecção)',
+  category_2a: '2A (perda de pele, sem sinal de infecção)',
+  category_2b: '2B (perda de pele com sinal de infecção)',
+  skin_stripping: 'Remoção da epiderme',
+  tension_blister: 'Bolha por tensão',
+  skin_tear: 'Lesão por fricção',
+  irritant_dermatitis: 'Dermatite irritativa',
+  allergic_dermatitis: 'Dermatite alérgica',
+  maceration: 'Maceração',
+  folliculitis: 'Foliculite',
+  l1: 'L1',
+  l2: 'L2',
+  l3: 'L3',
+  l4: 'L4',
+  lx: 'LX',
+};
+
+/** Pele adjacente, de 10 a 20 cm da borda (#959). */
+export const PERIWOUND_SKIN_LABELS: Record<string, string> = {
+  intact: 'Íntegra',
+  erythema: 'Hiperemiada',
+  maceration: 'Macerada',
+  edema: 'Edemaciada',
+  induration: 'Endurecida',
+  xerosis: 'Ressecada (xerose)',
+  hyperkeratosis: 'Com hiperqueratose',
+  eczema: 'Com eczema',
+  hyperpigmentation: 'Hiperpigmentada (dermatite ocre)',
+  excoriation: 'Escoriada',
+};
+
+/** Sinais de biofilme (#959): o primeiro é direto, os outros indiretos. */
+export const BIOFILM_SIGN_LABELS: Record<string, string> = {
+  visible_film: 'Película brilhante que volta após a limpeza',
+  slough_reforms: 'Esfacelo que se refaz rápido',
+  antimicrobial_failure: 'Sem resposta ao antimicrobiano',
+  recurrent_infection: 'Infecção que volta após o tratamento',
+  stalled_healing: 'Sem cicatrização apesar do cuidado ideal',
+  excess_exudate: 'Exsudato em excesso persistente',
+  chronic_inflammation: 'Inflamação crônica de baixo grau',
+};
+
 export const EXUDATE_LABELS: Record<string, string> = {
   none: 'Nenhum',
   low: 'Baixo',
@@ -151,6 +215,12 @@ export const INFECTION_SIGN_LABELS: Record<string, string> = {
   lymphadenopathy: 'Linfadenopatia',
   fever: 'Febre',
   malaise: 'Mal-estar',
+  debris: 'Debris no leito',
+  wound_enlargement: 'Aumento do tamanho',
+  probes_to_bone: 'Toque ósseo (sonda chega ao osso)',
+  satellite_breakdown: 'Novas áreas de ruptura (satélites)',
+  lethargy: 'Letargia',
+  appetite_loss: 'Perda do apetite',
 };
 
 export const WOUND_EDGE_LABELS: Record<string, string> = {

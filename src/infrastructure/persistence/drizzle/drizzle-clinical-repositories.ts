@@ -42,6 +42,10 @@ import {
 } from './schema';
 import { withTenant } from './tenant-scope';
 
+/** Lista de códigos gravada como CSV; vazia vira nulo, como os sinais de infecção. */
+const csvOrNull = (codes: readonly string[]): string | null =>
+  codes.length > 0 ? codes.join(',') : null;
+
 export class DrizzleAnamnesisRepository implements AnamnesisRepository {
   constructor(
     private readonly db: AppDb,
@@ -326,6 +330,12 @@ export class DrizzleConditionAssessmentRepository
       epithelialPct: assessment.epithelialPct,
       sloughPct: assessment.sloughPct,
       necroticPct: assessment.necroticPct,
+      woundClassification: assessment.woundClassification,
+      tunnelDepthMm: assessment.tunnelDepthMm,
+      tunnelClock: assessment.tunnelClock,
+      periwoundSkin: csvOrNull(assessment.periwoundSkin),
+      painAtDressing: assessment.painAtDressing,
+      biofilmSigns: csvOrNull(assessment.biofilmSigns),
       notes: this.cipher.encryptNullable(assessment.notes),
       createdAt: assessment.createdAt,
     });

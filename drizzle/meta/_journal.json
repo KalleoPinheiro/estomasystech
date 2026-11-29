@@ -687,6 +687,13 @@
       "when": 1795971887247,
       "tag": "0097_ferida-perfil",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1795973048197,
+      "tag": "0098_avaliacao-ferida-modelo",
+      "breakpoints": true
     }
   ]
 }

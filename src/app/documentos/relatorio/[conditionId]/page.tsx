@@ -28,7 +28,7 @@ import { getPatientRecord } from '@/lib/server/data/patient-record';
 import { findDocumentIssuance } from '@/lib/server/document-issuance';
 import { requireStaffPage } from '@/lib/server/session';
 import { woundProfileSummary } from '@/lib/wound-profile-summary';
-import { timeSummary } from '@/lib/wound-time-summary';
+import { timeSummary, woundExtrasSummary } from '@/lib/wound-time-summary';
 
 /**
  * Relatório de evolução clínica para o médico parceiro no servidor (#546,
@@ -166,7 +166,12 @@ export default async function PartnerReportPage({
                 <TableCell className="py-1 pr-2">
                   {a.exudate ? (EXUDATE_LABELS[a.exudate] ?? a.exudate) : '—'}
                 </TableCell>
-                <TableCell className="py-1 pr-2">{timeSummary(a)}</TableCell>
+                <TableCell className="py-1 pr-2">
+                  {timeSummary(a)}
+                  {woundExtrasSummary(a) && (
+                    <span className="block">{woundExtrasSummary(a)}</span>
+                  )}
+                </TableCell>
                 <TableCell className="py-1">
                   {a.painScale != null ? `${a.painScale}/10` : '—'}
                 </TableCell>
