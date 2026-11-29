@@ -2,12 +2,13 @@
 
 import { z } from 'zod';
 import { AddDressingRecord } from '@/application/clinical/add-dressing-record';
+import { ScheduleDressingReturn } from '@/application/clinical/schedule-dressing-return';
 import { DispenseDressingItems } from '@/application/inventory/dispense-dressing-items';
 import { RegisterStockMovement } from '@/application/inventory/register-stock-movement';
 import type { DressingContent } from '@/domain/clinical/dressing-record';
 import { resolveSessionProfessionalId } from '@/lib/auth/session-professional';
 import { CLINIC_STAFF_ROLES } from '@/lib/auth/staff-roles';
-import { toDressingRecordDto } from '@/lib/dto';
+import { toDressingRecordDto, toFollowUpDto } from '@/lib/dto';
 import {
   type DressingRecordBody,
   dressingRecordSchema,
@@ -124,4 +125,32 @@ export const addDressingRecord = defineAction({
     resourceId: result.id,
     patientId: input.patientId,
   }),
+});
+
+/**
+ * Retorno pela próxima troca (#963, T6; D6): a data do curativo só sugere, e
+ * a equipe confirma na ficha. Nasce pendente, ligado à consulta do curativo.
+ */
+export const scheduleDressingReturn = defineAction({
+  access: { kind: 'staff', roles: PATIENT_ROLES },
+  input: z.object({ patientId: idSchema, dressingRecordId: idSchema }),
+  authorize: (context) =>
+    authorizePatientAccess(context, context.input.patientId),
+  handler: async ({ input, tx }) => {
+    const { followUp, created } = await new ScheduleDressingReturn(
+      tx.dressingRecords,
+      tx.followUps,
+    ).executeWithOutcome(input);
+    return { ...toFollowUpDto(followUp), created };
+  },
+  // Confirmar de novo devolve o retorno que já existe: não é outra criação.
+  audit: ({ input, result }) =>
+    result.created
+      ? {
+          action: 'create',
+          resourceType: 'follow_up',
+          resourceId: result.id,
+          patientId: input.patientId,
+        }
+      : null,
 });
