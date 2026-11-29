@@ -64,7 +64,6 @@ import {
 } from './assessment-time-fields';
 import {
   EMPTY_WOUND_EXTRAS,
-  InfectionScreenAlert,
   PainAtDressingField,
   toWoundExtrasPayload,
   WoundExtrasFields,
@@ -805,7 +804,6 @@ function AssessmentForm({
               onExudate={set('exudate')}
             />
             <TimeFields values={values} onChange={setTime} />
-            <InfectionScreenAlert signs={values.infectionSigns} />
             <WoundExtrasFields
               etiology={condition.etiology}
               values={values}

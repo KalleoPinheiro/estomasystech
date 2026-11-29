@@ -20,6 +20,7 @@ import {
   tissuePercentTotal,
   WOUND_EDGE_CRITERIA,
 } from '@/lib/wound-criteria';
+import { InfectionScreenAlert } from './assessment-wound-extras';
 
 /** Campos do TIME que o formulário de ferida acrescenta ao tecido e à umidade já existentes. */
 export interface TimeFormValues {
@@ -271,6 +272,7 @@ export function TimeFields({ values, onChange }: TimeFieldsProps) {
             </Button>
           ))}
         </div>
+        <InfectionScreenAlert signs={values.infectionSigns} />
         {warnings.length > 0 && (
           // O papel fica no invólucro: na própria <ul> ele apaga a semântica de lista (axe `listitem`).
           <div role="status">
