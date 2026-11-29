@@ -595,7 +595,7 @@ function DressingsPanel({
   return (
     <section
       aria-labelledby="curativos-titulo"
-      className="mt-6 border-line border-t pt-5"
+      className="mt-6 border-border border-t pt-5"
     >
       <h2 id="curativos-titulo" className="mb-3 font-semibold text-lg">
         Curativos

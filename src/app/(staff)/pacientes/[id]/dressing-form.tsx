@@ -187,7 +187,7 @@ function LaserFields({ form, update }: { form: DressingForm; update: Update }) {
       laser: { ...f.laser, [region]: { ...f.laser[region], [key]: value } },
     }));
   return (
-    <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-3">
+    <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-3">
       <legend className="px-1 font-semibold text-sm">Laser</legend>
       {LASER_REGIONS.map((region) => (
         <div key={region} className="grid gap-2 sm:grid-cols-3">
@@ -255,7 +255,7 @@ function ItemsFields({
   const removeItem = (index: number) =>
     update((f) => ({ ...f, items: f.items.filter((_, i) => i !== index) }));
   return (
-    <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-3">
+    <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-3">
       <legend className="px-1 font-semibold text-sm">
         Insumos usados (saem do estoque)
       </legend>
