@@ -1,6 +1,11 @@
 import { ValidationError } from '../shared/errors';
 import { newId } from '../shared/id';
 import {
+  normalizeStomaAssessment,
+  type StomaAssessmentProps,
+  validateStomaAssessment,
+} from './stoma-assessment';
+import {
   type BiofilmSign,
   type PeriwoundSkinSign,
   parseCodes,
@@ -82,7 +87,8 @@ function pushAreaScore(areaCm2: number): number {
 
 export interface ConditionAssessmentProps
   extends WoundTimeProps,
-    WoundAssessmentExtrasProps {
+    WoundAssessmentExtrasProps,
+    StomaAssessmentProps {
   conditionId: string;
   lengthMm?: number | null;
   widthMm?: number | null;
@@ -137,6 +143,7 @@ export class ConditionAssessment {
     ConditionAssessment.validateDet(props);
     validateWoundTime(props);
     validateWoundAssessmentExtras(props);
+    validateStomaAssessment(props);
     ConditionAssessment.validateComplicationCodes(props.complicationCodes);
   }
 
@@ -242,6 +249,7 @@ export class ConditionAssessment {
       ...ConditionAssessment.normalizeDet(props),
       ...ConditionAssessment.normalizeTime(props),
       ...ConditionAssessment.normalizeExtras(props),
+      ...normalizeStomaAssessment(props),
       notes: ConditionAssessment.normalizeText(props.notes),
       id: newId(),
       createdAt: new Date(),
@@ -430,6 +438,11 @@ export class ConditionAssessment {
 
   get biofilmSigns(): BiofilmSign[] {
     return parseCodes(this.state.biofilmSigns) as BiofilmSign[];
+  }
+
+  /** Campos da avaliação de estomia (#960), com nulo no que não foi preenchido. */
+  get stoma(): Required<StomaAssessmentProps> {
+    return normalizeStomaAssessment(this.state);
   }
 
   get notes(): string | null {

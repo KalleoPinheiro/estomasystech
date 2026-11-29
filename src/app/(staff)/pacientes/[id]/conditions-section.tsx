@@ -42,6 +42,10 @@ import type {
   AssessmentBody,
   ConditionBody,
 } from '@/lib/patient-record-schemas';
+import {
+  hasHighOutput,
+  stomaAssessmentSummary,
+} from '@/lib/stoma-assessment-summary';
 import { stomaProfileSummary } from '@/lib/stoma-profile-summary';
 import { isStaleTissueSumError } from '@/lib/wound-criteria';
 import { woundNumbers, woundProfileSummary } from '@/lib/wound-profile-summary';
@@ -55,6 +59,12 @@ import {
   createCondition,
   resolveCondition as resolveConditionAction,
 } from './actions/prontuario';
+import {
+  EMPTY_STOMA_ASSESSMENT,
+  StomaAssessmentFields,
+  type StomaAssessmentValues,
+  toStomaAssessmentPayload,
+} from './assessment-stoma-fields';
 import {
   EMPTY_TIME_VALUES,
   TimeFields,
@@ -385,6 +395,13 @@ export function ConditionsSection({
                                   className={complicationsCellClass(a)}
                                 >
                                   {complicationsCellText(a)}
+                                  {stomaAssessmentSummary(a.stoma) && (
+                                    <span
+                                      className={`block ${hasHighOutput(a.stoma) ? 'font-semibold text-danger' : 'font-normal text-ink-3'}`}
+                                    >
+                                      {stomaAssessmentSummary(a.stoma)}
+                                    </span>
+                                  )}
                                 </TableCell>
                               </TableRow>
                             ))}
@@ -602,7 +619,10 @@ function scoreLabel(assessment: AssessmentDto): string {
   return '—';
 }
 
-interface AssessmentFormValues extends TimeFormValues, WoundExtrasValues {
+interface AssessmentFormValues
+  extends TimeFormValues,
+    WoundExtrasValues,
+    StomaAssessmentValues {
   lengthMm: string;
   widthMm: string;
   depthMm: string;
@@ -671,6 +691,7 @@ const toAssessmentPayload = (values: AssessmentFormValues) => ({
   detOvergrowthSeverity: toNumberOrNull(values.detOvergrowthSeverity),
   ...toTimePayload(values),
   ...toWoundExtrasPayload(values),
+  ...toStomaAssessmentPayload(values),
   notes: toTextOrNull(values.notes),
 });
 
@@ -692,6 +713,7 @@ const INITIAL_ASSESSMENT_VALUES: AssessmentFormValues = {
   detOvergrowthSeverity: '',
   ...EMPTY_TIME_VALUES,
   ...EMPTY_WOUND_EXTRAS,
+  ...EMPTY_STOMA_ASSESSMENT,
   notes: '',
 };
 
@@ -752,6 +774,9 @@ function AssessmentForm({
     setValues((prev) => ({ ...prev, ...patch }));
 
   const setExtras = (patch: Partial<WoundExtrasValues>) =>
+    setValues((prev) => ({ ...prev, ...patch }));
+
+  const setStoma = (patch: Partial<StomaAssessmentValues>) =>
     setValues((prev) => ({ ...prev, ...patch }));
 
   const toggleComplication = (code: string) =>
@@ -900,6 +925,11 @@ function AssessmentForm({
                 ))}
               </div>
             </div>
+            <StomaAssessmentFields
+              stomaType={condition.stomaType}
+              values={values}
+              onChange={setStoma}
+            />
             <label className="font-medium text-sm">
               Pele periestomal
               <Input

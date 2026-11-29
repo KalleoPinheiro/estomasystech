@@ -28,6 +28,7 @@ import { loadBlock } from '@/lib/server/data/load-block';
 import { getPatientRecord } from '@/lib/server/data/patient-record';
 import { findDocumentIssuance } from '@/lib/server/document-issuance';
 import { requireStaffPage } from '@/lib/server/session';
+import { stomaAssessmentSummary } from '@/lib/stoma-assessment-summary';
 import { stomaProfileSummary } from '@/lib/stoma-profile-summary';
 import { woundProfileSummary } from '@/lib/wound-profile-summary';
 import { timeSummary, woundExtrasSummary } from '@/lib/wound-time-summary';
@@ -178,6 +179,11 @@ export default async function PartnerReportPage({
                   {timeSummary(a)}
                   {woundExtrasSummary(a) && (
                     <span className="block">{woundExtrasSummary(a)}</span>
+                  )}
+                  {stomaAssessmentSummary(a.stoma) && (
+                    <span className="block">
+                      {stomaAssessmentSummary(a.stoma)}
+                    </span>
                   )}
                 </TableCell>
                 <TableCell className="py-1">
