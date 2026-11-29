@@ -38,15 +38,27 @@ const joinLabels = (codes: string[], labels: Record<string, string>) =>
   codes.map((code) => (labels[code] ?? code).toLowerCase()).join(', ');
 
 /**
+ * Túnel com a profundidade e a posição. Só a posição gravada também aparece, marcada como
+ * "profundidade não medida", para o dado não sumir da série nem do relatório (#1047).
+ */
+function tunnelSummary({
+  tunnelDepthMm,
+  tunnelClock,
+}: AssessmentDto): string | null {
+  const clock = tunnelClock ? ` às ${tunnelClock}h` : '';
+  if (tunnelDepthMm != null) {
+    return `Túnel ${tunnelDepthMm} mm${clock}`;
+  }
+  return clock ? `Túnel${clock} (profundidade não medida)` : null;
+}
+
+/**
  * Campos do modelo da clínica (#959) numa linha, para a série na ficha e no relatório:
  * classificação, túnel, pele adjacente, dor no curativo e biofilme. Null quando nenhum foi
  * preenchido (avaliação antiga não muda).
  */
 export function woundExtrasSummary(assessment: AssessmentDto): string | null {
-  const tunnel =
-    assessment.tunnelDepthMm != null
-      ? `Túnel ${assessment.tunnelDepthMm} mm${assessment.tunnelClock ? ` às ${assessment.tunnelClock}h` : ''}`
-      : null;
+  const tunnel = tunnelSummary(assessment);
   const parts = [
     assessment.woundClassification
       ? (WOUND_CLASSIFICATION_LABELS[assessment.woundClassification] ??
