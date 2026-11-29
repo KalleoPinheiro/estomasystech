@@ -528,6 +528,7 @@ function RecordTabPanel({
           onSaved={onChanged}
           onRetry={onChanged}
           onDirtyChange={onEvolutionsDirtyChange}
+          dressings={blocks.dressings?.data?.records}
         />
         <DressingsPanel
           patientId={patientId}

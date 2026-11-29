@@ -12,7 +12,12 @@ import {
 import { SafeForm } from '@/components/safe-form';
 import { unwrapAction } from '@/lib/action-result';
 import { isSessionExpiredError } from '@/lib/client';
-import type { EvolutionNoteDto, ProfessionalOptionDto } from '@/lib/dto';
+import { dressingSummariesFor } from '@/lib/dressing-summary';
+import type {
+  DressingRecordDto,
+  EvolutionNoteDto,
+  ProfessionalOptionDto,
+} from '@/lib/dto';
 import { formatDateTime } from '@/lib/format';
 import { useSessionDraft } from '@/lib/use-session-draft';
 import { addEvolutionNote } from './actions/prontuario';
@@ -28,6 +33,8 @@ interface EvolutionsSectionProps {
   onRetry: () => void;
   /** Reporta se há SOAP não salvo — troca de aba pede confirmação (issue #66). */
   onDirtyChange: (dirty: boolean) => void;
+  /** Curativos do paciente: o resumo aparece na evolução da mesma consulta (#963, T7). */
+  dressings?: DressingRecordDto[];
 }
 
 const SOAP_FIELDS = [
@@ -76,6 +83,7 @@ export function EvolutionsSection({
   onSaved,
   onRetry,
   onDirtyChange,
+  dressings,
 }: EvolutionsSectionProps) {
   const { toast } = useToast();
   const [values, setValues] = useState(EMPTY);
@@ -206,6 +214,12 @@ export function EvolutionsSection({
                     </div>
                   ))}
                 </dl>
+                <DressingSummaries
+                  summaries={dressingSummariesFor(
+                    dressings ?? [],
+                    note.appointmentId,
+                  )}
+                />
               </Card>
             ))}
           </ul>
@@ -221,6 +235,21 @@ export function EvolutionsSection({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+function DressingSummaries({ summaries }: { summaries: string[] }) {
+  if (summaries.length === 0) return null;
+  return (
+    <div className="mt-3 border-border border-t pt-2 text-sm">
+      <p className="font-semibold text-accent-ink">Curativo da consulta</p>
+      <ul>
+        {summaries.map((summary, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: resumos sem id próprio, lista fixa da consulta.
+          <li key={index}>{summary}</li>
+        ))}
+      </ul>
     </div>
   );
 }
