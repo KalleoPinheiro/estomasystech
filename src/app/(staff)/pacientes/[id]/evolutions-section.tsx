@@ -133,14 +133,16 @@ export function EvolutionsSection({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <p className="text-ink-3 text-sm">
+      {/* flex-wrap (#1027): em 360 px o botão descia cortado na borda direita. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 text-ink-3 text-sm">
           Evoluções são imutáveis após registradas (integridade de prontuário).
         </p>
         <Button
           type="button"
           onClick={() => setShowForm((v) => !v)}
           variant="accent"
+          className="shrink-0"
         >
           {showForm ? 'Fechar' : '+ Nova evolução'}
         </Button>
