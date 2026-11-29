@@ -80,7 +80,11 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, Postgres real)',
     ]) {
       expect(row[column]).toMatch(/^v1\./);
     }
-    // TESTE-ALTERADO: o código não conhece mais a coluna legada `birth_date` (contração do ADR-096); a 0096 a remove.
+    // A coluna `birth_date` em claro saiu do banco (0096, contração do ADR-096).
+    const columns = await db.execute(
+      sql`SELECT column_name FROM information_schema.columns WHERE table_name = 'patients' AND column_name = 'birth_date'`,
+    );
+    expect(columns.rows).toHaveLength(0);
     expect(JSON.stringify(row)).not.toMatch(
       /Helena|clinica\.example|977776666|52998224725|1985/,
     );

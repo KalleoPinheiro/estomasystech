@@ -22,10 +22,10 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
 
 ## Fila (ordem)
 
-1. **2ª etapa da contração do nascimento** (ADR-096, classe 3, P1 de segurança). A v0.13.0, que não lê mais `birth_date`,
-   está no ar, então a migração não aditiva pode entrar: `DROP COLUMN birth_date` e o drop dos índices GIN antigos do nome
-   (`pg_trgm` x3 e `idx_patients_full_name`). O `drizzle-kit generate` já emite o `DROP COLUMN`. Rollback dessa release passa a
-   ser backup (a coluna some), a declarar no `release:prepare`.
+1. **2ª etapa da contração do nascimento** (ADR-096, classe 3, P1 de segurança, #1036): em PR (#1037), migração `0096` com o
+   `DROP COLUMN birth_date` e o drop dos quatro índices de texto do paciente (`pg_trgm` x3 e `idx_patients_full_name`). Antes
+   do deploy que a leva: `nascimento=0` na linha `cifra_paciente` da verificação de integridade (`producao.md` § 3). Rollback
+   por redeploy vale até a v0.13.0 (ela já não lê a coluna); tag anterior exige o backup.
 2. **Telas e avaliação:** #959 (campos que faltam na avaliação de ferida), #960 (estomia completa), #962 (Braden e RESVECH 2.0).
 3. **Depois:** #1016 (edição simultânea do insumo, P3), #965 a #967 (timbre, metas, anamnese), #958 e #976 (discovery).
    #961 espera a #376. #968 precisa de print e depende do EST-16. #974 e #975 precisam de print.
