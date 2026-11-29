@@ -47,6 +47,13 @@ export class ScheduleDressingReturn {
   ) {}
 
   async execute(input: ScheduleDressingReturnInput): Promise<FollowUp> {
+    return (await this.executeWithOutcome(input)).followUp;
+  }
+
+  /** Diz também se o retorno nasceu agora: o reaproveitado não entra na trilha como criação. */
+  async executeWithOutcome(
+    input: ScheduleDressingReturnInput,
+  ): Promise<{ followUp: FollowUp; created: boolean }> {
     const records = await this.dressingRecords.findByPatientId(input.patientId);
     const record = records.find((r) => r.id === input.dressingRecordId);
     if (!record) {
@@ -64,7 +71,7 @@ export class ScheduleDressingReturn {
       appointmentId: record.appointmentId,
       nextChangeOn,
     });
-    if (existing) return existing;
+    if (existing) return { followUp: existing, created: false };
     const followUp = FollowUp.create({
       patientId: input.patientId,
       appointmentId: record.appointmentId,
@@ -72,6 +79,6 @@ export class ScheduleDressingReturn {
       reason: DRESSING_RETURN_REASON,
     });
     await this.followUps.save(followUp);
-    return followUp;
+    return { followUp, created: true };
   }
 }

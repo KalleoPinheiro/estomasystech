@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { ToastProvider, TooltipProvider } from '@still-void/ui/react/client';
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithToast } from '@/../tests/support/render-with-toast';
@@ -131,6 +132,44 @@ describe('Feature: retorno já programado e troca atrasada na ficha (#1030)', ()
     renderWith({ 'cur-1': 'overdue' });
 
     expect(screen.getByText(/Troca atrasada desde 02\/12\/2026/)).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: /Programar retorno/ }),
+    ).toBeNull();
+  });
+});
+
+describe('Feature: retorno programado por outro curativo da mesma consulta (#1030)', () => {
+  it('Dado o botão na tela, Quando a leitura nova traz o retorno programado, Então troca o botão pelo retorno', () => {
+    const props = {
+      patientId: 'pac-1',
+      conditions: [],
+      error: null,
+      isLoading: false,
+      onSaved: vi.fn(),
+      onRetry: vi.fn(),
+      onDirtyChange: vi.fn(),
+    };
+    const { rerender } = renderWithToast(
+      <DressingsSection {...props} data={data} />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Programar retorno em 02/12/2026' }),
+    ).toBeTruthy();
+
+    rerender(
+      <ToastProvider>
+        <TooltipProvider delayDuration={300}>
+          <DressingsSection
+            {...props}
+            data={{ ...data, returnStates: { 'cur-1': 'scheduled' } }}
+          />
+        </TooltipProvider>
+      </ToastProvider>,
+    );
+
+    expect(
+      screen.getByText('Retorno programado para 02/12/2026.'),
+    ).toBeTruthy();
     expect(
       screen.queryByRole('button', { name: /Programar retorno/ }),
     ).toBeNull();

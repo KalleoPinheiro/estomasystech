@@ -280,9 +280,10 @@ function ReturnButton({
   initialState?: DressingReturnState;
 }) {
   const { toast } = useToast();
-  const [state, setState] = useState<'idle' | 'saving' | 'done'>(
-    initialState === 'scheduled' ? 'done' : 'idle',
-  );
+  const [localState, setState] = useState<'idle' | 'saving' | 'done'>('idle');
+  // A leitura nova do servidor prevalece: outro curativo da mesma consulta e
+  // data pode ter programado o mesmo retorno.
+  const state = initialState === 'scheduled' ? 'done' : localState;
   const date = formatCivilDate(nextChangeOn);
   const schedule = async () => {
     setState('saving');

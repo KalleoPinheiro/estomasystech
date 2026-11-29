@@ -185,3 +185,18 @@ describe('Feature: retorno sugerido pela próxima troca do curativo (#963, T6)',
     expect(await followUps.findAll({ patientId: PATIENT })).toHaveLength(0);
   });
 });
+
+describe('Feature: trilha só na criação do retorno (CodeRabbit no PR 1028)', () => {
+  it('Dado o primeiro e o segundo clique, Quando confirma, Então só o primeiro diz que criou', async () => {
+    const record = recordOf();
+    const { useCase } = setup([record]);
+    const input = { patientId: PATIENT, dressingRecordId: record.id };
+
+    const first = await useCase.executeWithOutcome(input);
+    const second = await useCase.executeWithOutcome(input);
+
+    expect(first.created).toBe(true);
+    expect(second.created).toBe(false);
+    expect(second.followUp.id).toBe(first.followUp.id);
+  });
+});

@@ -136,17 +136,21 @@ export const scheduleDressingReturn = defineAction({
   input: z.object({ patientId: idSchema, dressingRecordId: idSchema }),
   authorize: (context) =>
     authorizePatientAccess(context, context.input.patientId),
-  handler: async ({ input, tx }) =>
-    toFollowUpDto(
-      await new ScheduleDressingReturn(
-        tx.dressingRecords,
-        tx.followUps,
-      ).execute(input),
-    ),
-  audit: ({ input, result }) => ({
-    action: 'create',
-    resourceType: 'follow_up',
-    resourceId: result.id,
-    patientId: input.patientId,
-  }),
+  handler: async ({ input, tx }) => {
+    const { followUp, created } = await new ScheduleDressingReturn(
+      tx.dressingRecords,
+      tx.followUps,
+    ).executeWithOutcome(input);
+    return { ...toFollowUpDto(followUp), created };
+  },
+  // Confirmar de novo devolve o retorno que já existe: não é outra criação.
+  audit: ({ input, result }) =>
+    result.created
+      ? {
+          action: 'create',
+          resourceType: 'follow_up',
+          resourceId: result.id,
+          patientId: input.patientId,
+        }
+      : null,
 });

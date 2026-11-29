@@ -126,6 +126,10 @@ describe('Feature: programar o retorno pela próxima troca do curativo (#963, T6
       action: 'create',
       resourceType: 'follow_up',
     });
+    // O segundo clique reaproveita o retorno: não entra como outra criação.
+    expect(trail).toHaveLength(1);
+    expect(first.data?.created).toBe(true);
+    expect(second.data?.created).toBe(false);
   });
 
   it('Dado curativo inexistente, Quando confirma o retorno, Então recusa sem criar retorno', async () => {
