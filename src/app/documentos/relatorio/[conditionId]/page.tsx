@@ -11,6 +11,7 @@ import { DocumentFrame } from '@/components/document-frame';
 import { ErrorAlert } from '@/components/feedback';
 import { HealingChart } from '@/components/healing-chart';
 import { isClinicInfoComplete } from '@/domain/clinic/clinic';
+import { CLINICAL_ROLES } from '@/lib/auth/route-family';
 import {
   CONDITION_KIND_LABELS,
   EXUDATE_LABELS,
@@ -44,6 +45,8 @@ export default async function PartnerReportPage({
   const { conditionId } = await params;
   const session = await requireStaffPage({
     next: `/documentos/relatorio/${conditionId}`,
+    // Conteúdo clínico: o Atendente recebe 403, como na aba clínica (#1045).
+    roles: CLINICAL_ROLES,
   });
   const [clinic, condition, assessments] = await Promise.all([
     loadBlock(() => getClinicInfoFor(session)),

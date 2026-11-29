@@ -2,6 +2,7 @@ import 'server-only';
 import { ForbiddenError, NotFoundError } from '@/domain/shared/errors';
 import { getRepositories } from '@/infrastructure/container';
 import { assertPatientLinkedForProfessionalWrite } from '@/lib/auth/professional-patient-scope';
+import { CLINICAL_ROLES } from '@/lib/auth/route-family';
 import type { Session } from '@/lib/auth/session';
 import type { TenantScope } from '@/lib/auth/tenant-scope';
 import type { DocumentType } from './document-issuance';
@@ -11,9 +12,21 @@ import type { DocumentType } from './document-issuance';
  * emissão, o recurso do documento é resolvido por `documentType`+`resourceId`
  * no escopo da empresa, para TODOS os papéis (#674). Recurso inexistente ou de
  * outra empresa é `404` (o escopo não o enxerga); Profissional sem vínculo com
- * o paciente do recurso é `403`. Admin e Atendente com recurso válido passam
- * sem mudança. A tentativa negada não grava.
+ * o paciente do recurso é `403`. Documento com conteúdo clínico (relatório e
+ * plano de cuidados) é `403` para o Atendente, como a aba clínica (#1045). Os
+ * demais, com recurso válido, o Admin e o Atendente emitem sem mudança. A
+ * tentativa negada não grava.
  */
+
+/**
+ * Documentos com conteúdo clínico (#1045, ACE-RN-69): só os papéis de
+ * `CLINICAL_ROLES` abrem a página e emitem. Declaração de comparecimento,
+ * termo de consentimento, recibo e repasse não trazem dado clínico.
+ */
+export const CLINICAL_DOCUMENT_TYPES: readonly DocumentType[] = [
+  'relatorio',
+  'plano-cuidados',
+];
 
 type Repositories = Awaited<ReturnType<typeof getRepositories>>;
 
@@ -96,6 +109,15 @@ export async function authorizeDocumentIssuance(
   const owner = await OWNER_RESOLVERS[documentType](repos, target);
   if (!owner) {
     throw new NotFoundError(ENTITY_LABEL[documentType], target.resourceId);
+  }
+  // Mínimo necessário (#1045). O 404 do recurso vem antes, para todos os papéis (#674).
+  if (
+    CLINICAL_DOCUMENT_TYPES.includes(documentType) &&
+    !CLINICAL_ROLES.includes(session.role)
+  ) {
+    throw new ForbiddenError(
+      'Documento com conteúdo clínico: o seu papel não tem acesso',
+    );
   }
   // O vínculo R4 é só do Profissional; Admin e Atendente só precisam do recurso.
   if (session.role !== 'profissional') return;
