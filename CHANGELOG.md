@@ -1,5 +1,33 @@
 # estomasystech
 
+## 0.13.0
+
+### Minor Changes
+
+- e97d0ad: Configurações: a profissional autônoma que abriu CNPJ troca o CPF pelo CNPJ em "Dados cadastrais". Os documentos novos saem com o CNPJ, e pacientes, agenda e financeiro continuam como estão. A troca fica na auditoria.
+- 5c1386e: Avaliação de ferida com os critérios na tela: cada lista (tecido, exsudato, infecção, aspecto da drenagem e bordas) mostra abaixo o que a opção escolhida quer dizer, o exsudato mostra a faixa de saturação da cobertura (menos de 25%, de 25% a 75%, mais de 75%) e os percentuais de tecido mostram a soma, com aviso quando passa de 100%.
+- c8dc4f0: Na aba Evoluções da ficha do paciente, a nova seção Curativos registra o curativo da consulta em etapas (dor antes e depois, limpeza, desbridamento, coberturas, fixação, orientações e próxima troca), com laser por região, PDT e ILIB, e os insumos usados em cada etapa, que saem do estoque. Falta de saldo aparece como aviso e não impede o registro. O curativo registrado não se edita: para corrigir, registre outro.
+- f46ef20: Cada curativo registrado na ficha oferece "Programar retorno" na data da próxima troca. A equipe confirma com um clique e o retorno pendente entra na lista de retornos, ligado à consulta. Confirmar de novo não duplica.
+   Ao abrir a ficha, o retorno já programado aparece no lugar do botão, e a troca que já passou aparece como atrasada.
+- a470569: Tela Hoje com o botão «+ Novo agendamento»: abre a agenda já com a nova consulta aberta, sem precisar entrar na agenda primeiro.
+- 1c0595c: Materiais: o insumo ganha categoria opcional (Cobertura, Solução, Proteção ou Outro) no cadastro e na edição. É a base para o registro do curativo separar coberturas de soluções.
+- c1db9b2: Ficha do paciente, aba de planos: o Admin gera a proposta do plano de acompanhamento em PDF, com objetivo, frequência, duração, modalidade, terapias, preço da consulta avulsa e do plano (com o preço por consulta), materiais, pagamento, próxima consulta e contato. A proposta vale 1 mês e sempre traz o aviso de que o resultado depende de fatores individuais.
+
+### Patch Changes
+
+- 39e251f: Lista de pacientes: os botões Prontuário, Editar e Desativar (ou Reativar) ficam lado a lado e alinhados em cada paciente, também no celular, onde antes apareciam um embaixo do outro e fora de posição.
+- 83e8405: Lista de pacientes: Prontuário, Editar e Desativar/Reativar ficam numa linha só no celular, no tablet e no computador, e a coluna Ações volta a caber na tela em 768 px; o e-mail longo quebra dentro da coluna Contato.
+- 083e991: Segurança do cadastro: o sistema deixa de ler a antiga coluna da data de nascimento sem cifra; a data de nascimento do paciente vem só da versão cifrada. Nada muda na tela.
+- 653ffa5: Base da baixa no estoque dos insumos do curativo: ao registrar o curativo, os insumos usados nas etapas saem do estoque ligados à consulta, além do kit; falta de saldo vira aviso e não impede o registro. Ainda sem tela; nada muda para a clínica nesta versão.
+- 7cddd90: O curativo só é aceito numa consulta de hoje ou já realizada, também quando a chamada não vem da tela.
+- d4f138a: Base dos insumos usados no curativo: o banco passa a guardar quais insumos do estoque foram usados em cada etapa do curativo e em que quantidade. Ainda sem tela e sem baixa no estoque; nada muda para a clínica nesta versão.
+- 8494d85: Base do laser no curativo: o registro do curativo passa a guardar, cifrado, o laser por região da ferida (comprimento de onda, energia por ponto e número de pontos) e se houve PDT ou ILIB. Ainda sem tela; nada muda para a clínica nesta versão.
+- c0fb84a: Base para registrar o curativo em etapas pela ficha: a gravação confere que a consulta, a ferida e os insumos são do paciente e da empresa, entra na trilha de auditoria e o curativo passa a sair na exportação de dados do titular. Ainda sem tela; nada muda para a clínica nesta versão.
+- e884494: Base do registro do curativo em etapas: o banco passa a guardar, cifrado, cada etapa do curativo da consulta. Ainda sem tela; nada muda para a clínica nesta versão.
+- 756bcb9: A evolução de uma consulta mostra o resumo do curativo feito nela: cobertura, laser quando houve e a próxima troca. No celular (360 px), o botão "+ Nova evolução" volta a aparecer inteiro.
+   A nova evolução pode ser ligada a uma consulta de hoje ou já realizada (a mais recente vem escolhida), ou seguir avulsa.
+- 3ef9267: Materiais: editar um insumo sem mexer na categoria não desfaz mais uma troca de categoria feita por outra pessoa enquanto o formulário estava aberto.
+
 ## 0.12.0
 
 ### Minor Changes
