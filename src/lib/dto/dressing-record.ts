@@ -46,8 +46,16 @@ export interface DressingSupplyOptionDto {
   category: SupplyCategory | null;
 }
 
+/**
+ * Situação do retorno da troca de cada curativo (#1030): `scheduled` quando já
+ * há retorno pendente igual; `overdue` quando a troca já passou sem retorno.
+ * Curativo fora do mapa ainda pode programar o retorno.
+ */
+export type DressingReturnState = 'scheduled' | 'overdue';
+
 export interface PatientDressingsDto {
   records: DressingRecordDto[];
   appointments: DressingAppointmentOptionDto[];
   supplies: DressingSupplyOptionDto[];
+  returnStates?: Record<string, DressingReturnState>;
 }

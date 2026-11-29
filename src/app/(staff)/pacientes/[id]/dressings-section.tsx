@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Card } from '@still-void/ui/react';
+import { Button, Card, Icon } from '@still-void/ui/react';
 import { useToast } from '@still-void/ui/react/client';
 import { useEffect, useState } from 'react';
 import {
@@ -23,10 +23,11 @@ import {
 import type {
   ConditionDto,
   DressingRecordDto,
+  DressingReturnState,
   PatientDressingsDto,
 } from '@/lib/dto';
 import { formatCivilDate, formatDateTime } from '@/lib/format';
-import { addDressingRecord } from './actions/curativo';
+import { addDressingRecord, scheduleDressingReturn } from './actions/curativo';
 import { DressingFormFields } from './dressing-form';
 
 interface DressingsSectionProps {
@@ -133,7 +134,12 @@ export function DressingsSection({
         />
       )}
 
-      <DressingList records={data.records} conditions={conditions} />
+      <DressingList
+        patientId={patientId}
+        records={data.records}
+        conditions={conditions}
+        returnStates={data.returnStates ?? {}}
+      />
     </div>
   );
 }
@@ -187,11 +193,15 @@ function DressingFormPanel({
 }
 
 function DressingList({
+  patientId,
   records,
   conditions,
+  returnStates,
 }: {
+  patientId: string;
   records: DressingRecordDto[];
   conditions: ConditionDto[];
+  returnStates: Record<string, DressingReturnState>;
 }) {
   if (records.length === 0) {
     return <EmptyState message="Nenhum curativo registrado." />;
@@ -209,6 +219,14 @@ function DressingList({
             )}
           </p>
           <DressingSummary content={record.content} />
+          {record.content && (
+            <ReturnButton
+              patientId={patientId}
+              dressingRecordId={record.id}
+              nextChangeOn={record.content.nextChangeOn}
+              initialState={returnStates[record.id]}
+            />
+          )}
           {record.items.length > 0 && (
             <p className="mt-2 text-ink-2 text-sm">
               {record.items.length}{' '}
@@ -243,5 +261,72 @@ function DressingSummary({ content }: { content: DressingContent | null }) {
         <dd>{formatCivilDate(content.nextChangeOn)}</dd>
       </div>
     </dl>
+  );
+}
+
+/**
+ * A próxima troca só sugere o retorno (#963, T6; D6): a equipe confirma aqui e
+ * o retorno pendente entra na lista de retornos. Confirmar de novo não duplica.
+ */
+function ReturnButton({
+  patientId,
+  dressingRecordId,
+  nextChangeOn,
+  initialState,
+}: {
+  patientId: string;
+  dressingRecordId: string;
+  nextChangeOn: string;
+  initialState?: DressingReturnState;
+}) {
+  const { toast } = useToast();
+  const [localState, setState] = useState<'idle' | 'saving' | 'done'>('idle');
+  // A leitura nova do servidor prevalece: outro curativo da mesma consulta e
+  // data pode ter programado o mesmo retorno.
+  const state = initialState === 'scheduled' ? 'done' : localState;
+  const date = formatCivilDate(nextChangeOn);
+  const schedule = async () => {
+    setState('saving');
+    try {
+      await unwrapAction(
+        scheduleDressingReturn({ patientId, dressingRecordId }),
+      );
+      setState('done');
+      toast({
+        description: `Retorno programado para ${date}`,
+        variant: 'success',
+      });
+    } catch (err) {
+      setState('idle');
+      toast({
+        description:
+          err instanceof Error ? err.message : 'Erro ao programar o retorno',
+        variant: 'danger',
+      });
+    }
+  };
+  if (state === 'done') {
+    return (
+      <p className="mt-2 text-ink-2 text-sm">Retorno programado para {date}.</p>
+    );
+  }
+  if (initialState === 'overdue') {
+    return (
+      <p className="mt-2 font-medium text-danger text-sm">
+        <Icon name="alert-triangle" /> Troca atrasada desde {date}
+      </p>
+    );
+  }
+  // Em 360 px o rótulo com a data quebra linha em vez de sair do card (#1030).
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      disabled={state === 'saving'}
+      onClick={schedule}
+      className="mt-3 h-auto min-h-11 w-full whitespace-normal text-left sm:w-auto"
+    >
+      {state === 'saving' ? 'Programando…' : `Programar retorno em ${date}`}
+    </Button>
   );
 }
