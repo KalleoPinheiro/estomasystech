@@ -172,6 +172,15 @@ de integridade (`producao.md` § 3); se houver pendência, `data:reencrypt` com 
 seguinte, migração não aditiva com o `DROP COLUMN birth_date` e o drop dos quatro índices de nome (`pg_trgm` x3 e
 `idx_patients_full_name`), classe 3.
 
+## Contração do nascimento (2ª etapa, 2026-11-29)
+
+Com a v0.13.0 (1ª etapa) em produção, a migração `0096` remove a coluna `birth_date` e os quatro índices de texto do
+paciente (`idx_patients_full_name` e os três GIN `pg_trgm` de nome, e-mail e telefone). Nome, e-mail e telefone só
+existem cifrados e a busca e a ordem rodam em memória: os índices não serviam a nenhuma consulta. Não aditiva, classe 3.
+Pré-condição do deploy: `nascimento=0` na linha `cifra_paciente` da verificação de integridade (`producao.md` § 3).
+Rollback: redeploy da v0.13.0; tag anterior a ela não volta mais sem restaurar o backup. A extensão `pg_trgm` fica
+instalada (outras buscas de texto podem usá-la; removê-la não ganha nada). **Contração do cadastro do paciente feita.**
+
 ## Relacionado
 
 - [ADR-006](006-chave-de-dados-clinicos.md) — chave e formato da cifra; estendido na lista de campos.

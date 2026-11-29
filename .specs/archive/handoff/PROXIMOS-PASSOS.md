@@ -35,10 +35,10 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
 
 - **Na `main`, fora da produção:** #955 critérios legíveis na avaliação de ferida (PRO-RN-41, só texto, sem migração).
 
-1. **Contração da cifra no cadastro** (ADR-096, classe 3, #1005). **1ª etapa em PR:** o código para de ler e gravar
-   `birth_date` (saiu do schema do Drizzle) e o `data:reencrypt` não converte mais o nascimento em claro. Antes do
-   deploy que a leva: `nascimento=0` na linha `cifra_paciente` da verificação de integridade (`producao.md` § 3).
-   **2ª etapa, na release seguinte:** migração com o `DROP COLUMN birth_date` e o drop dos índices GIN antigos do nome.
+1. **Contração da cifra no cadastro** (ADR-096, classe 3, #1005). 1ª etapa em produção na v0.13.0. **2ª etapa em PR:**
+   migração `0096` com o `DROP COLUMN birth_date` e o drop dos quatro índices de texto do paciente. Antes do deploy que
+   a leva: `nascimento=0` na linha `cifra_paciente` da verificação de integridade (`producao.md` § 3); rollback só até a
+   v0.13.0 por redeploy.
 2. **#964**: proposta do Plano de acompanhamento em PDF.
 3. **Depois:** #986 e #987 (autônoma que abre CNPJ, termo neutro), #959, #960, #962 (avaliação e escalas),
    #973 e #971 em PR (telas). #961 espera a #376. #968 precisa de print e depende do EST-16. #974 e #975 precisam de print.
