@@ -43,7 +43,7 @@ describe('Feature: Série da avaliação de ferida com o modelo da clínica (#95
         periwoundSkin: ['erythema', 'maceration'],
         painAtDressing: 6,
         biofilmSigns: ['visible_film'],
-      } as AssessmentDto),
+      } as unknown as AssessmentDto),
     ).toBe(
       'Estágio 3 · Túnel 15 mm às 12h · Pele adjacente: eritema, maceração · Dor no curativo 6/10 · Biofilme: película brilhante que volta após a limpeza',
     );
@@ -57,18 +57,18 @@ describe('Feature: Série da avaliação de ferida com o modelo da clínica (#95
         tunnelDepthMm: 0,
         periwoundSkin: ['xyz'],
         painAtDressing: 0,
-      } as AssessmentDto),
+      } as unknown as AssessmentDto),
     ).toBe('novo · Túnel 0 mm · Pele adjacente: xyz · Dor no curativo 0/10');
   });
 
   it('Dado avaliação antiga, Então não há resumo', () => {
-    expect(woundExtrasSummary(base as AssessmentDto)).toBeNull();
+    expect(woundExtrasSummary(base as unknown as AssessmentDto)).toBeNull();
     expect(
       woundExtrasSummary({
         ...base,
         periwoundSkin: [],
         biofilmSigns: [],
-      } as AssessmentDto),
+      } as unknown as AssessmentDto),
     ).toBeNull();
   });
 
