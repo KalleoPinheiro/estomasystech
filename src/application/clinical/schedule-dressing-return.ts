@@ -2,6 +2,7 @@ import type { DressingRecordRepository } from '@/domain/clinical/clinical-reposi
 import { FollowUp } from '@/domain/followup/follow-up';
 import type { FollowUpRepository } from '@/domain/followup/follow-up-repository';
 import { NotFoundError, ValidationError } from '@/domain/shared/errors';
+import { zonedInstant } from '@/domain/shared/time-zone';
 
 export const DRESSING_RETURN_REASON = 'Troca do curativo';
 
@@ -12,8 +13,8 @@ export interface ScheduleDressingReturnInput {
 
 /**
  * Próxima troca do curativo vira retorno pendente (#963, T6; D6): a data só
- * sugere, e o retorno nasce quando a equipe confirma. Meio-dia UTC cai no
- * mesmo dia civil em todo o Brasil. Confirmar de novo devolve o retorno
+ * sugere, e o retorno nasce quando a equipe confirma. Vence ao meio-dia da
+ * data da troca no fuso da clínica. Confirmar de novo devolve o retorno
  * pendente que já existe para a mesma consulta e data, sem duplicar.
  */
 export class ScheduleDressingReturn {
@@ -32,7 +33,8 @@ export class ScheduleDressingReturn {
     if (!nextChangeOn) {
       throw new ValidationError('Curativo sem data da próxima troca');
     }
-    const dueDate = new Date(`${nextChangeOn}T12:00:00.000Z`);
+    const [year, month, day] = nextChangeOn.split('-').map(Number);
+    const dueDate = zonedInstant(year, month, day, 12, 0);
     const pending = await this.followUps.findAll({
       patientId: input.patientId,
       status: 'pending',
