@@ -90,6 +90,94 @@ export const STOMA_QUADRANT_LABELS: Record<string, string> = {
   midline: 'Linha média',
 };
 
+/** Avaliação de estomia (#960). */
+export const STOMA_MUCOSA_COLOR_LABELS: Record<string, string> = {
+  bright_red: 'Vermelho vivo',
+  pink: 'Rosada',
+  pale: 'Pálida',
+  cyanotic: 'Cianótica',
+  necrotic: 'Necrótica',
+};
+
+export const STOMA_SHAPE_LABELS: Record<string, string> = {
+  round: 'Redondo',
+  oval: 'Ovalado',
+  irregular: 'Irregular',
+};
+
+export const STOMA_HEIGHT_LABELS: Record<string, string> = {
+  protruding: 'Protusa',
+  flush: 'Plana',
+  retracted: 'Retraída',
+  prolapsed: 'Prolapsada',
+};
+
+export const STOMA_DRAINAGE_ANGLE_LABELS: Record<string, string> = {
+  central: 'Central',
+  upper: 'Voltada para cima',
+  lower: 'Voltada para baixo',
+  lateral: 'Lateral',
+};
+
+export const STOMA_EFFLUENT_LABELS: Record<string, string> = {
+  formed: 'Fezes formadas',
+  pasty: 'Fezes pastosas',
+  semi_liquid: 'Fezes semilíquidas',
+  liquid: 'Fezes líquidas',
+  urine: 'Urina',
+  gastric: 'Conteúdo gástrico',
+};
+
+export const APPLIANCE_PIECES_LABELS: Record<string, string> = {
+  one_piece: 'Uma peça',
+  two_piece: 'Duas peças',
+};
+
+export const APPLIANCE_BAG_LABELS: Record<string, string> = {
+  drainable: 'Drenável',
+  closed: 'Fechada',
+  urostomy: 'Para urostomia (com válvula)',
+};
+
+export const APPLIANCE_PLATE_LABELS: Record<string, string> = {
+  flat: 'Placa plana',
+  convex: 'Placa convexa',
+};
+
+export const APPLIANCE_CUT_LABELS: Record<string, string> = {
+  precut: 'Pré-cortada',
+  cut_to_fit: 'Recortável',
+  moldable: 'Moldável',
+};
+
+export const STOMA_ADJUVANT_LABELS: Record<string, string> = {
+  powder: 'Pó',
+  paste: 'Pasta',
+  ring: 'Anel',
+  barrier_spray: 'Spray protetor',
+  belt: 'Cinto',
+  filter: 'Filtro',
+  other: 'Outro',
+};
+
+export const STOMA_SELF_CARE_LABELS: Record<string, string> = {
+  cleaning: 'Limpeza',
+  changing: 'Troca',
+  emptying: 'Esvaziamento',
+};
+
+export const APPLIANCE_SOURCE_LABELS: Record<string, string> = {
+  public_program: 'Programa público (polo)',
+  health_plan: 'Convênio',
+  purchase: 'Compra',
+};
+
+export const GASTROSTOMY_CATHETER_LABELS: Record<string, string> = {
+  balloon_tube: 'Sonda com balão',
+  low_profile: 'Botton (baixo perfil)',
+  internal_bumper: 'Sonda com anteparo interno (PEG)',
+};
+
 export const CONDITION_KIND_LABELS: Record<string, string> = {
   stoma: 'Estomia',
   wound: 'Ferida',

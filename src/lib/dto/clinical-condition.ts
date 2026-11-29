@@ -1,6 +1,8 @@
 import type { ClinicalCondition } from '@/domain/clinical/clinical-condition';
 import type { ConditionAssessment } from '@/domain/clinical/condition-assessment';
 import type { ConditionPhoto } from '@/domain/clinical/condition-photo';
+import type { StomaAssessmentProps } from '@/domain/clinical/stoma-assessment';
+import { parseCodes } from '@/domain/clinical/wound-assessment-extras';
 
 export interface ConditionDto {
   id: string;
@@ -121,8 +123,29 @@ export interface AssessmentDto {
   periwoundSkin?: string[];
   painAtDressing?: number | null;
   biofilmSigns?: string[];
+  // Avaliação de estomia (#960): presente só quando algum campo foi preenchido.
+  stoma?: StomaAssessmentDto;
   notes: string | null;
   createdAt: string;
+}
+
+/** Campos da avaliação de estomia (#960); listas de códigos já separadas. */
+export type StomaAssessmentDto = Partial<
+  Omit<Required<StomaAssessmentProps>, 'stomaAdjuvants' | 'stomaSelfCare'>
+> & { stomaAdjuvants?: string[]; stomaSelfCare?: string[] };
+
+function stomaDto(assessment: ConditionAssessment) {
+  const { stomaAdjuvants, stomaSelfCare, ...rest } = assessment.stoma;
+  const entries = Object.entries({
+    ...rest,
+    stomaAdjuvants: parseCodes(stomaAdjuvants),
+    stomaSelfCare: parseCodes(stomaSelfCare),
+  }).filter(([, value]) =>
+    Array.isArray(value) ? value.length > 0 : value != null,
+  );
+  return entries.length > 0
+    ? { stoma: Object.fromEntries(entries) as StomaAssessmentDto }
+    : {};
 }
 
 /** Campos do modelo da clínica (#959) só quando preenchidos: a avaliação antiga segue igual. */
@@ -166,6 +189,7 @@ export const toAssessmentDto = (
   sloughPct: assessment.sloughPct,
   necroticPct: assessment.necroticPct,
   ...woundExtrasDto(assessment),
+  ...stomaDto(assessment),
   notes: assessment.notes,
   createdAt: assessment.createdAt.toISOString(),
 });

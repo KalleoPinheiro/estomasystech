@@ -7,6 +7,10 @@ import {
   type ExudateLevel,
 } from '@/domain/clinical/condition-assessment';
 import {
+  applicableStomaFields,
+  type StomaAssessmentProps,
+} from '@/domain/clinical/stoma-assessment';
+import {
   validateWoundClassification,
   type WoundAssessmentExtrasProps,
 } from '@/domain/clinical/wound-assessment-extras';
@@ -15,7 +19,8 @@ import { NotFoundError, ValidationError } from '@/domain/shared/errors';
 
 export interface AddConditionAssessmentInput
   extends WoundTimeProps,
-    WoundAssessmentExtrasProps {
+    WoundAssessmentExtrasProps,
+    StomaAssessmentProps {
   conditionId: string;
   lengthMm?: number | null;
   widthMm?: number | null;
@@ -46,7 +51,10 @@ export class AddConditionAssessment {
     }
     // A classificação depende da etiologia gravada na ferida (#959).
     validateWoundClassification(condition.etiology, input.woundClassification);
-    const assessment = ConditionAssessment.create(input);
+    // Campos de estomia só na estomia, e os do cateter só na gastrostomia (#960).
+    const assessment = ConditionAssessment.create(
+      applicableStomaFields(condition.kind, condition.stomaType, input),
+    );
     await this.assessments.save(assessment);
     return assessment;
   }
