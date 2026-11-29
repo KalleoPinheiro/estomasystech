@@ -6,7 +6,8 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
 
 ## Estado
 
-- **Produção:** v0.11.0, publicada em 2026-11-21 pelo *Release deploy* (staging verde em `f32c1f8`). Antes: v0.10.0.
+- **Produção:** v0.13.0, publicada em 2026-11-29 pelo *Release deploy* (release PR #1034, `main` em `fe20fee`). Antes: v0.12.0
+  (2026-11-23). Os itens "na `main`, fora da produção" abaixo anteriores a 2026-11-29 já foram nessas releases.
 - **O que entrou na v0.11.0:** profissional autônoma com CPF (#977, PR #981), diagnósticos SAE cadastrados pela profissional
   (#954, PRs #983 e #982), horas sem sobreposição na nova consulta e data de nascimento no celular (#969, #970, PR #980) e o
   ensaio do rollback sem anotação falsa (PR #950). Issues fechadas à mão: o `Closes #N` do squash não fecha; conferir a cada release.
