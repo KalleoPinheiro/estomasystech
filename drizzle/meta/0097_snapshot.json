@@ -1,6 +1,6 @@
 {
   "id": "82410e38-406f-49c3-ba7c-9015a1fcafe8",
-  "prevId": "7efd0975-c5b2-4395-b882-965227f8f55a",
+  "prevId": "c0bda9d0-71a8-4d21-bb59-ce128b21c327",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5429,12 +5429,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "birth_date": {
-          "name": "birth_date",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "birth_date_enc": {
           "name": "birth_date_enc",
           "type": "text",
@@ -5545,69 +5539,6 @@
           "isUnique": false,
           "concurrently": false,
           "method": "btree",
-          "with": {}
-        },
-        "idx_patients_full_name": {
-          "name": "idx_patients_full_name",
-          "columns": [
-            {
-              "expression": "full_name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_patients_full_name_trgm": {
-          "name": "idx_patients_full_name_trgm",
-          "columns": [
-            {
-              "expression": "full_name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "gin_trgm_ops"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        },
-        "idx_patients_email_trgm": {
-          "name": "idx_patients_email_trgm",
-          "columns": [
-            {
-              "expression": "email",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "gin_trgm_ops"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        },
-        "idx_patients_phone_trgm": {
-          "name": "idx_patients_phone_trgm",
-          "columns": [
-            {
-              "expression": "phone",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "gin_trgm_ops"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
           "with": {}
         },
         "idx_patients_clinic": {
