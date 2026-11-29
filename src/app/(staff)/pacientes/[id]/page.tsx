@@ -3,6 +3,7 @@ import { ErrorAlert } from '@/components/feedback';
 import { NotFoundError } from '@/domain/shared/errors';
 import { describeFailure } from '@/lib/api-response';
 import { classifyRoute, isFamilyAllowedForRole } from '@/lib/auth/route-family';
+import { listPatientDressings } from '@/lib/server/data/dressings';
 import { loadBlock } from '@/lib/server/data/load-block';
 import {
   getPatientAnamnesis,
@@ -55,6 +56,7 @@ export default async function PatientRecordPage({
     packages,
     partnerConsent,
     professionals,
+    dressings,
   ] = await Promise.all([
     patientRead,
     onlyIf('/api/patients/_/anamnesis', () => getPatientAnamnesis(session, id)),
@@ -77,6 +79,9 @@ export default async function PatientRecordPage({
     ),
     onlyIf('/api/patients/_/evolutions', () =>
       listProfessionalOptions(session),
+    ),
+    onlyIf('/api/patients/_/evolutions', () =>
+      listPatientDressings(session, id),
     ),
   ]);
 
@@ -107,6 +112,7 @@ export default async function PatientRecordPage({
       packages={packages}
       partnerConsent={partnerConsent}
       professionals={professionals}
+      dressings={dressings}
     />
   );
 }
