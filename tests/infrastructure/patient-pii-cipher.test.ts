@@ -57,17 +57,35 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, #735/#736/#737)'
       await db.select().from(schema.patients).where(eq(schema.patients.id, id))
     )[0];
 
-  // A coluna legada `birth_date` saiu do schema do código (contração do ADR-096), mas segue no banco até o DROP.
-  const legacyBirth = async (id: string) =>
+  // TESTE-ALTERADO: a coluna legada `birth_date` saiu do banco (0096, 2ª etapa da contração do ADR-096).
+  const patientColumns = async () =>
     (
-      await db.execute<{ birth_date: Date | null }>(
-        sql`SELECT birth_date FROM patients WHERE id = ${id}`,
+      await db.execute<{ column_name: string }>(
+        sql`SELECT column_name FROM information_schema.columns WHERE table_name = 'patients'`,
       )
-    ).rows[0]?.birth_date ?? null;
-  const setLegacyBirth = (id: string, iso: string) =>
-    db.execute(
-      sql`UPDATE patients SET birth_date = ${iso}::timestamptz WHERE id = ${id}`,
-    );
+    ).rows.map((r) => r.column_name);
+
+  it('Dado o banco migrado, Então o nascimento em claro não tem mais coluna: só `birth_date_enc`', async () => {
+    const columns = await patientColumns();
+    expect(columns).toContain('birth_date_enc');
+    expect(columns).not.toContain('birth_date');
+  });
+
+  it('Dado o banco migrado, Então nome, e-mail e telefone do paciente não têm mais índice de texto', async () => {
+    const indexes = (
+      await db.execute<{ indexname: string }>(
+        sql`SELECT indexname FROM pg_indexes WHERE tablename = 'patients'`,
+      )
+    ).rows.map((r) => r.indexname);
+    for (const dropped of [
+      'idx_patients_full_name',
+      'idx_patients_full_name_trgm',
+      'idx_patients_email_trgm',
+      'idx_patients_phone_trgm',
+    ]) {
+      expect(indexes).not.toContain(dropped);
+    }
+  });
 
   const joao = () =>
     Patient.create({
@@ -95,7 +113,6 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, #735/#736/#737)'
     expect(JSON.stringify(row)).not.toMatch(
       /Jo[ãa]o|example\.com|11999990000|52998224725|1980/,
     );
-    expect(await legacyBirth(patient.id)).toBeNull();
     expect(row.cpfHash).toMatch(/^b1\./);
     expect(row.phoneHash).toMatch(/^b1\./);
     expect(row.emailHash).toMatch(/^b1\./);
@@ -125,8 +142,8 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, #735/#736/#737)'
     expect((await repo.findById(patient.id))?.birthDate).toBeNull();
   });
 
-  // TESTE-ALTERADO: contração do ADR-096; o nascimento em claro (`birth_date`) não é mais lido.
-  it('Dado linha legada em claro, Quando ler, Então tolera o texto em claro e ignora o nascimento da coluna legada', async () => {
+  // TESTE-ALTERADO: contração do ADR-096; a coluna `birth_date` não existe mais (0096).
+  it('Dado linha legada em claro, Quando ler, Então tolera o texto em claro e fica sem nascimento', async () => {
     await db.insert(schema.patients).values({
       id: 'legado',
       clinicId: CLINIC,
@@ -135,7 +152,6 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, #735/#736/#737)'
       phone: '+5511988887777',
       createdAt: new Date(),
     });
-    await setLegacyBirth('legado', '1970-01-02T00:00:00Z');
 
     const patient = await repo.findById('legado');
     expect(patient?.fullName).toBe('Maria Legada');
@@ -384,8 +400,7 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, #735/#736/#737)'
       ).toBe(1);
 
       const row = await rawRow(patient.id);
-      // TESTE-ALTERADO: `birth_date` saiu do schema do código (contração do ADR-096).
-      expect(await legacyBirth(patient.id)).toBeNull();
+      // TESTE-ALTERADO: `birth_date` saiu do banco (0096, contração do ADR-096).
       expect(row).toMatchObject({
         cpfHash: null,
         phoneHash: null,
@@ -435,8 +450,8 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, #735/#736/#737)'
   });
 
   describe('backfill (data:reencrypt): cifra o legado, preenche o índice e é idempotente', () => {
-    // TESTE-ALTERADO: contração do ADR-096; o reencrypt não converte mais o nascimento em claro.
-    it('cifra nome, e-mail e telefone em claro, calcula os hashes e não toca na coluna legada do nascimento', async () => {
+    // TESTE-ALTERADO: contração do ADR-096; a coluna legada do nascimento saiu do banco (0096).
+    it('cifra nome, e-mail e telefone em claro, calcula os hashes e não inventa nascimento', async () => {
       await db.insert(schema.patients).values({
         id: 'bf',
         clinicId: CLINIC,
@@ -446,7 +461,6 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, #735/#736/#737)'
         cpf: TEST_CIPHER.encrypt(CPF),
         createdAt: new Date(),
       });
-      await setLegacyBirth('bf', '1990-05-05T00:00:00Z');
 
       expect(await reencryptPatientIdentity(appDb, TEST_CIPHER, BLIND)).toBe(1);
 

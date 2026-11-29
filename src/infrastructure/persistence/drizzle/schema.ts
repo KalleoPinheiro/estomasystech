@@ -467,9 +467,6 @@ export const patients = pgTable(
     phone: text('phone').notNull(),
     // CPF (11 dígitos) cifrado em repouso (ADR-025, #326); null = não informado.
     cpf: text('cpf'),
-    // A coluna legada `birth_date` (em claro) segue no banco até o DROP da
-    // release seguinte (contração do ADR-096), mas o código não a lê nem grava:
-    // fora do schema, nenhum `select()` a nomeia e o rollback por redeploy vale.
     // Nascimento (ISO 8601) cifrado em repouso (ADR-096, #735); null = não informado.
     birthDateEnc: text('birth_date_enc'),
     // Índice cego (HMAC com pepper próprio, ADR-096): busca exata por CPF, telefone
@@ -510,21 +507,8 @@ export const patients = pgTable(
   (table) => [
     index('idx_patients_referrer').on(table.referredByPartnerId),
     index('idx_patients_guardian').on(table.guardianId),
-    // Ordenação padrão das listagens.
-    index('idx_patients_full_name').on(table.fullName),
-    // Busca com ILIKE '%termo%' — GIN + pg_trgm evita full scan.
-    index('idx_patients_full_name_trgm').using(
-      'gin',
-      table.fullName.op('gin_trgm_ops'),
-    ),
-    index('idx_patients_email_trgm').using(
-      'gin',
-      table.email.op('gin_trgm_ops'),
-    ),
-    index('idx_patients_phone_trgm').using(
-      'gin',
-      table.phone.op('gin_trgm_ops'),
-    ),
+    // Nome, e-mail e telefone só existem cifrados: a busca e a ordem por nome
+    // acontecem em memória (ADR-096) e os índices de texto saíram na contração.
     index('idx_patients_clinic').on(table.clinicId),
     index('idx_patients_cpf_hash').on(table.clinicId, table.cpfHash),
     // CPF repetido na mesma clínica é recusado (#738); outra clínica aceita (o
