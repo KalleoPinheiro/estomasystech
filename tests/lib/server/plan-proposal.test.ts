@@ -5,6 +5,7 @@ import {
   ValidationError,
 } from '@/domain/shared/errors';
 import { TimeSlot } from '@/domain/shared/time-slot';
+import { appTimeZone } from '@/domain/shared/time-zone';
 import { getRepositories } from '@/infrastructure/container';
 import type { Session } from '@/lib/auth/session';
 import { clinicScope } from '@/lib/auth/tenant-scope';
@@ -135,7 +136,7 @@ describe('Feature: gerar a proposta do plano (#964)', () => {
     expect(doc.validUntil).not.toBe(doc.issuedOn);
     expect(doc.nextAppointment).toContain(
       sooner.slot.start.toLocaleDateString('pt-BR', {
-        timeZone: 'America/Sao_Paulo',
+        timeZone: appTimeZone(),
       }),
     );
     expect(await emissionsOf(patientId)).toHaveLength(1);
