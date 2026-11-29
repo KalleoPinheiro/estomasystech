@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Input, NativeSelect } from '@still-void/ui/react';
+import { useEffect, useRef } from 'react';
 import {
   classificationsFor,
   infectionScreen,
@@ -92,16 +93,37 @@ function ChipGroup({ legend, options, selected, onToggle }: ChipGroupProps) {
 const toggle = (list: string[], code: string) =>
   list.includes(code) ? list.filter((c) => c !== code) : [...list, code];
 
-/** Triagem de infecção pelos sinais marcados: sistêmico manda encaminhar, NERDS e STONEES orientam. */
+/** Rola sem animação quando a pessoa pediu menos movimento no sistema. */
+const scrollBehavior = (): ScrollBehavior =>
+  globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ? 'auto'
+    : 'smooth';
+
+/**
+ * Triagem de infecção pelos sinais marcados: sistêmico manda encaminhar, NERDS e STONEES orientam.
+ * Fica logo abaixo dos sinais e, quando o aviso aparece ou muda, rola o mínimo para ficar à vista:
+ * no celular o sinal marcado no fim da lista deixava o "encaminhe agora" fora da tela (#1046).
+ * O foco fica no sinal marcado; `role="alert"` anuncia o texto ao leitor de tela.
+ */
 export function InfectionScreenAlert({ signs }: { signs: string[] }) {
   const warnings = infectionScreenWarnings(infectionScreen(signs.join(',')));
+  const ref = useRef<HTMLDivElement>(null);
+  const key = warnings.join('|');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rola de novo só quando o texto do aviso muda
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({
+      block: 'nearest',
+      behavior: scrollBehavior(),
+    });
+  }, [key]);
   if (warnings.length === 0) {
     return null;
   }
   return (
     <div
+      ref={ref}
       role="alert"
-      className="rounded bg-danger-soft px-3 py-2 text-danger text-sm"
+      className="mt-3 rounded bg-danger-soft px-3 py-2 text-danger text-sm"
     >
       {warnings.map((warning) => (
         <p key={warning}>{warning}</p>
