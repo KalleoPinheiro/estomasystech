@@ -14,6 +14,10 @@ import {
   PAIN_MIN,
 } from '@/domain/clinical/dressing-record';
 import {
+  WOUND_CHRONICITIES,
+  WOUND_ETIOLOGIES,
+} from '@/domain/clinical/wound-profile';
+import {
   EXUDATE_TYPES,
   INFECTION_LEVELS,
   WOUND_EDGES,
@@ -63,6 +67,10 @@ export const conditionSchema = z.object({
   stomaType: z.enum(STOMA_TYPES).nullish(),
   startedAt: z.iso.datetime().nullish(),
   notes: z.string().max(5000).nullish(),
+  // Perfil da ferida (#959): ignorado em estomia pelo domínio.
+  etiology: z.enum(WOUND_ETIOLOGIES).nullish(),
+  chronicity: z.enum(WOUND_CHRONICITIES).nullish(),
+  recurrent: z.boolean().nullish(),
 });
 
 export const detArea = z.number().int().min(0).max(3).nullish();

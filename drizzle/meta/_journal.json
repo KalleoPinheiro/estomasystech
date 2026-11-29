@@ -673,6 +673,13 @@
       "when": 1795524180879,
       "tag": "0095_curativo-itens",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795971887247,
+      "tag": "0096_ferida-perfil",
+      "breakpoints": true
     }
   ]
 }

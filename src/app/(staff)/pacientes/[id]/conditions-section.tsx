@@ -43,6 +43,7 @@ import type {
   ConditionBody,
 } from '@/lib/patient-record-schemas';
 import { isStaleTissueSumError } from '@/lib/wound-criteria';
+import { woundNumbers, woundProfileSummary } from '@/lib/wound-profile-summary';
 import { timeSummary, tissueProfile } from '@/lib/wound-time-summary';
 import {
   addConditionAssessment,
@@ -58,6 +59,11 @@ import {
   WoundBaseFields,
 } from './assessment-time-fields';
 import { ConditionPhotos } from './condition-photos';
+import {
+  EMPTY_WOUND_PROFILE,
+  toWoundProfilePayload,
+  WoundProfileFields,
+} from './wound-profile-fields';
 
 // O gráfico só aparece com a condição aberta e traz a lib de gráficos: fora do JS da carga.
 // O reservado tem a altura do gráfico, então abrir a condição não desloca a tabela.
@@ -98,6 +104,8 @@ export function ConditionsSection({
     );
     setAssessments((prev) => ({ ...prev, [conditionId]: result }));
   }, []);
+
+  const numbers = woundNumbers(conditions);
 
   const toggleExpanded = (conditionId: string) => {
     const willOpen = expanded !== conditionId;
@@ -144,12 +152,18 @@ export function ConditionsSection({
       ) : (
         <ul className="flex flex-col gap-3">
           {conditions.map((condition) => {
+            const woundNumber = numbers.get(condition.id);
             const conditionAssessments = assessments[condition.id] ?? [];
             const isOpen = expanded === condition.id;
             return (
               <Card as="li" key={condition.id} className="p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
+                    {woundNumber && (
+                      <span className="mr-2 font-semibold text-accent-ink text-xs uppercase">
+                        Ferida {woundNumber}
+                      </span>
+                    )}
                     <span className="mr-2 font-medium">{condition.title}</span>
                     <span className="mr-2 text-ink-3 text-xs">
                       {CONDITION_KIND_LABELS[condition.kind]}
@@ -159,6 +173,9 @@ export function ConditionsSection({
                       {condition.startedAt
                         ? ` · desde ${formatDate(condition.startedAt)}`
                         : ''}
+                      {woundProfileSummary(condition)
+                        .map((part) => ` · ${part}`)
+                        .join('')}
                     </span>
                     <StatusBadge
                       status={
@@ -395,6 +412,7 @@ function ConditionForm({
   const [stomaType, setStomaType] = useState('colostomia');
   const [startedAt, setStartedAt] = useState('');
   const [notes, setNotes] = useState('');
+  const [profile, setProfile] = useState(EMPTY_WOUND_PROFILE);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -415,6 +433,12 @@ function ConditionForm({
               : null) as ConditionBody['stomaType'],
             startedAt: startedAt ? new Date(startedAt).toISOString() : null,
             notes: notes || null,
+            ...(kind === 'wound'
+              ? (toWoundProfilePayload(profile) as Pick<
+                  ConditionBody,
+                  'etiology' | 'chronicity' | 'recurrent'
+                >)
+              : {}),
           },
         }),
       );
@@ -480,6 +504,13 @@ function ConditionForm({
           className="mt-1"
         />
       </label>
+      {kind === 'wound' && (
+        <WoundProfileFields
+          values={profile}
+          startedAt={startedAt}
+          onChange={(patch) => setProfile((prev) => ({ ...prev, ...patch }))}
+        />
+      )}
       <label className="font-medium text-sm">
         Observações
         <Textarea

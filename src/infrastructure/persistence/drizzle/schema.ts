@@ -759,6 +759,11 @@ export const clinicalConditions = pgTable(
     kind: text('kind').notNull(),
     title: text('title').notNull(),
     stomaType: text('stoma_type'),
+    // Perfil da ferida (#959): nulos em estomia e nas condições anteriores;
+    // vocabulário em domain/clinical/wound-profile.ts.
+    etiology: text('etiology'),
+    chronicity: text('chronicity'),
+    recurrent: boolean('recurrent'),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }),
     notes: text('notes'),
     status: text('status').notNull(),
@@ -770,6 +775,14 @@ export const clinicalConditions = pgTable(
   (table) => [
     index('idx_clinical_conditions_patient').on(table.patientId),
     index('idx_clinical_conditions_clinic').on(table.clinicId),
+    check(
+      'clinical_conditions_etiology_check',
+      sql`${table.etiology} IN ('pressure_injury', 'burn', 'dehiscence', 'malignant', 'radiodermatitis', 'skin_tear', 'incontinence_dermatitis', 'marsi', 'peristomal_dermatitis', 'kennedy_terminal', 'venous', 'arterial', 'mixed', 'diabetic_foot', 'other')`,
+    ),
+    check(
+      'clinical_conditions_chronicity_check',
+      sql`${table.chronicity} IN ('acute', 'chronic')`,
+    ),
   ],
 );
 

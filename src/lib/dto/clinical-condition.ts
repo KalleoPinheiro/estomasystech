@@ -8,6 +8,10 @@ export interface ConditionDto {
   kind: string;
   title: string;
   stomaType: string | null;
+  // Perfil da ferida (#959): opcionais no tipo porque condições anteriores não os trazem.
+  etiology?: string | null;
+  chronicity?: string | null;
+  recurrent?: boolean | null;
   startedAt: string | null;
   notes: string | null;
   status: string;
@@ -20,6 +24,14 @@ export const toConditionDto = (condition: ClinicalCondition): ConditionDto => ({
   kind: condition.kind,
   title: condition.title,
   stomaType: condition.stomaType,
+  // Só a ferida tem perfil (#959): a estomia segue com o DTO de antes.
+  ...(condition.kind === 'wound'
+    ? {
+        etiology: condition.etiology,
+        chronicity: condition.chronicity,
+        recurrent: condition.recurrent,
+      }
+    : {}),
   startedAt: condition.startedAt?.toISOString() ?? null,
   notes: condition.notes,
   status: condition.status,
