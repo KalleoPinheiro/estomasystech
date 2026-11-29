@@ -823,6 +823,14 @@ export const conditionAssessments = pgTable(
     epithelialPct: integer('epithelial_pct'),
     sloughPct: integer('slough_pct'),
     necroticPct: integer('necrotic_pct'),
+    // Modelo da clínica (#959): classificação da etiologia, túnel, pele adjacente,
+    // dor no curativo e biofilme. Nulos antes; vocabulário em wound-assessment-extras.ts.
+    woundClassification: text('wound_classification'),
+    tunnelDepthMm: integer('tunnel_depth_mm'),
+    tunnelClock: integer('tunnel_clock'),
+    periwoundSkin: text('periwound_skin'),
+    painAtDressing: integer('pain_at_dressing'),
+    biofilmSigns: text('biofilm_signs'),
     notes: text('notes'),
     createdAt: timestamp('created_at', {
       withTimezone: true,
@@ -843,6 +851,14 @@ export const conditionAssessments = pgTable(
     check(
       'condition_assessments_exudate_type_check',
       sql`${table.exudateType} IN ('serous', 'serosanguineous', 'sanguineous', 'purulent')`,
+    ),
+    check(
+      'condition_assessments_tunnel_clock_check',
+      sql`${table.tunnelClock} BETWEEN 1 AND 12`,
+    ),
+    check(
+      'condition_assessments_pain_at_dressing_check',
+      sql`${table.painAtDressing} BETWEEN 0 AND 10`,
     ),
     check(
       'condition_assessments_tissue_pct_check',

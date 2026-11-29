@@ -6,10 +6,16 @@ import {
   ConditionAssessment,
   type ExudateLevel,
 } from '@/domain/clinical/condition-assessment';
+import {
+  validateWoundClassification,
+  type WoundAssessmentExtrasProps,
+} from '@/domain/clinical/wound-assessment-extras';
 import type { WoundTimeProps } from '@/domain/clinical/wound-time';
 import { NotFoundError, ValidationError } from '@/domain/shared/errors';
 
-export interface AddConditionAssessmentInput extends WoundTimeProps {
+export interface AddConditionAssessmentInput
+  extends WoundTimeProps,
+    WoundAssessmentExtrasProps {
   conditionId: string;
   lengthMm?: number | null;
   widthMm?: number | null;
@@ -38,6 +44,8 @@ export class AddConditionAssessment {
     if (!condition.isActive) {
       throw new ValidationError('Não é possível avaliar condição já resolvida');
     }
+    // A classificação depende da etiologia gravada na ferida (#959).
+    validateWoundClassification(condition.etiology, input.woundClassification);
     const assessment = ConditionAssessment.create(input);
     await this.assessments.save(assessment);
     return assessment;

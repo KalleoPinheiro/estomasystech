@@ -102,6 +102,13 @@ export const assessmentSchema = z.object({
   epithelialPct: tissuePct,
   sloughPct: tissuePct,
   necroticPct: tissuePct,
+  // Modelo da clínica (#959): o domínio confere os códigos e a classificação contra a etiologia.
+  woundClassification: z.string().max(40).nullish(),
+  tunnelDepthMm: z.number().int().min(0).max(10_000).nullish(),
+  tunnelClock: z.number().int().min(1).max(12).nullish(),
+  periwoundSkin: z.string().max(500).nullish(),
+  painAtDressing: z.number().int().min(0).max(10).nullish(),
+  biofilmSigns: z.string().max(500).nullish(),
   notes: z.string().max(5000).nullish(),
 });
 

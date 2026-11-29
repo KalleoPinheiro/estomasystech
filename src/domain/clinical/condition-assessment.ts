@@ -1,6 +1,13 @@
 import { ValidationError } from '../shared/errors';
 import { newId } from '../shared/id';
 import {
+  type BiofilmSign,
+  type PeriwoundSkinSign,
+  parseCodes,
+  validateWoundAssessmentExtras,
+  type WoundAssessmentExtrasProps,
+} from './wound-assessment-extras';
+import {
   type ExudateType,
   type InfectionLevel,
   type InfectionSign,
@@ -73,7 +80,9 @@ function pushAreaScore(areaCm2: number): number {
   return step ? step[1] : 10;
 }
 
-export interface ConditionAssessmentProps extends WoundTimeProps {
+export interface ConditionAssessmentProps
+  extends WoundTimeProps,
+    WoundAssessmentExtrasProps {
   conditionId: string;
   lengthMm?: number | null;
   widthMm?: number | null;
@@ -127,6 +136,7 @@ export class ConditionAssessment {
     }
     ConditionAssessment.validateDet(props);
     validateWoundTime(props);
+    validateWoundAssessmentExtras(props);
     ConditionAssessment.validateComplicationCodes(props.complicationCodes);
   }
 
@@ -203,6 +213,17 @@ export class ConditionAssessment {
     };
   }
 
+  private static normalizeExtras(props: ConditionAssessmentProps) {
+    return {
+      woundClassification: props.woundClassification ?? null,
+      tunnelDepthMm: props.tunnelDepthMm ?? null,
+      tunnelClock: props.tunnelClock ?? null,
+      periwoundSkin: ConditionAssessment.normalizeText(props.periwoundSkin),
+      painAtDressing: props.painAtDressing ?? null,
+      biofilmSigns: ConditionAssessment.normalizeText(props.biofilmSigns),
+    };
+  }
+
   static create(props: ConditionAssessmentProps): ConditionAssessment {
     ConditionAssessment.validate(props);
     return new ConditionAssessment({
@@ -220,6 +241,7 @@ export class ConditionAssessment {
       ),
       ...ConditionAssessment.normalizeDet(props),
       ...ConditionAssessment.normalizeTime(props),
+      ...ConditionAssessment.normalizeExtras(props),
       notes: ConditionAssessment.normalizeText(props.notes),
       id: newId(),
       createdAt: new Date(),
@@ -384,6 +406,30 @@ export class ConditionAssessment {
 
   get necroticPct(): number | null {
     return this.state.necroticPct ?? null;
+  }
+
+  get woundClassification(): string | null {
+    return this.state.woundClassification ?? null;
+  }
+
+  get tunnelDepthMm(): number | null {
+    return this.state.tunnelDepthMm ?? null;
+  }
+
+  get tunnelClock(): number | null {
+    return this.state.tunnelClock ?? null;
+  }
+
+  get periwoundSkin(): PeriwoundSkinSign[] {
+    return parseCodes(this.state.periwoundSkin) as PeriwoundSkinSign[];
+  }
+
+  get painAtDressing(): number | null {
+    return this.state.painAtDressing ?? null;
+  }
+
+  get biofilmSigns(): BiofilmSign[] {
+    return parseCodes(this.state.biofilmSigns) as BiofilmSign[];
   }
 
   get notes(): string | null {

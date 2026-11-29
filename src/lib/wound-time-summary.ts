@@ -1,5 +1,11 @@
 import type { AssessmentDto } from '@/lib/dto';
-import { INFECTION_LEVEL_LABELS, WOUND_EDGE_LABELS } from '@/lib/format';
+import {
+  BIOFILM_SIGN_LABELS,
+  INFECTION_LEVEL_LABELS,
+  PERIWOUND_SKIN_LABELS,
+  WOUND_CLASSIFICATION_LABELS,
+  WOUND_EDGE_LABELS,
+} from '@/lib/format';
 
 /** Resumo de Infecção/Inflamação e Bordas para a tabela de avaliações. */
 export function timeSummary(assessment: AssessmentDto): string {
@@ -25,5 +31,37 @@ export function tissueProfile(assessment: AssessmentDto): string | null {
   ]
     .filter(([, pct]) => pct != null)
     .map(([label, pct]) => `${label} ${pct}%`);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+const joinLabels = (codes: string[], labels: Record<string, string>) =>
+  codes.map((code) => (labels[code] ?? code).toLowerCase()).join(', ');
+
+/**
+ * Campos do modelo da clínica (#959) numa linha, para a série na ficha e no relatório:
+ * classificação, túnel, pele adjacente, dor no curativo e biofilme. Null quando nenhum foi
+ * preenchido (avaliação antiga não muda).
+ */
+export function woundExtrasSummary(assessment: AssessmentDto): string | null {
+  const tunnel =
+    assessment.tunnelDepthMm != null
+      ? `Túnel ${assessment.tunnelDepthMm} mm${assessment.tunnelClock ? ` às ${assessment.tunnelClock}h` : ''}`
+      : null;
+  const parts = [
+    assessment.woundClassification
+      ? (WOUND_CLASSIFICATION_LABELS[assessment.woundClassification] ??
+        assessment.woundClassification)
+      : null,
+    tunnel,
+    assessment.periwoundSkin?.length
+      ? `Pele adjacente: ${joinLabels(assessment.periwoundSkin, PERIWOUND_SKIN_LABELS)}`
+      : null,
+    assessment.painAtDressing != null
+      ? `Dor no curativo ${assessment.painAtDressing}/10`
+      : null,
+    assessment.biofilmSigns?.length
+      ? `Biofilme: ${joinLabels(assessment.biofilmSigns, BIOFILM_SIGN_LABELS)}`
+      : null,
+  ].filter((part): part is string => part != null);
   return parts.length > 0 ? parts.join(' · ') : null;
 }
