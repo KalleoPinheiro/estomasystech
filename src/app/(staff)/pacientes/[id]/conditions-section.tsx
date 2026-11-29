@@ -141,14 +141,16 @@ export function ConditionsSection({
   return (
     <div className="flex flex-col gap-4">
       {actionError && <ErrorAlert message={actionError} />}
-      <div className="flex items-center justify-between">
-        <p className="text-ink-3 text-sm">
+      {/* No celular o texto encolhe e quebra linha; o botão mantém o rótulo inteiro (#1042). */}
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 text-ink-3 text-sm">
           Estomias e feridas com avaliações seriadas para acompanhar a evolução.
         </p>
         <Button
           type="button"
           onClick={() => setCreating(true)}
           variant="accent"
+          className="shrink-0"
         >
           + Nova condição
         </Button>
@@ -201,7 +203,8 @@ export function ConditionsSection({
                       }
                     />
                   </div>
-                  <div className="flex gap-2 text-sm">
+                  {/* As ações quebram linha dentro do card em 360 e 390 px (#1042). */}
+                  <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                     <Button
                       type="button"
                       onClick={() => toggleExpanded(condition.id)}
