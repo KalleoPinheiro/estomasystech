@@ -142,7 +142,7 @@ describe('Feature: aba de curativos na ficha (#963, T4b)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '+ Novo curativo' }));
 
-    expect(screen.getByText(/Agende uma consulta/)).toBeTruthy();
+    expect(screen.getByText(/Agende ou realize uma consulta/)).toBeTruthy();
   });
 
   it('Dado erro na leitura, Quando abre a aba, Então vê o alerta e pode tentar de novo', () => {

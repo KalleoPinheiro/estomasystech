@@ -64,6 +64,9 @@ const nextSlot = (year = 2032) => {
   return TimeSlot.create(start, new Date(start.getTime() + 3_600_000));
 };
 
+/** Depois de todas as consultas semeadas: todas já aconteceram. */
+const LATER = new Date('2040-01-01T12:00:00Z');
+
 beforeAll(async () => {
   await ensureTestClinics();
 });
@@ -113,6 +116,7 @@ describe('Feature: aba de curativos lida no servidor (#963, T4b)', () => {
     const dto = await listPatientDressings(
       session('company_admin', CLINIC_A_ID),
       patient.id,
+      LATER,
     );
 
     expect(dto.records.map((r) => r.id)).toEqual([record.id]);
@@ -158,6 +162,7 @@ describe('Feature: aba de curativos lida no servidor (#963, T4b)', () => {
     const dto = await listPatientDressings(
       session('company_admin', CLINIC_A_ID),
       patient.id,
+      LATER,
     );
 
     expect(dto.appointments).toHaveLength(DRESSING_APPOINTMENT_OPTIONS_MAX);
@@ -184,6 +189,7 @@ describe('Feature: aba de curativos lida no servidor (#963, T4b)', () => {
     const dto = await listPatientDressings(
       session('company_admin', CLINIC_A_ID),
       patient.id,
+      LATER,
     );
 
     expect(dto.records).toEqual([]);
@@ -203,5 +209,56 @@ describe('Feature: aba de curativos lida no servidor (#963, T4b)', () => {
         patient.id,
       ),
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('Dado consulta passada, consulta mais tarde hoje e consulta futura, Quando lê a aba, Então oferece só a de hoje e a passada, a de hoje primeiro (#1025)', async () => {
+    const repos = await getRepositories(clinicScope(CLINIC_A_ID));
+    const patient = buildPatient();
+    await repos.patients.save(patient);
+    const at = (iso: string) =>
+      TimeSlot.create(
+        new Date(iso),
+        new Date(new Date(iso).getTime() + 3_600_000),
+      );
+    const past = buildAppointment({
+      patientId: patient.id,
+      slot: at('2036-03-09T13:00:00Z'),
+    });
+    const laterToday = buildAppointment({
+      patientId: patient.id,
+      slot: at('2036-03-10T20:00:00Z'),
+    });
+    const tomorrow = buildAppointment({
+      patientId: patient.id,
+      slot: at('2036-03-11T13:00:00Z'),
+    });
+    for (const appointment of [past, laterToday, tomorrow]) {
+      await repos.appointments.save(appointment);
+    }
+
+    const dto = await listPatientDressings(
+      session('company_admin', CLINIC_A_ID),
+      patient.id,
+      new Date('2036-03-10T12:00:00Z'),
+    );
+
+    expect(dto.appointments.map((a) => a.id)).toEqual([laterToday.id, past.id]);
+  });
+
+  it('Dado só consulta futura, Quando lê a aba, Então não oferece consulta', async () => {
+    const repos = await getRepositories(clinicScope(CLINIC_A_ID));
+    const patient = buildPatient();
+    await repos.patients.save(patient);
+    await repos.appointments.save(
+      buildAppointment({ patientId: patient.id, slot: nextSlot(2037) }),
+    );
+
+    const dto = await listPatientDressings(
+      session('company_admin', CLINIC_A_ID),
+      patient.id,
+      new Date('2036-12-31T12:00:00Z'),
+    );
+
+    expect(dto.appointments).toEqual([]);
   });
 });

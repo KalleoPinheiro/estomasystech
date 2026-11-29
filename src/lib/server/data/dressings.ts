@@ -1,4 +1,5 @@
 import 'server-only';
+import { startOfZonedDayAfter } from '@/domain/shared/time-zone';
 import { getRepositories } from '@/infrastructure/container';
 import { recordAudit } from '@/lib/audit';
 import { assertPatientAccessibleToProfessional } from '@/lib/auth/professional-patient-scope';
@@ -25,7 +26,10 @@ export const DRESSING_APPOINTMENT_OPTIONS_MAX = 30;
 export async function listPatientDressings(
   session: Session,
   id: string,
+  now: Date = new Date(),
 ): Promise<PatientDressingsDto> {
+  // Curativo só em consulta de hoje ou passada (#1025): a futura não aparece.
+  const endOfToday = startOfZonedDayAfter(now);
   const {
     dressingRecords,
     appointments,
@@ -52,7 +56,11 @@ export async function listPatientDressings(
   return {
     records: records.map(toDressingRecordDto),
     appointments: patientAppointments
-      .filter((appointment) => DRESSING_STATUSES.has(appointment.status))
+      .filter(
+        (appointment) =>
+          DRESSING_STATUSES.has(appointment.status) &&
+          appointment.slot.start < endOfToday,
+      )
       .sort((a, b) => b.slot.start.getTime() - a.slot.start.getTime())
       .slice(0, DRESSING_APPOINTMENT_OPTIONS_MAX)
       .map((appointment) => ({

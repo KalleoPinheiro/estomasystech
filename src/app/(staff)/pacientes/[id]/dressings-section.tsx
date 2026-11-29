@@ -157,7 +157,7 @@ function DressingFormPanel({
 }) {
   if (data.appointments.length === 0) {
     return (
-      <EmptyState message="O curativo é registrado numa consulta. Agende uma consulta para o paciente antes." />
+      <EmptyState message="O curativo é registrado numa consulta de hoje ou já realizada. Agende ou realize uma consulta com o paciente antes." />
     );
   }
   return (
