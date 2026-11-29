@@ -10,7 +10,11 @@ import {
 import type { SupplyRepository } from '@/domain/inventory/inventory-repositories';
 import type { PatientRepository } from '@/domain/patient/patient-repository';
 import type { AppointmentRepository } from '@/domain/scheduling/appointment-repository';
-import { NotFoundError } from '@/domain/shared/errors';
+import { NotFoundError, ValidationError } from '@/domain/shared/errors';
+import { startOfZonedDayAfter } from '@/domain/shared/time-zone';
+
+export const FUTURE_APPOINTMENT_MESSAGE =
+  'O curativo é registrado numa consulta de hoje ou já realizada';
 
 export interface AddDressingRecordInput {
   patientId: string;
@@ -36,7 +40,10 @@ export interface AddDressingRecordRepos {
  * outro lugar. A baixa no estoque fica com `DispenseDressingItems` (T5).
  */
 export class AddDressingRecord {
-  constructor(private readonly repos: AddDressingRecordRepos) {}
+  constructor(
+    private readonly repos: AddDressingRecordRepos,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   async execute(input: AddDressingRecordInput): Promise<DressingRecord> {
     await this.assertPatientOwns(input);
@@ -54,6 +61,10 @@ export class AddDressingRecord {
     );
     if (appointment?.patientId !== input.patientId) {
       throw new NotFoundError('Consulta', input.appointmentId);
+    }
+    // Consulta futura não recebe curativo nem baixa estoque (#1025).
+    if (appointment.slot.start >= startOfZonedDayAfter(this.now())) {
+      throw new ValidationError(FUTURE_APPOINTMENT_MESSAGE);
     }
     if (!input.conditionId) return;
     const condition = await this.repos.conditions.findById(input.conditionId);

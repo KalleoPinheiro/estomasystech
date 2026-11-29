@@ -33,7 +33,13 @@ const setup = (
     },
     appointments: {
       findById: vi.fn(async (id: string) =>
-        appointmentPatient ? { id, patientId: appointmentPatient } : null,
+        appointmentPatient
+          ? {
+              id,
+              patientId: appointmentPatient,
+              slot: { start: new Date('2020-01-01T12:00:00Z') },
+            }
+          : null,
       ),
     },
     conditions: {

@@ -62,7 +62,7 @@ let day = 0;
 /** Um dia por consulta: a agenda recusa horário sobreposto. */
 const nextSlot = () => {
   day += 1;
-  const start = new Date(Date.UTC(2031, 0, day, 9));
+  const start = new Date(Date.UTC(2019, 0, day, 9));
   return TimeSlot.create(start, new Date(start.getTime() + 3_600_000));
 };
 
