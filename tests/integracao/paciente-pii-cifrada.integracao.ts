@@ -80,7 +80,7 @@ describe('Feature: PII do paciente cifrada em repouso (ADR-096, Postgres real)',
     ]) {
       expect(row[column]).toMatch(/^v1\./);
     }
-    // TESTE-ALTERADO: a coluna `birth_date` em claro saiu do banco (0096, contração do ADR-096).
+    // A coluna `birth_date` em claro saiu do banco (0096, contração do ADR-096).
     const columns = await db.execute(
       sql`SELECT column_name FROM information_schema.columns WHERE table_name = 'patients' AND column_name = 'birth_date'`,
     );
