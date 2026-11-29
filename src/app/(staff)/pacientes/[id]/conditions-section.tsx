@@ -33,7 +33,7 @@ import {
   CONDITION_KIND_LABELS,
   EXUDATE_LABELS,
   EXUDATE_TYPE_LABELS,
-  formatDate,
+  formatCivilDate,
   formatDateTime,
   STOMA_TYPE_LABELS,
   tissueTypeLabel,
@@ -183,7 +183,7 @@ export function ConditionsSection({
                         ? ` · ${STOMA_TYPE_LABELS[condition.stomaType]}`
                         : ''}
                       {condition.startedAt
-                        ? ` · desde ${formatDate(condition.startedAt)}`
+                        ? ` · desde ${formatCivilDate(condition.startedAt)}`
                         : ''}
                       {woundProfileSummary(condition)
                         .map((part) => ` · ${part}`)

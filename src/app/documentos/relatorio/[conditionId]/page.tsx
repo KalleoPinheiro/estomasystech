@@ -14,6 +14,7 @@ import { isClinicInfoComplete } from '@/domain/clinic/clinic';
 import {
   CONDITION_KIND_LABELS,
   EXUDATE_LABELS,
+  formatCivilDate,
   formatDate,
   STOMA_TYPE_LABELS,
   tissueTypeLabel,
@@ -114,7 +115,7 @@ export default async function PartnerReportPage({
       <p className="mb-4">
         <strong>Início do acompanhamento:</strong>{' '}
         {condition.data.startedAt
-          ? formatDate(condition.data.startedAt)
+          ? formatCivilDate(condition.data.startedAt)
           : formatDate(condition.data.createdAt)}{' '}
         · <strong>Situação:</strong>{' '}
         {condition.data.status === 'active' ? 'em acompanhamento' : 'resolvida'}
