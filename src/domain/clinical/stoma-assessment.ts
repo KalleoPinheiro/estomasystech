@@ -167,15 +167,20 @@ export const STOMA_ASSESSMENT_FIELDS: readonly (keyof StomaAssessmentProps)[] =
     'gastroLastChange',
   ];
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const CIVIL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+/** Data civil existente no calendário (rejeita 2026-02-30), sem ler o fuso do processo. */
 function isCalendarDate(value: string): boolean {
-  if (!ISO_DATE.test(value)) {
+  const match = CIVIL_DATE.exec(value);
+  if (!match) {
     return false;
   }
-  const date = new Date(`${value}T00:00:00Z`);
+  const [year, month, day] = [match[1], match[2], match[3]].map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
   return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
   );
 }
 
