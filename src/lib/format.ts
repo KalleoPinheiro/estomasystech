@@ -61,6 +61,33 @@ export const STOMA_TYPE_LABELS: Record<string, string> = {
   colostomia: 'Colostomia',
   ileostomia: 'Ileostomia',
   urostomia: 'Urostomia',
+  transversostomia: 'Transversostomia',
+  gastrostomia: 'Gastrostomia',
+};
+
+/** Perfil da estomia (#960). */
+export const STOMA_SURGERY_URGENCY_LABELS: Record<string, string> = {
+  elective: 'Cirurgia eletiva',
+  urgent: 'Cirurgia de urgência',
+};
+
+export const STOMA_PERMANENCE_LABELS: Record<string, string> = {
+  temporary: 'Temporária',
+  permanent: 'Definitiva',
+};
+
+export const STOMA_CONSTRUCTION_LABELS: Record<string, string> = {
+  loop: 'Em alça',
+  end: 'Terminal',
+  double_barrel: 'Duplo barril',
+};
+
+export const STOMA_QUADRANT_LABELS: Record<string, string> = {
+  right_upper: 'Quadrante superior direito',
+  left_upper: 'Quadrante superior esquerdo',
+  right_lower: 'Quadrante inferior direito',
+  left_lower: 'Quadrante inferior esquerdo',
+  midline: 'Linha média',
 };
 
 export const CONDITION_KIND_LABELS: Record<string, string> = {

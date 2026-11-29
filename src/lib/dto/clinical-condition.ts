@@ -12,10 +12,32 @@ export interface ConditionDto {
   etiology?: string | null;
   chronicity?: string | null;
   recurrent?: boolean | null;
+  // Perfil da estomia (#960): só na estomia; ausente nas condições anteriores e na ferida.
+  surgeryUrgency?: string | null;
+  preopMarking?: boolean | null;
+  permanence?: string | null;
+  construction?: string | null;
+  quadrant?: string | null;
   startedAt: string | null;
   notes: string | null;
   status: string;
   createdAt: string;
+}
+
+/**
+ * Perfil da estomia (#960) só quando a estomia tem algum campo preenchido: a estomia sem perfil e
+ * a ferida seguem com o DTO de antes.
+ */
+function stomaProfileDto(condition: ClinicalCondition) {
+  const profile = {
+    surgeryUrgency: condition.surgeryUrgency,
+    preopMarking: condition.preopMarking,
+    permanence: condition.permanence,
+    construction: condition.construction,
+    quadrant: condition.quadrant,
+  };
+  const filled = Object.values(profile).some((value) => value != null);
+  return condition.kind === 'stoma' && filled ? profile : {};
 }
 
 export const toConditionDto = (condition: ClinicalCondition): ConditionDto => ({
@@ -32,6 +54,7 @@ export const toConditionDto = (condition: ClinicalCondition): ConditionDto => ({
         recurrent: condition.recurrent,
       }
     : {}),
+  ...stomaProfileDto(condition),
   startedAt: condition.startedAt?.toISOString() ?? null,
   notes: condition.notes,
   status: condition.status,

@@ -45,6 +45,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
       etiology: body.etiology ?? null,
       chronicity: body.chronicity ?? null,
       recurrent: body.recurrent ?? null,
+      surgeryUrgency: body.surgeryUrgency,
+      preopMarking: body.preopMarking,
+      permanence: body.permanence,
+      construction: body.construction,
+      quadrant: body.quadrant,
     });
     recordAudit(auditEvents, guard.session, {
       action: 'create',

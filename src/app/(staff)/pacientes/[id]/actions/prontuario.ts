@@ -55,6 +55,11 @@ export const createCondition = defineAction({
       etiology: body.etiology ?? null,
       chronicity: body.chronicity ?? null,
       recurrent: body.recurrent ?? null,
+      surgeryUrgency: body.surgeryUrgency,
+      preopMarking: body.preopMarking,
+      permanence: body.permanence,
+      construction: body.construction,
+      quadrant: body.quadrant,
     });
     return toConditionDto(condition);
   },

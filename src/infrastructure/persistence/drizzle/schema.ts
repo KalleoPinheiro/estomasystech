@@ -748,6 +748,13 @@ export const clinicalConditions = pgTable(
     etiology: text('etiology'),
     chronicity: text('chronicity'),
     recurrent: boolean('recurrent'),
+    // Perfil da estomia (#960): nulos em ferida e nas condições anteriores;
+    // vocabulário em domain/clinical/stoma-profile.ts. A data da cirurgia é started_at.
+    stomaSurgeryUrgency: text('stoma_surgery_urgency'),
+    stomaPreopMarking: boolean('stoma_preop_marking'),
+    stomaPermanence: text('stoma_permanence'),
+    stomaConstruction: text('stoma_construction'),
+    stomaQuadrant: text('stoma_quadrant'),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }),
     notes: text('notes'),
     status: text('status').notNull(),
@@ -766,6 +773,22 @@ export const clinicalConditions = pgTable(
     check(
       'clinical_conditions_chronicity_check',
       sql`${table.chronicity} IN ('acute', 'chronic')`,
+    ),
+    check(
+      'clinical_conditions_stoma_surgery_urgency_check',
+      sql`${table.stomaSurgeryUrgency} IN ('elective', 'urgent')`,
+    ),
+    check(
+      'clinical_conditions_stoma_permanence_check',
+      sql`${table.stomaPermanence} IN ('temporary', 'permanent')`,
+    ),
+    check(
+      'clinical_conditions_stoma_construction_check',
+      sql`${table.stomaConstruction} IN ('loop', 'end', 'double_barrel')`,
+    ),
+    check(
+      'clinical_conditions_stoma_quadrant_check',
+      sql`${table.stomaQuadrant} IN ('right_upper', 'left_upper', 'right_lower', 'left_lower', 'midline')`,
     ),
   ],
 );
