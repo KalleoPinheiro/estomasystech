@@ -27,6 +27,7 @@ entrada e saída e o consumo automático por kit de procedimento.
 | EST-RN-05 | Kit do procedimento baixa os insumos ao ser dispensado | `src/application/inventory/dispense-procedure-kit.ts`, `src/domain/catalog/procedure-kit.ts` |
 | EST-RN-06 | Saldo muda só por movimentação atômica (`adjustStock`); editar o cadastro do insumo nunca regrava o saldo, então não desfaz baixa concorrente (#192) | `DrizzleSupplyRepository.save` |
 | EST-RN-07 | Insumo tem categoria opcional: cobertura, solução, proteção ou outro (sem categoria = vazio). Valor desconhecido lido do banco vira sem categoria. Serve para o registro do curativo separar cobertura de solução (#963, decisão D2 do Kalléo em 2026-11-23) | `src/domain/inventory/supply.ts` |
+| EST-RN-08 | Insumos do curativo saem do estoque (#963, T5; D1 do Kalléo em 2026-11-23: tudo o que foi usado na consulta sai do estoque). Ao registrar o curativo (PRO-RN-45), cada insumo das etapas gera uma saída com motivo "Curativo", ligada à consulta e com o custo do dia, na mesma transação do registro; o mesmo insumo em etapas diferentes sai numa saída só. Soma-se ao kit, que continua baixando na conclusão (EST-RN-05). O registro é criado uma vez, então a baixa não se repete. Como o kit, nunca bloqueia: insumo inativo, inexistente ou sem saldo (inclusive por baixa concorrente) volta como aviso e os demais seguem | `src/application/inventory/dispense-dressing-items.ts`, `tests/application/dispense-dressing-items.test.ts`, `tests/app/curativo-actions.test.ts` |
 
 ## Funcionalidades
 
