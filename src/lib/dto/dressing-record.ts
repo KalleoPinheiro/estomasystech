@@ -3,6 +3,7 @@ import type {
   DressingItem,
   DressingRecord,
 } from '@/domain/clinical/dressing-record';
+import type { SupplyCategory } from '@/domain/inventory/supply';
 
 /** Curativo em etapas (#963) para a tela e a exportação do titular. */
 export interface DressingRecordDto {
@@ -29,3 +30,24 @@ export const toDressingRecordDto = (
   items: record.items.map((item) => ({ ...item })),
   createdAt: record.createdAt.toISOString(),
 });
+
+/** Consulta que o curativo pode citar: as mais recentes primeiro. */
+export interface DressingAppointmentOptionDto {
+  id: string;
+  startsAt: string;
+  procedure: string;
+}
+
+/** Insumo ativo que pode entrar numa etapa do curativo. */
+export interface DressingSupplyOptionDto {
+  id: string;
+  name: string;
+  unit: string;
+  category: SupplyCategory | null;
+}
+
+export interface PatientDressingsDto {
+  records: DressingRecordDto[];
+  appointments: DressingAppointmentOptionDto[];
+  supplies: DressingSupplyOptionDto[];
+}

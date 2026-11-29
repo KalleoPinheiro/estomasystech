@@ -40,6 +40,7 @@ import type {
   ConditionDto,
   EvolutionNoteDto,
   PartnerShareConsentDto,
+  PatientDressingsDto,
   PatientDto,
   ProfessionalOptionDto,
 } from '@/lib/dto';
@@ -64,6 +65,10 @@ const ConditionsSection = dynamic(
 );
 const EvolutionsSection = dynamic(
   () => import('./evolutions-section').then((m) => m.EvolutionsSection),
+  { loading: tabLoading },
+);
+const DressingsSection = dynamic(
+  () => import('./dressings-section').then((m) => m.DressingsSection),
   { loading: tabLoading },
 );
 const CarePlansSection = dynamic(
@@ -276,10 +281,11 @@ function NoRecordSections({ loading }: { loading: boolean }) {
 function useDirtyTabGuard(tab: TabKey) {
   const [evolutionsDirty, setEvolutionsDirty] = useState(false);
   const [anamnesisDirty, setAnamnesisDirty] = useState(false);
+  const [dressingsDirty, setDressingsDirty] = useState(false);
   const [pendingTab, setPendingTab] = useState<TabKey | null>(null);
 
   const isCurrentTabDirty =
-    (tab === 'evolucoes' && evolutionsDirty) ||
+    (tab === 'evolucoes' && (evolutionsDirty || dressingsDirty)) ||
     (tab === 'anamnese' && anamnesisDirty);
 
   const requestTabChange = (
@@ -305,6 +311,7 @@ function useDirtyTabGuard(tab: TabKey) {
     pendingTab,
     setEvolutionsDirty,
     setAnamnesisDirty,
+    setDressingsDirty,
     requestTabChange,
     confirmDiscardAndSwitch,
     cancelPendingTab: () => setPendingTab(null),
@@ -329,6 +336,8 @@ export interface PatientRecordClientProps {
   packages: Block<PackageDto[]>;
   partnerConsent: Block<PartnerShareConsentDto | null>;
   professionals: Block<ProfessionalOptionDto[]>;
+  /** Curativo em etapas (#963): registros, consultas e insumos para o formulário. */
+  dressings?: Block<PatientDressingsDto>;
 }
 
 /**
@@ -373,6 +382,7 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
     pendingTab,
     setEvolutionsDirty,
     setAnamnesisDirty,
+    setDressingsDirty,
     requestTabChange,
     confirmDiscardAndSwitch,
     cancelPendingTab,
@@ -444,6 +454,7 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
                 onChanged={refresh}
                 onAnamnesisDirtyChange={setAnamnesisDirty}
                 onEvolutionsDirtyChange={setEvolutionsDirty}
+                onDressingsDirtyChange={setDressingsDirty}
               />
             </Card>
           </TabsContent>
@@ -481,6 +492,7 @@ interface RecordTabPanelProps {
   onChanged: () => void;
   onAnamnesisDirtyChange: (dirty: boolean) => void;
   onEvolutionsDirtyChange: (dirty: boolean) => void;
+  onDressingsDirtyChange: (dirty: boolean) => void;
 }
 
 function RecordTabPanel({
@@ -490,6 +502,7 @@ function RecordTabPanel({
   onChanged,
   onAnamnesisDirtyChange,
   onEvolutionsDirtyChange,
+  onDressingsDirtyChange,
 }: RecordTabPanelProps) {
   if (tab === 'condicoes') {
     return (
@@ -505,16 +518,24 @@ function RecordTabPanel({
   }
   if (tab === 'evolucoes') {
     return (
-      <EvolutionsSection
-        patientId={patientId}
-        evolutions={blocks.evolutions?.data ?? []}
-        professionals={blocks.professionals?.data ?? []}
-        error={blocks.evolutions?.error ?? null}
-        isLoading={false}
-        onSaved={onChanged}
-        onRetry={onChanged}
-        onDirtyChange={onEvolutionsDirtyChange}
-      />
+      <>
+        <EvolutionsSection
+          patientId={patientId}
+          evolutions={blocks.evolutions?.data ?? []}
+          professionals={blocks.professionals?.data ?? []}
+          error={blocks.evolutions?.error ?? null}
+          isLoading={false}
+          onSaved={onChanged}
+          onRetry={onChanged}
+          onDirtyChange={onEvolutionsDirtyChange}
+        />
+        <DressingsPanel
+          patientId={patientId}
+          blocks={blocks}
+          onChanged={onChanged}
+          onDirtyChange={onDressingsDirtyChange}
+        />
+      </>
     );
   }
   if (tab === 'pacotes') {
@@ -551,5 +572,44 @@ function RecordTabPanel({
       onRetry={onChanged}
       onDirtyChange={onAnamnesisDirtyChange}
     />
+  );
+}
+
+/**
+ * Curativos da consulta (#963, T4b) na aba Evoluções: o curativo é parte do
+ * atendimento, então fica ao lado da evolução, com o formulário recolhido.
+ * Sem o bloco (papel que não lê, ou leitura não feita), a seção não aparece.
+ */
+function DressingsPanel({
+  patientId,
+  blocks,
+  onChanged,
+  onDirtyChange,
+}: {
+  patientId: string;
+  blocks: PatientRecordClientProps;
+  onChanged: () => void;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
+  if (!blocks.dressings) return null;
+  return (
+    <section
+      aria-labelledby="curativos-titulo"
+      className="mt-6 border-border border-t pt-5"
+    >
+      <h2 id="curativos-titulo" className="mb-3 font-semibold text-lg">
+        Curativos
+      </h2>
+      <DressingsSection
+        patientId={patientId}
+        data={blocks.dressings.data}
+        conditions={blocks.conditions?.data ?? []}
+        error={blocks.dressings.error}
+        isLoading={false}
+        onSaved={onChanged}
+        onRetry={onChanged}
+        onDirtyChange={onDirtyChange}
+      />
+    </section>
   );
 }
