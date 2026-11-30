@@ -1,8 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { createAppointment, createPatient, createProfessional, unique } from "./support/api";
-import { businessDay } from "./support/dates";
+import { type SlotSeed, slotForAttempt } from "./support/dates";
 
-const pad = (n: number) => String(n).padStart(2, "0");
+// Um dia útil exclusivo por seed (#952): com `businessDay(1)` fixo às 09:00, numa sexta a consulta caía na
+// mesma segunda da série semanal de `agenda.spec.ts` e pulava a 1ª sessão (o conflito de agenda é global).
+const SEEDS: Record<number, SlotSeed> = {
+  768: "agenda-semana-carregando-768",
+  1280: "agenda-semana-carregando-1280",
+};
 
 // Ao trocar de semana a grade não pode sumir nem herdar as consultas da anterior (#588):
 // enquanto a busca corre, as colunas ficam no lugar, marcadas como ocupadas, e sem «Nenhuma consulta».
@@ -13,12 +18,12 @@ for (const width of [768, 1280]) {
   }) => {
     const professional = await createProfessional(request, { fullName: `Enf. Carrega ${unique()}` });
     const patient = await createPatient(request, { fullName: `Paciente Carrega ${unique()}` });
-    const day = businessDay(1);
-    const date = `${day.year}-${pad(day.month)}-${pad(day.day)}`;
+    const slot = slotForAttempt(SEEDS[width], 30);
+    const date = slot.dateInput;
     await createAppointment(request, {
       patientId: patient.id,
-      startsAt: `${date}T09:00:00-03:00`,
-      endsAt: `${date}T09:30:00-03:00`,
+      startsAt: slot.startsAt,
+      endsAt: slot.endsAt,
       procedure: "Curativo semana",
       priceCents: 10000,
       professionalId: professional.id,
