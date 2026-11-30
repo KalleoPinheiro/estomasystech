@@ -9,7 +9,10 @@ import { TimeSlot } from '@/domain/shared/time-slot';
 import { getRepositories } from '@/infrastructure/container';
 import type { Session } from '@/lib/auth/session';
 import { clinicScope, writeScope } from '@/lib/auth/tenant-scope';
-import { authorizeDocumentIssuance } from '@/lib/server/document-authorization';
+import {
+  authorizeDocumentIssuance,
+  CLINICAL_DOCUMENT_TYPES,
+} from '@/lib/server/document-authorization';
 import {
   DOCUMENT_TYPES,
   type DocumentType,
@@ -203,7 +206,12 @@ describe.each(DOCUMENT_TYPES)(
       expect(err).toBeInstanceOf(NotFoundError);
     });
 
-    it.each(['company_admin', 'atendente'] as const)(
+    // TESTE-ALTERADO (#1045): o Atendente não emite documento clínico.
+    it.each(
+      CLINICAL_DOCUMENT_TYPES.includes(type)
+        ? (['company_admin'] as const)
+        : (['company_admin', 'atendente'] as const),
+    )(
       'Dado %s, Quando emite, Então a regra do vínculo não se aplica (sem mudança)',
       async (role) => {
         const { targets } = await seed({ linked: false });

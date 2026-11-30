@@ -95,17 +95,16 @@ describe('Feature: limites da emissão de documento', () => {
     expect(parsed.success).toBe(false);
   });
 
+  // TESTE-ALTERADO (#1045): o Atendente não emite mais o plano de cuidados;
+  // o caso segue com um documento sem conteúdo clínico.
   it('Dado Atendente, Quando emite outro documento, Então a regra do receituário não o barra', async () => {
-    const resourceId = await seedDocumentResource(
-      'plano-cuidados',
-      CLINIC_A_ID,
-    );
+    const resourceId = await seedDocumentResource('atestado', CLINIC_A_ID);
 
     const issuance = await issueDocumentFor(
       { ...session, role: 'atendente' },
-      { documentType: 'plano-cuidados', resourceId },
+      { documentType: 'atestado', resourceId },
     );
 
-    expect(issuance.documentNumber).toMatch(/^PLAN-/);
+    expect(issuance.documentNumber).toMatch(/^ATST-/);
   });
 });
