@@ -49,6 +49,7 @@ export const updateSupply = defineAction({
       id: z.string().min(1).max(100),
       ...supplyFields,
       active: z.boolean(),
+      expectedVersion: z.number().int().nonnegative(),
     })
     .partial({
       name: true,
@@ -56,6 +57,7 @@ export const updateSupply = defineAction({
       minQty: true,
       priceCents: true,
       active: true,
+      expectedVersion: true,
     }),
   handler: async ({ input, tx }) =>
     toSupplyDto(await new UpdateSupply(tx.supplies).execute(input)),

@@ -30,7 +30,7 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
    avaliação, PRO-RN-50, migração `0098`; ambas só aditivas), #960 entregue em 2 PRs (perfil da estomia, PRO-RN-52,
    migração `0099`; avaliação da estomia, PRO-RN-53, migração `0100`; ambas só aditivas), #962 entregue (Braden e
    RESVECH 2.0 na avaliação, PRO-RN-54, migração `0101`, só aditiva).
-3. **Depois:** #1016 (edição simultânea do insumo, P3), #965 a #967 (timbre, metas, anamnese), #958 e #976 (discovery).
+3. **Depois:** #965 a #967 (timbre, metas, anamnese), #958 e #976 (discovery).
    #961 espera a #376. #968 precisa de print e depende do EST-16. #974 e #975 precisam de print.
 4. **Espera decisão do dono** (regra 5): RM-14 WhatsApp com template da Meta, RM-05 pagamento online (PSP) e RM-17 TISS.
 5. **Abertas sem urgência:** #952 (E2E de série semanal reprova às sextas, P2), #933 (shard intermitente), #815, #651, #650, #862.

@@ -592,6 +592,7 @@ describe('Feature: DTO de insumo', () => {
       isLowStock: false,
       isOutOfStock: false,
       active: true,
+      version: 0,
     });
   });
 

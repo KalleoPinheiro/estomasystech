@@ -1206,6 +1206,8 @@ export const supplies = pgTable(
       withTimezone: true,
       mode: 'date',
     }).notNull(),
+    // Versão da edição (#1016): trava otimista contra edição simultânea.
+    version: integer('version').notNull().default(0),
   },
   (table) => [
     index('idx_supplies_clinic').on(table.clinicId),

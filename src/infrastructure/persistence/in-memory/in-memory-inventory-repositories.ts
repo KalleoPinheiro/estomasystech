@@ -11,7 +11,7 @@ import type {
   SupplyRepository,
 } from '@/domain/inventory/inventory-repositories';
 import type { StockMovement } from '@/domain/inventory/stock-movement';
-import type { Supply } from '@/domain/inventory/supply';
+import { Supply } from '@/domain/inventory/supply';
 import type { SupplyBatch } from '@/domain/inventory/supply-batch';
 
 export class InMemorySupplyRepository implements SupplyRepository {
@@ -23,6 +23,31 @@ export class InMemorySupplyRepository implements SupplyRepository {
 
   async findById(id: string): Promise<Supply | null> {
     return this.items.get(id) ?? null;
+  }
+
+  async updateIfVersion(
+    supply: Supply,
+    expectedVersion: number,
+  ): Promise<Supply | null> {
+    const current = this.items.get(supply.id);
+    if (!current || current.version !== expectedVersion) {
+      return null;
+    }
+    const saved = Supply.restore({
+      id: supply.id,
+      name: supply.name,
+      unit: supply.unit,
+      minQty: supply.minQty,
+      priceCents: supply.priceCents,
+      category: supply.category,
+      // O saldo é o gravado: só `adjustStock` o muda.
+      stockQty: current.stockQty,
+      active: supply.isActive,
+      createdAt: current.createdAt,
+      version: expectedVersion + 1,
+    });
+    this.items.set(supply.id, saved);
+    return saved;
   }
 
   async findAll(): Promise<Supply[]> {

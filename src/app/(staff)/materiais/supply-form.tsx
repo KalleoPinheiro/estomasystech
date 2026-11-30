@@ -47,6 +47,7 @@ const saveSupply = async (
   values: SupplyFormValues,
   initial: SupplyDto | undefined,
   baselineCategory: SupplyCategory | null,
+  expectedVersion: number | undefined,
 ): Promise<void> => {
   const payload = {
     name: values.name,
@@ -57,7 +58,13 @@ const saveSupply = async (
   };
   if (initial) {
     await unwrapAction(
-      updateSupply({ id: initial.id, ...payload, active: values.active }),
+      updateSupply({
+        id: initial.id,
+        ...payload,
+        active: values.active,
+        // A versão de quando o formulário abriu (#1016): outra edição no meio é recusada.
+        ...(expectedVersion === undefined ? {} : { expectedVersion }),
+      }),
     );
     return;
   }
@@ -79,6 +86,9 @@ export function SupplyForm({
   const [baselineCategory] = useState<SupplyCategory | null>(
     () => initial?.category ?? null,
   );
+  const [expectedVersion] = useState<number | undefined>(
+    () => initial?.version,
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -87,7 +97,7 @@ export function SupplyForm({
     setSaving(true);
     setError(null);
     try {
-      await saveSupply(values, initial, baselineCategory);
+      await saveSupply(values, initial, baselineCategory, expectedVersion);
       toast({
         description: 'Insumo salvo',
         variant: 'success',
