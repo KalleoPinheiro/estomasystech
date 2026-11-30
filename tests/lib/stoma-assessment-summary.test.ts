@@ -44,7 +44,7 @@ describe('Feature: resumo da avaliação de estomia (#960)', () => {
         stomaSelfCare: ['emptying'],
       }),
     ).toBe(
-      'mucosa vermelho vivo, redondo, Ø 30 mm, protusa 15 mm, drenagem central · ' +
+      'mucosa vermelho vivo, redondo, Ø 30 mm, protrusa 15 mm, drenagem central · ' +
         'Equipamento: Duas peças, drenável, placa convexa, recortável, troca a cada 3 dias, ' +
         'origem: programa público (polo) · Adjuvantes: pó, anel · Faz sozinho: esvaziamento',
     );

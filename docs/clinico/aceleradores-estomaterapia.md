@@ -102,7 +102,7 @@ Histórico igual ao da ferida mais a **cirurgia de confecção** (eletiva ou urg
 cirurgia, hospital, se houve demarcação pré-operatória). A estomia: tipo (íleo, cólon direito,
 transverso, cólon esquerdo, urostomia, gastrostomia), temporária ou definitiva, quadrante,
 alça/terminal/duplo barril, distância de proeminência óssea, cor da mucosa, formato e diâmetro,
-**altura** (protusa, plana, retraída, prolapsada, com medida), ângulo de drenagem, efluente e
+**altura** (protrusa, plana, retraída, prolapsada, com medida), ângulo de drenagem, efluente e
 **débito em 24 h** (acima de 1000 ml é alto débito), haste ou splinter com data de retirada,
 irrigação; equipamento (1 ou 2 peças, drenável, placa plana ou convexa, recortável ou moldável) e
 frequência de troca. Para gastrostomia: tipo e calibre do cateter, balão, anteparo, rotação e data
