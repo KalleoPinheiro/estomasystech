@@ -81,10 +81,25 @@ describe('Feature: documento clínico fechado ao Atendente (#1045)', () => {
     },
   );
 
-  it.each(['atestado', 'consentimento', 'recibo', 'repasse'] as const)(
+  // TESTE-ALTERADO (#1049): o repasse saiu desta lista; a guarda dele recusa o Atendente.
+  it.each(['atestado', 'consentimento', 'recibo'] as const)(
     'Dado documento sem conteúdo clínico (%s), Quando o Atendente abre, Então a guarda da página não muda',
     async (page) => {
       expect(await open(page, 'atendente')).toBe('PASSOU');
+    },
+  );
+});
+
+describe('Feature: comprovante de repasse fechado ao Atendente (#1049)', () => {
+  it('Dado Atendente, Quando abre /documentos/repasse pela URL, Então 403 antes de ler o repasse', async () => {
+    expect(await open('repasse', 'atendente')).toBe('FORBIDDEN');
+    expect(guard.reads).toBe(0);
+  });
+
+  it.each(['company_admin', 'profissional'] as const)(
+    'Dado %s, Quando abre /documentos/repasse, Então passa pela guarda',
+    async (role) => {
+      expect(await open('repasse', role)).toBe('PASSOU');
     },
   );
 });
