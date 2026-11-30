@@ -20,6 +20,7 @@ import {
   writeClinicId,
   writeScope,
 } from '@/lib/auth/tenant-scope';
+import { letterheadOf } from '@/lib/documents/letterhead-pdf';
 import {
   prescriptionIssuer,
   renderPrescriptionPdf,
@@ -131,6 +132,9 @@ async function currentContent(
       })),
       freeText,
       signer,
+      // Timbre entra no congelado (ADR-116, #1077): mudar a cor ou o rodapé
+      // gera outro número; sem timbre a chave não existe e nada muda.
+      ...letterheadOf(clinic),
     },
   };
 }

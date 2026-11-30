@@ -4,8 +4,10 @@ import {
   PROPOSAL_DISCLAIMER,
 } from '@/domain/billing/plan-proposal';
 import { formatCurrency } from '@/lib/format';
+import { accentColor, type DocumentLetterhead } from './letterhead-pdf';
 import {
   drawHeader,
+  drawLetterheadFooter,
   type Fonts,
   PageWriter,
   type PrescriptionDocument,
@@ -14,7 +16,8 @@ import {
 /**
  * Proposta do plano de acompanhamento em PDF (#964). Só desenha: quem monta o
  * documento (papel, escopo da empresa, auditoria) é
- * `src/lib/server/plan-proposal.ts`. Usa o mesmo timbre do receituário.
+ * `src/lib/server/plan-proposal.ts`. Usa o mesmo timbre do receituário,
+ * com a cor e o rodapé da clínica (#1077).
  */
 
 export interface PlanProposalDocument {
@@ -32,6 +35,8 @@ export interface PlanProposalDocument {
   /** Próxima consulta marcada, já formatada; sem ela, a linha não sai. */
   nextAppointment: string | null;
   signer: { name: string; registry: string | null };
+  /** Timbre da clínica (#1077): cor nas bordas e rodapé; ausente = sem timbre. */
+  letterhead?: DocumentLetterhead;
 }
 
 const BODY = { size: 11 } as const;
@@ -85,7 +90,7 @@ export async function renderPlanProposalPdf(
     regular: await pdf.embedFont(StandardFonts.Helvetica),
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
   };
-  const writer = new PageWriter(pdf, fonts);
+  const writer = new PageWriter(pdf, fonts, accentColor(doc.letterhead));
   const { terms } = doc;
 
   drawHeader(writer, doc.issuer);
@@ -111,6 +116,7 @@ export async function renderPlanProposalPdf(
   section(writer, 'Validade', `Proposta válida até ${doc.validUntil}.`);
   section(writer, 'Importante', PROPOSAL_DISCLAIMER);
   drawSignature(writer, doc);
+  drawLetterheadFooter(writer, doc.letterhead);
   writer.footnote(`Proposta emitida em ${doc.issuedOn}.`);
 
   return pdf.save();

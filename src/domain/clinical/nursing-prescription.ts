@@ -18,6 +18,15 @@ export interface PrescriptionItemContent {
   frequency: string;
 }
 
+/**
+ * Timbre da clínica na emissão (#965, #1077): cor das bordas (`#rrggbb`) e
+ * texto do rodapé. Só existe quando a clínica tem um dos dois.
+ */
+export interface DocumentLetterhead {
+  color: string | null;
+  footer: string | null;
+}
+
 /** Tudo o que sai impresso, como estava no momento da emissão. */
 export interface PrescriptionContent {
   issuer: {
@@ -34,6 +43,11 @@ export interface PrescriptionContent {
   /** Texto livre da prescritora, além das intervenções do plano. */
   freeText: string | null;
   signer: { name: string; registry: string | null };
+  /**
+   * Timbre congelado com o resto (#1077). Ausente nos emitidos antes dele e
+   * nos de clínica sem timbre: esses saem sem cor e sem rodapé.
+   */
+  letterhead?: DocumentLetterhead;
 }
 
 export interface NursingPrescriptionProps {

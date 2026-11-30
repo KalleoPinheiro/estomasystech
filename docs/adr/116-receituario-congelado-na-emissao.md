@@ -3,7 +3,7 @@ title: "ADR 116 — Receituário de enfermagem congelado na emissão, com observ
 status: living
 audience: [dev, agent, po]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-11-22
+last_reviewed: 2026-11-30
 related:
   - docs/adr/082-documentos-imprimiveis-no-servidor-com-ilha-de-emissao.md
   - docs/adr/006-chave-de-dados-clinicos.md
@@ -51,3 +51,8 @@ plano. Um documento clínico entregue ao paciente não pode mudar depois com o m
 - Migração `0092` aditiva (tabela nova). O código anterior não a lê.
 - Receituários emitidos antes desta versão (só na staging; não chegaram à produção) não aparecem na lista.
 - **Entrega ao paciente só pelo portal:** a seção "Meus receituários" lista os emitidos para o titular da sessão (o anonimizado não aparece) e baixa o PDF do conteúdo gravado; cada download é auditado (`read`). E-mail fica fora.
+- **Timbre da clínica (#1077, 2026-11-30, decisão do coordenador):** a cor e o rodapé do timbre (ACE-RN-76) são
+  parte do que sai impresso, então entram no conteúdo congelado como `letterhead` (`{ color, footer }`). A chave só
+  existe quando a clínica tem cor ou rodapé: o conteúdo de quem não tem timbre fica idêntico ao de antes e emitir de
+  novo não gera número novo. Trocar o timbre não muda os já emitidos; a próxima emissão ganha outro número, como
+  qualquer mudança de timbre. Emitidos antes do #1077 não têm a chave e saem sem cor nem rodapé.
