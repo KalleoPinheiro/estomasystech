@@ -144,6 +144,19 @@ export const assessmentSchema = z.object({
   gastroBumperCm: z.number().int().nullish(),
   gastroRotationFree: z.boolean().nullish(),
   gastroLastChange: z.string().max(10).nullish(),
+  // Escalas Braden e RESVECH 2.0 (#962): o domínio confere as faixas e os sinais.
+  bradenSensory: z.number().int().nullish(),
+  bradenMoisture: z.number().int().nullish(),
+  bradenActivity: z.number().int().nullish(),
+  bradenMobility: z.number().int().nullish(),
+  bradenNutrition: z.number().int().nullish(),
+  bradenFriction: z.number().int().nullish(),
+  resvechDimension: z.number().int().nullish(),
+  resvechDepth: z.number().int().nullish(),
+  resvechEdges: z.number().int().nullish(),
+  resvechTissue: z.number().int().nullish(),
+  resvechExudate: z.number().int().nullish(),
+  resvechInfectionSigns: z.string().max(500).nullish(),
   notes: z.string().max(5000).nullish(),
 });
 

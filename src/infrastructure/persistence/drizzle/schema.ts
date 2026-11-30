@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   date,
@@ -793,6 +794,32 @@ export const clinicalConditions = pgTable(
   ],
 );
 
+/**
+ * CHECK de cada item da Braden e da RESVECH 2.0 (#962), com o nome que a migração 0101 gravou.
+ * Fora do callback da tabela para ele não passar do limite de linhas.
+ */
+function scaleChecks(table: Record<string, AnyPgColumn>) {
+  const ranges = [
+    ['braden_sensory', 'bradenSensory', 1, 4],
+    ['braden_moisture', 'bradenMoisture', 1, 4],
+    ['braden_activity', 'bradenActivity', 1, 4],
+    ['braden_mobility', 'bradenMobility', 1, 4],
+    ['braden_nutrition', 'bradenNutrition', 1, 4],
+    ['braden_friction', 'bradenFriction', 1, 3],
+    ['resvech_dimension', 'resvechDimension', 0, 6],
+    ['resvech_depth', 'resvechDepth', 0, 4],
+    ['resvech_edges', 'resvechEdges', 0, 4],
+    ['resvech_tissue', 'resvechTissue', 0, 4],
+    ['resvech_exudate', 'resvechExudate', 0, 4],
+  ] as const;
+  return ranges.map(([name, column, min, max]) =>
+    check(
+      `condition_assessments_${name}_check`,
+      sql`${table[column]} BETWEEN ${sql.raw(String(min))} AND ${sql.raw(String(max))}`,
+    ),
+  );
+}
+
 export const conditionAssessments = pgTable(
   'condition_assessments',
   {
@@ -862,6 +889,19 @@ export const conditionAssessments = pgTable(
     gastroBumperCm: integer('gastro_bumper_cm'),
     gastroRotationFree: boolean('gastro_rotation_free'),
     gastroLastChange: date('gastro_last_change', { mode: 'string' }),
+    // Escalas Braden e RESVECH 2.0 (#962): itens; o escore é calculado no domínio.
+    bradenSensory: integer('braden_sensory'),
+    bradenMoisture: integer('braden_moisture'),
+    bradenActivity: integer('braden_activity'),
+    bradenMobility: integer('braden_mobility'),
+    bradenNutrition: integer('braden_nutrition'),
+    bradenFriction: integer('braden_friction'),
+    resvechDimension: integer('resvech_dimension'),
+    resvechDepth: integer('resvech_depth'),
+    resvechEdges: integer('resvech_edges'),
+    resvechTissue: integer('resvech_tissue'),
+    resvechExudate: integer('resvech_exudate'),
+    resvechInfectionSigns: text('resvech_infection_signs'),
     notes: text('notes'),
     createdAt: timestamp('created_at', {
       withTimezone: true,
@@ -891,6 +931,7 @@ export const conditionAssessments = pgTable(
       'condition_assessments_pain_at_dressing_check',
       sql`${table.painAtDressing} BETWEEN 0 AND 10`,
     ),
+    ...scaleChecks(table),
     check(
       'condition_assessments_stoma_mucosa_color_check',
       sql`${table.stomaMucosaColor} IN ('bright_red', 'pink', 'pale', 'cyanotic', 'necrotic')`,

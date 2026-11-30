@@ -347,6 +347,7 @@ export class DrizzleConditionAssessmentRepository
       painAtDressing: assessment.painAtDressing,
       biofilmSigns: csvOrNull(assessment.biofilmSigns),
       ...assessment.stoma,
+      ...assessment.scales,
       notes: this.cipher.encryptNullable(assessment.notes),
       createdAt: assessment.createdAt,
     });
