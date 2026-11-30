@@ -18,7 +18,9 @@ import {
   CARE_PLAN_GOAL_TEXT_MAX,
   type CarePlanGoalKind,
   type CarePlanGoalLevel,
-  suggestedGoalDeadline,
+  goalLevelForDeadline,
+  isDateKey,
+  suggestedGoalDraft,
 } from '@/domain/clinical/care-plan-goal';
 import { unwrapAction } from '@/lib/action-result';
 import {
@@ -238,25 +240,34 @@ export function AddGoalForm({
   onSaved: () => void;
 }) {
   const { toast } = useToast();
-  const [level, setLevel] = useState<CarePlanGoalLevel>('seguranca');
+  const [initial] = useState(() =>
+    suggestedGoalDraft('livre', null, new Date()),
+  );
+  const [level, setLevel] = useState<CarePlanGoalLevel>(initial.level);
   const [kind, setKind] = useState<CarePlanGoalKind>('livre');
   const [description, setDescription] = useState('');
   const [percent, setPercent] = useState(String(AREA_GOAL_DEFAULT_PERCENT));
-  const [deadline, setDeadline] = useState(() =>
-    suggestedGoalDeadline('seguranca', 'livre', new Date()),
-  );
+  const [deadline, setDeadline] = useState(initial.deadline);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const choose = (next: {
-    level?: CarePlanGoalLevel;
-    kind?: CarePlanGoalKind;
-  }) => {
-    const nextLevel = next.level ?? level;
-    const nextKind = next.kind ?? kind;
-    setLevel(nextLevel);
+  // Trocar o tipo volta ao padrão dele; trocar o nível sugere o prazo de referência (#1082).
+  const choose = (
+    nextKind: CarePlanGoalKind,
+    nextLevel: CarePlanGoalLevel | null,
+  ) => {
+    const draft = suggestedGoalDraft(nextKind, nextLevel, new Date());
     setKind(nextKind);
-    setDeadline(suggestedGoalDeadline(nextLevel, nextKind, new Date()));
+    setLevel(draft.level);
+    setDeadline(draft.deadline);
+  };
+
+  // Na meta de área, o nível acompanha o prazo digitado (#1082).
+  const changeDeadline = (value: string) => {
+    setDeadline(value);
+    if (kind === 'area' && isDateKey(value)) {
+      setLevel(goalLevelForDeadline(value, new Date()));
+    }
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -291,9 +302,9 @@ export function AddGoalForm({
       <KindRadios
         kind={kind}
         hasCondition={hasCondition}
-        onChange={(next) => choose({ kind: next })}
+        onChange={(next) => choose(next, null)}
       />
-      <LevelRadios level={level} onChange={(next) => choose({ level: next })} />
+      <LevelRadios level={level} onChange={(next) => choose(kind, next)} />
       <label className="font-medium text-sm">
         {kind === 'area' ? 'Observação (opcional)' : 'Meta'}
         <Input
@@ -328,7 +339,7 @@ export function AddGoalForm({
         <Input
           type="date"
           value={deadline}
-          onChange={(e) => setDeadline(e.target.value)}
+          onChange={(e) => changeDeadline(e.target.value)}
           required
           className="mt-1"
         />

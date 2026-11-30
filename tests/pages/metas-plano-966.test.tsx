@@ -184,7 +184,7 @@ describe('Feature: formulário da meta (PRO-RN-56)', () => {
     );
     expect(deadline).toHaveValue('2027-01-14');
     fireEvent.click(
-      screen.getByRole('radio', { name: 'Reabilitação (60 dias ou mais)' }),
+      screen.getByRole('radio', { name: 'Reabilitação (acima de 45 dias)' }),
     );
     expect(deadline).toHaveValue('2027-01-29');
   });
@@ -232,7 +232,7 @@ describe('Feature: formulário da meta (PRO-RN-56)', () => {
     expect(plan.add).toHaveBeenCalledWith({
       id: 'p1',
       body: {
-        level: 'seguranca',
+        level: 'transicao',
         kind: 'area',
         description: null,
         deadline: '2026-12-28',

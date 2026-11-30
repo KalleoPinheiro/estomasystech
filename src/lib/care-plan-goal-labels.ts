@@ -8,7 +8,7 @@ import type { CarePlanGoalDto } from '@/lib/dto';
 export const CARE_PLAN_GOAL_LEVEL_LABELS: Record<CarePlanGoalLevel, string> = {
   seguranca: 'Segurança (até 15 dias)',
   transicao: 'Transição e treino (15 a 45 dias)',
-  reabilitacao: 'Reabilitação (60 dias ou mais)',
+  reabilitacao: 'Reabilitação (acima de 45 dias)',
 };
 
 export const CARE_PLAN_GOAL_STATUS_LABELS: Record<CarePlanGoalStatus, string> =
