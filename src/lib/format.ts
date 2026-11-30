@@ -251,12 +251,13 @@ export const RESVECH_OPTION_LABELS: Record<string, Record<number, string>> = {
     3: '3 · Esfacelo',
     4: '4 · Tecido necrótico',
   },
+  // Chave é a opção gravada; o número do rótulo é a pontuação do instrumento (#1060).
   resvechExudate: {
-    0: '0 · Seco',
-    1: '1 · Úmido',
-    2: '2 · Molhado',
-    3: '3 · Saturado',
-    4: '4 · Com vazamento',
+    0: '3 · Seco',
+    1: '0 · Úmido',
+    2: '1 · Molhado',
+    3: '2 · Saturado',
+    4: '3 · Com vazamento',
   },
 };
 

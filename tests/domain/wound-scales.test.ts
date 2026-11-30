@@ -138,26 +138,27 @@ describe('Feature: escala RESVECH 2.0 (#962)', () => {
   });
 
   it('Dado os cinco itens e sinais, Então o escore soma itens e conta os sinais', () => {
-    expect(resvechScore(fullResvech)).toBe(11);
+    // Exsudato na opção 2 (molhado) vale 1 ponto (#1060).
+    expect(resvechScore(fullResvech)).toBe(10);
     expect(
       resvechScore({
         ...fullResvech,
         resvechInfectionSigns: 'odor,biofilm_tissue',
       }),
-    ).toBe(13);
+    ).toBe(12);
     expect(resvechScore({ ...fullResvech, resvechInfectionSigns: '' })).toBe(
-      11,
+      10,
     );
   });
 
-  it('Dado ferida cicatrizada, Então o escore é zero', () => {
+  it('Dado itens no mínimo e exsudato úmido, Então o escore é zero', () => {
     expect(
       resvechScore({
         resvechDimension: 0,
         resvechDepth: 0,
         resvechEdges: 0,
         resvechTissue: 0,
-        resvechExudate: 0,
+        resvechExudate: 1,
       }),
     ).toBe(0);
   });
@@ -243,7 +244,7 @@ describe('Feature: escalas na avaliação (#962)', () => {
       resvechInfectionSigns: 'odor',
     });
     expect(assessment.bradenScore).toBe(13);
-    expect(assessment.resvechScore).toBe(12);
+    expect(assessment.resvechScore).toBe(11);
     expect(assessment.scales).toMatchObject({
       ...fullBraden,
       ...fullResvech,

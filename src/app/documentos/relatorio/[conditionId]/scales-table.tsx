@@ -10,9 +10,15 @@ import type { AssessmentDto } from '@/lib/dto';
 import { formatDate } from '@/lib/format';
 import { bradenLabel, resvechLabel } from '@/lib/wound-scales-summary';
 
-function pushOrDet(assessment: AssessmentDto): string {
-  if (assessment.pushScore != null) return `PUSH ${assessment.pushScore}`;
-  if (assessment.detScore != null) return `DET ${assessment.detScore}`;
+/**
+ * PUSH na ferida e DET na estomia (#1060): a avaliação de estomia pode trazer os dois escores, e o
+ * da estomia é o DET. Sem o tipo da condição, vale o primeiro preenchido.
+ */
+function pushOrDet(assessment: AssessmentDto, kind?: string): string {
+  const push = assessment.pushScore != null && kind !== 'stoma';
+  if (push) return `PUSH ${assessment.pushScore}`;
+  const det = assessment.detScore != null && kind !== 'wound';
+  if (det) return `DET ${assessment.detScore}`;
   return '—';
 }
 
@@ -22,8 +28,11 @@ function pushOrDet(assessment: AssessmentDto): string {
  */
 export function ScalesTable({
   assessments,
+  kind,
 }: {
   assessments: readonly AssessmentDto[];
+  /** Tipo da condição (`wound` ou `stoma`), para escolher entre PUSH e DET. */
+  kind?: string;
 }) {
   const rows = assessments.filter((a) => a.braden || a.resvech);
   if (rows.length === 0) {
@@ -51,7 +60,9 @@ export function ScalesTable({
                 <TableCell className="py-1 pr-2">
                   {formatDate(a.createdAt)}
                 </TableCell>
-                <TableCell className="py-1 pr-2">{pushOrDet(a)}</TableCell>
+                <TableCell className="py-1 pr-2">
+                  {pushOrDet(a, kind)}
+                </TableCell>
                 <TableCell className="py-1 pr-2">
                   {resvechLabel(a) ?? '—'}
                 </TableCell>
