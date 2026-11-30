@@ -106,7 +106,7 @@ export const STOMA_SHAPE_LABELS: Record<string, string> = {
 };
 
 export const STOMA_HEIGHT_LABELS: Record<string, string> = {
-  protruding: 'Protusa',
+  protruding: 'Protrusa',
   flush: 'Plana',
   retracted: 'Retraída',
   prolapsed: 'Prolapsada',
