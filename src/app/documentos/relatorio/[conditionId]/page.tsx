@@ -12,6 +12,7 @@ import { ErrorAlert } from '@/components/feedback';
 import { HealingChart } from '@/components/healing-chart';
 import { isClinicInfoComplete } from '@/domain/clinic/clinic';
 import { CLINICAL_ROLES } from '@/lib/auth/route-family';
+import { conditionProfileLines } from '@/lib/condition-profile-lines';
 import {
   CONDITION_KIND_LABELS,
   EXUDATE_LABELS,
@@ -30,8 +31,6 @@ import { getPatientRecord } from '@/lib/server/data/patient-record';
 import { findDocumentIssuance } from '@/lib/server/document-issuance';
 import { requireStaffPage } from '@/lib/server/session';
 import { stomaAssessmentSummary } from '@/lib/stoma-assessment-summary';
-import { stomaProfileSummary } from '@/lib/stoma-profile-summary';
-import { woundProfileSummary } from '@/lib/wound-profile-summary';
 import { timeSummary, woundExtrasSummary } from '@/lib/wound-time-summary';
 import { ScalesTable } from './scales-table';
 
@@ -92,8 +91,7 @@ export default async function PartnerReportPage({
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
 
-  const profile = woundProfileSummary(condition.data);
-  const stomaProfile = stomaProfileSummary(condition.data);
+  const profileLines = conditionProfileLines(condition.data);
 
   return (
     <DocumentFrame
@@ -114,16 +112,11 @@ export default async function PartnerReportPage({
           : ''}
         )
       </p>
-      {profile.length > 0 && (
-        <p className="mb-1">
-          <strong>Ferida:</strong> {profile.join(' · ')}
+      {profileLines.map((line) => (
+        <p key={line.label} className="mb-1">
+          <strong>{line.label}:</strong> {line.parts.join(' · ')}
         </p>
-      )}
-      {stomaProfile.length > 0 && (
-        <p className="mb-1">
-          <strong>Estomia:</strong> {stomaProfile.join(' · ')}
-        </p>
-      )}
+      ))}
       <p className="mb-4">
         <strong>Início do acompanhamento:</strong>{' '}
         {condition.data.startedAt
