@@ -197,4 +197,38 @@ describe('Feature: avaliação de estomia completa (#960)', () => {
       await screen.findByText('Fezes líquidas, Alto débito: 1500 ml/24 h'),
     ).toHaveClass('text-danger');
   });
+
+  it('Dado avaliação de estomia, Quando ver a série, Então o resumo fica numa linha de largura total, fora de Complicações (#1058)', async () => {
+    stubFetch([
+      {
+        id: 'a1',
+        conditionId: 'cond-ileo',
+        lengthMm: null,
+        widthMm: null,
+        depthMm: null,
+        areaMm2: null,
+        tissueType: null,
+        exudate: null,
+        painScale: null,
+        skinCondition: null,
+        complications: null,
+        complicationCodes: [],
+        detScore: null,
+        pushScore: null,
+        stoma: { stomaEffluent: 'liquid', stomaOutputMl: 800 },
+        notes: null,
+        createdAt: '2026-11-29T10:00:00.000Z',
+      },
+    ]);
+    renderSection();
+    fireEvent.click(screen.getByText('Ver avaliações'));
+
+    const summary = await screen.findByText(
+      'Fezes líquidas, débito 800 ml/24 h',
+    );
+    const cell = summary.closest('td');
+    expect(cell).toHaveAttribute('colspan', '10');
+    expect(cell).not.toHaveAttribute('data-label');
+    expect(summary).not.toHaveClass('text-danger');
+  });
 });

@@ -290,131 +290,9 @@ export function ConditionsSection({
                         <div className="mb-3">
                           <HealingChart assessments={conditionAssessments} />
                         </div>
-                        <Table stack className="text-left text-xs">
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead className="py-1 pr-3">Data</TableHead>
-                              <TableHead className="py-1 pr-3">
-                                C×L×P (mm)
-                              </TableHead>
-                              <TableHead className="py-1 pr-3">
-                                Área (mm²)
-                              </TableHead>
-                              <TableHead className="py-1 pr-3">
-                                Tecido
-                              </TableHead>
-                              <TableHead className="py-1 pr-3">
-                                Exsudato
-                              </TableHead>
-                              <TableHead className="py-1 pr-3">
-                                Infecção / Bordas
-                              </TableHead>
-                              <TableHead className="py-1 pr-3">Dor</TableHead>
-                              <TableHead className="py-1 pr-3">
-                                PUSH/DET
-                              </TableHead>
-                              <TableHead className="py-1 pr-3">
-                                Pele periestomal
-                              </TableHead>
-                              <TableHead className="py-1">
-                                Complicações
-                              </TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {conditionAssessments.map((a) => (
-                              <TableRow key={a.id}>
-                                <TableCell label="Data" className="py-1.5 pr-3">
-                                  {formatDateTime(a.createdAt)}
-                                </TableCell>
-                                <TableCell
-                                  label="C×L×P (mm)"
-                                  className="py-1.5 pr-3"
-                                >
-                                  {a.lengthMm != null
-                                    ? `${a.lengthMm}×${a.widthMm ?? '—'}×${a.depthMm ?? '—'}`
-                                    : '—'}
-                                </TableCell>
-                                <TableCell
-                                  label="Área (mm²)"
-                                  className="py-1.5 pr-3"
-                                >
-                                  {a.areaMm2 ?? '—'}
-                                </TableCell>
-                                <TableCell
-                                  label="Tecido"
-                                  className="py-1.5 pr-3"
-                                >
-                                  {a.tissueType
-                                    ? tissueTypeLabel(a.tissueType)
-                                    : '—'}
-                                  {tissueProfile(a) && (
-                                    <span className="block text-ink-3">
-                                      {tissueProfile(a)}
-                                    </span>
-                                  )}
-                                </TableCell>
-                                <TableCell
-                                  label="Exsudato"
-                                  className="py-1.5 pr-3"
-                                >
-                                  {a.exudate ? EXUDATE_LABELS[a.exudate] : '—'}
-                                  {a.exudateType && (
-                                    <span className="block text-ink-3">
-                                      {EXUDATE_TYPE_LABELS[a.exudateType] ??
-                                        a.exudateType}
-                                    </span>
-                                  )}
-                                </TableCell>
-                                <TableCell
-                                  label="Infecção / Bordas"
-                                  className={infectionCellClass(a)}
-                                >
-                                  {timeSummary(a)}
-                                  {woundExtrasSummary(a) && (
-                                    <span className="block text-ink-3">
-                                      {woundExtrasSummary(a)}
-                                    </span>
-                                  )}
-                                </TableCell>
-                                <TableCell
-                                  label="Dor"
-                                  className={painCellClass(a.painScale)}
-                                >
-                                  {a.painScale != null
-                                    ? `${a.painScale}/10`
-                                    : '—'}
-                                </TableCell>
-                                <TableCell
-                                  label="PUSH/DET"
-                                  className="py-1.5 pr-3 font-medium"
-                                >
-                                  {scoreLabel(a)}
-                                  <ScalesLine assessment={a} />
-                                </TableCell>
-                                <TableCell
-                                  label="Pele periestomal"
-                                  className="py-1.5 pr-3"
-                                >
-                                  {a.skinCondition ?? '—'}
-                                </TableCell>
-                                <TableCell
-                                  label="Complicações"
-                                  className={complicationsCellClass(a)}
-                                >
-                                  {complicationsCellText(a)}
-                                  {stomaAssessmentSummary(a.stoma) && (
-                                    <span
-                                      className={`block ${hasHighOutput(a.stoma) ? 'font-semibold text-danger' : 'font-normal text-ink-3'}`}
-                                    >
-                                      {stomaAssessmentSummary(a.stoma)}
-                                    </span>
-                                  )}
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
+                        <AssessmentSeriesTable
+                          assessments={conditionAssessments}
+                        />
                       </div>
                     )}
                   </div>
@@ -618,6 +496,122 @@ function infectionCellClass(assessment: AssessmentDto): string {
 function complicationsCellClass(assessment: AssessmentDto): string {
   const abnormal = complicationsCellText(assessment) !== '—';
   return `py-1.5 ${abnormal ? ABNORMAL_CELL_CLASS : ''}`;
+}
+
+/** Série de avaliações da condição; a estomia ganha linha própria (#1058). */
+function AssessmentSeriesTable({
+  assessments: conditionAssessments,
+}: {
+  assessments: AssessmentDto[];
+}) {
+  return (
+    <Table stack className="text-left text-xs">
+      <TableHeader>
+        <TableRow>
+          <TableHead className="py-1 pr-3">Data</TableHead>
+          <TableHead className="py-1 pr-3">C×L×P (mm)</TableHead>
+          <TableHead className="py-1 pr-3">Área (mm²)</TableHead>
+          <TableHead className="py-1 pr-3">Tecido</TableHead>
+          <TableHead className="py-1 pr-3">Exsudato</TableHead>
+          <TableHead className="py-1 pr-3">Infecção / Bordas</TableHead>
+          <TableHead className="py-1 pr-3">Dor</TableHead>
+          <TableHead className="py-1 pr-3">PUSH/DET</TableHead>
+          <TableHead className="py-1 pr-3">Pele periestomal</TableHead>
+          <TableHead className="py-1">Complicações</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {conditionAssessments.flatMap((a) => [
+          <TableRow
+            key={a.id}
+            className={
+              stomaAssessmentSummary(a.stoma) ? 'border-b-0' : undefined
+            }
+          >
+            <TableCell label="Data" className="py-1.5 pr-3">
+              {formatDateTime(a.createdAt)}
+            </TableCell>
+            <TableCell label="C×L×P (mm)" className="py-1.5 pr-3">
+              {a.lengthMm != null
+                ? `${a.lengthMm}×${a.widthMm ?? '—'}×${a.depthMm ?? '—'}`
+                : '—'}
+            </TableCell>
+            <TableCell label="Área (mm²)" className="py-1.5 pr-3">
+              {a.areaMm2 ?? '—'}
+            </TableCell>
+            <TableCell label="Tecido" className="py-1.5 pr-3">
+              {a.tissueType ? tissueTypeLabel(a.tissueType) : '—'}
+              {tissueProfile(a) && (
+                <span className="block text-ink-3">{tissueProfile(a)}</span>
+              )}
+            </TableCell>
+            <TableCell label="Exsudato" className="py-1.5 pr-3">
+              {a.exudate ? EXUDATE_LABELS[a.exudate] : '—'}
+              {a.exudateType && (
+                <span className="block text-ink-3">
+                  {EXUDATE_TYPE_LABELS[a.exudateType] ?? a.exudateType}
+                </span>
+              )}
+            </TableCell>
+            <TableCell
+              label="Infecção / Bordas"
+              className={infectionCellClass(a)}
+            >
+              {timeSummary(a)}
+              {woundExtrasSummary(a) && (
+                <span className="block text-ink-3">
+                  {woundExtrasSummary(a)}
+                </span>
+              )}
+            </TableCell>
+            <TableCell label="Dor" className={painCellClass(a.painScale)}>
+              {a.painScale != null ? `${a.painScale}/10` : '—'}
+            </TableCell>
+            <TableCell label="PUSH/DET" className="py-1.5 pr-3 font-medium">
+              {scoreLabel(a)}
+              <ScalesLine assessment={a} />
+            </TableCell>
+            <TableCell label="Pele periestomal" className="py-1.5 pr-3">
+              {a.skinCondition ?? '—'}
+            </TableCell>
+            <TableCell
+              label="Complicações"
+              className={complicationsCellClass(a)}
+            >
+              {complicationsCellText(a)}
+            </TableCell>
+          </TableRow>,
+          <StomaSummaryRow key={`${a.id}-estomia`} assessment={a} />,
+        ])}
+      </TableBody>
+    </Table>
+  );
+}
+
+/** Colunas da série; a linha da estomia ocupa todas (#1058). */
+const SERIES_COLUMNS = 10;
+
+/**
+ * Resumo da avaliação de estomia numa linha de largura total abaixo da
+ * avaliação (#1058): antes ele ficava espremido na célula "Complicações".
+ * Alto débito segue inteiro em vermelho (#960).
+ */
+function StomaSummaryRow({ assessment }: { assessment: AssessmentDto }) {
+  const summary = stomaAssessmentSummary(assessment.stoma);
+  if (!summary) {
+    return null;
+  }
+  const tone = hasHighOutput(assessment.stoma)
+    ? 'font-semibold text-danger'
+    : 'text-ink-2';
+  return (
+    <TableRow className="pt-0">
+      <TableCell colSpan={SERIES_COLUMNS} className="py-1.5 pr-3">
+        <span className="font-medium text-ink-3">Estomia: </span>
+        <span className={tone}>{summary}</span>
+      </TableCell>
+    </TableRow>
+  );
 }
 
 /** Braden e RESVECH sob o PUSH/DET; Braden de risco alto em destaque (#962). */

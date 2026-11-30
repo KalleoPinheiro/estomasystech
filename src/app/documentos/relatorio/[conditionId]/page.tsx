@@ -33,6 +33,7 @@ import { requireStaffPage } from '@/lib/server/session';
 import { stomaAssessmentSummary } from '@/lib/stoma-assessment-summary';
 import { timeSummary, woundExtrasSummary } from '@/lib/wound-time-summary';
 import { ScalesTable } from './scales-table';
+import { StomaSummaryRow } from './stoma-summary-row';
 
 /**
  * Relatório de evolução clínica para o médico parceiro no servidor (#546,
@@ -155,8 +156,15 @@ export default async function PartnerReportPage({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {chronological.map((a) => (
-              <TableRow key={a.id} className="border-black/60 border-b">
+            {chronological.flatMap((a) => [
+              <TableRow
+                key={a.id}
+                className={
+                  stomaAssessmentSummary(a.stoma)
+                    ? 'border-b-0'
+                    : 'border-black/60 border-b'
+                }
+              >
                 <TableCell className="py-1 pr-2">
                   {formatDate(a.createdAt)}
                 </TableCell>
@@ -177,17 +185,13 @@ export default async function PartnerReportPage({
                   {woundExtrasSummary(a) && (
                     <span className="block">{woundExtrasSummary(a)}</span>
                   )}
-                  {stomaAssessmentSummary(a.stoma) && (
-                    <span className="block">
-                      {stomaAssessmentSummary(a.stoma)}
-                    </span>
-                  )}
                 </TableCell>
                 <TableCell className="py-1">
                   {a.painScale != null ? `${a.painScale}/10` : '—'}
                 </TableCell>
-              </TableRow>
-            ))}
+              </TableRow>,
+              <StomaSummaryRow key={`${a.id}-estomia`} assessment={a} />,
+            ])}
           </TableBody>
         </Table>
       </div>
