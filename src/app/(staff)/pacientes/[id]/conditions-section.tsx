@@ -322,8 +322,15 @@ export function ConditionsSection({
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {conditionAssessments.map((a) => (
-                              <TableRow key={a.id}>
+                            {conditionAssessments.flatMap((a) => [
+                              <TableRow
+                                key={a.id}
+                                className={
+                                  stomaAssessmentSummary(a.stoma)
+                                    ? 'border-b-0'
+                                    : undefined
+                                }
+                              >
                                 <TableCell label="Data" className="py-1.5 pr-3">
                                   {formatDateTime(a.createdAt)}
                                 </TableCell>
@@ -403,16 +410,13 @@ export function ConditionsSection({
                                   className={complicationsCellClass(a)}
                                 >
                                   {complicationsCellText(a)}
-                                  {stomaAssessmentSummary(a.stoma) && (
-                                    <span
-                                      className={`block ${hasHighOutput(a.stoma) ? 'font-semibold text-danger' : 'font-normal text-ink-3'}`}
-                                    >
-                                      {stomaAssessmentSummary(a.stoma)}
-                                    </span>
-                                  )}
                                 </TableCell>
-                              </TableRow>
-                            ))}
+                              </TableRow>,
+                              <StomaSummaryRow
+                                key={`${a.id}-estomia`}
+                                assessment={a}
+                              />,
+                            ])}
                           </TableBody>
                         </Table>
                       </div>
@@ -618,6 +622,32 @@ function infectionCellClass(assessment: AssessmentDto): string {
 function complicationsCellClass(assessment: AssessmentDto): string {
   const abnormal = complicationsCellText(assessment) !== '—';
   return `py-1.5 ${abnormal ? ABNORMAL_CELL_CLASS : ''}`;
+}
+
+/** Colunas da série; a linha da estomia ocupa todas (#1058). */
+const SERIES_COLUMNS = 10;
+
+/**
+ * Resumo da avaliação de estomia numa linha de largura total abaixo da
+ * avaliação (#1058): antes ele ficava espremido na célula "Complicações".
+ * Alto débito segue inteiro em vermelho (#960).
+ */
+function StomaSummaryRow({ assessment }: { assessment: AssessmentDto }) {
+  const summary = stomaAssessmentSummary(assessment.stoma);
+  if (!summary) {
+    return null;
+  }
+  const tone = hasHighOutput(assessment.stoma)
+    ? 'font-semibold text-danger'
+    : 'text-ink-2';
+  return (
+    <TableRow className="pt-0">
+      <TableCell colSpan={SERIES_COLUMNS} className="py-1.5 pr-3">
+        <span className="font-medium text-ink-3">Estomia: </span>
+        <span className={tone}>{summary}</span>
+      </TableCell>
+    </TableRow>
+  );
 }
 
 /** Braden e RESVECH sob o PUSH/DET; Braden de risco alto em destaque (#962). */
