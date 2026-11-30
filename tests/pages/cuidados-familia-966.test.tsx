@@ -208,3 +208,47 @@ describe('Feature: cuidados para a família ao prescrever o diagnóstico (PRO-RN
     expect(plan.add.mock.calls[1]?.[0].body.familyCare).toBe('Hidrate a pele');
   });
 });
+
+describe('Feature: cuidados para a família não vazam entre diagnósticos (PRO-RN-55, revisão)', () => {
+  it('Dado item da clínica com cuidados escolhido, Quando passar a escrever o diagnóstico à mão, Então os cuidados sugeridos não vão junto', async () => {
+    queries.data['/api/taxonomy/clinic-diagnoses'] = [
+      item({ familyCare: CARE }),
+    ];
+    plan.add.mockReturnValue(ok({}));
+    const onSaved = vi.fn();
+    renderWithToast(<AddDiagnosisForm carePlanId="plan-1" onSaved={onSaved} />);
+    fireEvent.change(screen.getByLabelText('Buscar diagnóstico (NANDA-I)'), {
+      target: { value: 'au' },
+    });
+    fireEvent.click(screen.getByText('Autocuidado com a estomia'));
+    expect(
+      screen.getByLabelText('Cuidados para paciente e família (opcional)'),
+    ).toHaveValue(CARE);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Não achei: escrever o diagnóstico' }),
+    );
+    expect(
+      screen.getByLabelText('Cuidados para paciente e família (opcional)'),
+    ).toHaveValue('');
+  });
+
+  it('Dado editor do catálogo cancelado com texto mudado, Quando reabrir, Então volta o texto salvo', () => {
+    renderWithToast(
+      <ClinicDiagnosesSection diagnoses={[item({ familyCare: CARE })]} />,
+    );
+    const open = () =>
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Editar cuidados para a família' }),
+      );
+    open();
+    const field = () =>
+      screen.getByLabelText(
+        'Cuidados para paciente e família (linguagem simples)',
+      );
+    fireEvent.change(field(), { target: { value: 'Rascunho' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    open();
+    expect(field()).toHaveValue(CARE);
+  });
+});

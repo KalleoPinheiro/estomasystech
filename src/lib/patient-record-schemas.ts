@@ -180,7 +180,7 @@ export const diagnosisBodySchema = z.object({
   relatedFactors: z.string().max(2000).nullish(),
   definingCharacteristics: z.string().max(2000).nullish(),
   // Ausente: copia do catálogo da clínica; presente: texto ajustado para o paciente (PRO-RN-55).
-  familyCare: z.string().max(2000).nullable().optional(),
+  familyCare: z.string().trim().max(2000).nullable().optional(),
 });
 
 export type DiagnosisBody = z.infer<typeof diagnosisBodySchema>;

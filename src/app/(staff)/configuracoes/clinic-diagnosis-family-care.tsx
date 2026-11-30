@@ -57,7 +57,10 @@ export function ClinicDiagnosisFamilyCare({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setText(diagnosis.familyCare ?? '');
+            setOpen(true);
+          }}
           className="min-h-11 self-start"
         >
           {diagnosis.familyCare
@@ -78,6 +81,7 @@ export function ClinicDiagnosisFamilyCare({
         value={text}
         onChange={(event) => setText(event.target.value)}
         maxLength={FAMILY_CARE_MAX}
+        disabled={saving}
         rows={4}
       />
       <p className="text-ink-3 text-xs">
