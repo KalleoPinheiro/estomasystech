@@ -49,6 +49,7 @@ import {
 import { stomaProfileSummary } from '@/lib/stoma-profile-summary';
 import { isStaleTissueSumError } from '@/lib/wound-criteria';
 import { woundNumbers, woundProfileSummary } from '@/lib/wound-profile-summary';
+import { isBradenHighRisk, scalesSummary } from '@/lib/wound-scales-summary';
 import {
   timeSummary,
   tissueProfile,
@@ -59,6 +60,12 @@ import {
   createCondition,
   resolveCondition as resolveConditionAction,
 } from './actions/prontuario';
+import {
+  AssessmentScalesFields,
+  EMPTY_SCALES,
+  type ScalesValues,
+  toScalesPayload,
+} from './assessment-scales-fields';
 import {
   EMPTY_STOMA_ASSESSMENT,
   StomaAssessmentFields,
@@ -383,6 +390,7 @@ export function ConditionsSection({
                                   className="py-1.5 pr-3 font-medium"
                                 >
                                   {scoreLabel(a)}
+                                  <ScalesLine assessment={a} />
                                 </TableCell>
                                 <TableCell
                                   label="Pele periestomal"
@@ -612,6 +620,18 @@ function complicationsCellClass(assessment: AssessmentDto): string {
   return `py-1.5 ${abnormal ? ABNORMAL_CELL_CLASS : ''}`;
 }
 
+/** Braden e RESVECH sob o PUSH/DET; Braden de risco alto em destaque (#962). */
+function ScalesLine({ assessment }: { assessment: AssessmentDto }) {
+  const summary = scalesSummary(assessment);
+  if (!summary) {
+    return null;
+  }
+  const tone = isBradenHighRisk(assessment)
+    ? 'font-semibold text-danger'
+    : 'font-normal text-ink-3';
+  return <span className={`block ${tone}`}>{summary}</span>;
+}
+
 /** Score clínico validado da avaliação: PUSH (ferida) ou DET (estomia). */
 function scoreLabel(assessment: AssessmentDto): string {
   if (assessment.pushScore != null) return `PUSH ${assessment.pushScore}`;
@@ -622,7 +642,8 @@ function scoreLabel(assessment: AssessmentDto): string {
 interface AssessmentFormValues
   extends TimeFormValues,
     WoundExtrasValues,
-    StomaAssessmentValues {
+    StomaAssessmentValues,
+    ScalesValues {
   lengthMm: string;
   widthMm: string;
   depthMm: string;
@@ -692,6 +713,7 @@ const toAssessmentPayload = (values: AssessmentFormValues) => ({
   ...toTimePayload(values),
   ...toWoundExtrasPayload(values),
   ...toStomaAssessmentPayload(values),
+  ...toScalesPayload(values),
   notes: toTextOrNull(values.notes),
 });
 
@@ -714,6 +736,7 @@ const INITIAL_ASSESSMENT_VALUES: AssessmentFormValues = {
   ...EMPTY_TIME_VALUES,
   ...EMPTY_WOUND_EXTRAS,
   ...EMPTY_STOMA_ASSESSMENT,
+  ...EMPTY_SCALES,
   notes: '',
 };
 
@@ -777,6 +800,9 @@ function AssessmentForm({
     setValues((prev) => ({ ...prev, ...patch }));
 
   const setStoma = (patch: Partial<StomaAssessmentValues>) =>
+    setValues((prev) => ({ ...prev, ...patch }));
+
+  const setScales = (patch: Partial<ScalesValues>) =>
     setValues((prev) => ({ ...prev, ...patch }));
 
   const toggleComplication = (code: string) =>
@@ -967,6 +993,11 @@ function AssessmentForm({
             onChange={set('painAtDressing')}
           />
         )}
+        <AssessmentScalesFields
+          kind={condition.kind}
+          values={values}
+          onChange={setScales}
+        />
         <label className="font-medium text-sm">
           Observações
           <Textarea

@@ -3,6 +3,11 @@ import type { ConditionAssessment } from '@/domain/clinical/condition-assessment
 import type { ConditionPhoto } from '@/domain/clinical/condition-photo';
 import type { StomaAssessmentProps } from '@/domain/clinical/stoma-assessment';
 import { parseCodes } from '@/domain/clinical/wound-assessment-extras';
+import {
+  BRADEN_FIELDS,
+  bradenRisk,
+  RESVECH_FIELDS,
+} from '@/domain/clinical/wound-scales';
 
 export interface ConditionDto {
   id: string;
@@ -125,8 +130,64 @@ export interface AssessmentDto {
   biofilmSigns?: string[];
   // Avaliação de estomia (#960): presente só quando algum campo foi preenchido.
   stoma?: StomaAssessmentDto;
+  // Escalas (#962): presentes só quando algum item foi preenchido.
+  braden?: BradenDto;
+  resvech?: ResvechDto;
   notes: string | null;
   createdAt: string;
+}
+
+export interface BradenDto {
+  items: Partial<Record<(typeof BRADEN_FIELDS)[number], number>>;
+  score: number | null;
+  risk: string | null;
+}
+
+export interface ResvechDto {
+  items: Partial<Record<string, number>>;
+  infectionSigns: string[];
+  score: number | null;
+}
+
+const filledItems = (
+  scales: Record<string, unknown>,
+  keys: readonly string[],
+): Record<string, number> =>
+  Object.fromEntries(
+    keys
+      .map((key) => [key, scales[key]] as const)
+      .filter(([, value]) => value != null),
+  ) as Record<string, number>;
+
+/** Braden e RESVECH 2.0 (#962) só quando algum item foi preenchido. */
+function scalesDto(assessment: ConditionAssessment) {
+  const scales = assessment.scales;
+  const braden = filledItems(scales, BRADEN_FIELDS);
+  const resvechKeys = RESVECH_FIELDS.filter(
+    (key) => key !== 'resvechInfectionSigns',
+  );
+  const resvech = filledItems(scales, resvechKeys);
+  const signs = parseCodes(scales.resvechInfectionSigns);
+  return {
+    ...(Object.keys(braden).length > 0
+      ? {
+          braden: {
+            items: braden,
+            score: assessment.bradenScore,
+            risk: bradenRisk(assessment.bradenScore),
+          },
+        }
+      : {}),
+    ...(Object.keys(resvech).length > 0 || signs.length > 0
+      ? {
+          resvech: {
+            items: resvech,
+            infectionSigns: signs,
+            score: assessment.resvechScore,
+          },
+        }
+      : {}),
+  };
 }
 
 /** Campos da avaliação de estomia (#960); listas de códigos já separadas. */
@@ -190,6 +251,7 @@ export const toAssessmentDto = (
   necroticPct: assessment.necroticPct,
   ...woundExtrasDto(assessment),
   ...stomaDto(assessment),
+  ...scalesDto(assessment),
   notes: assessment.notes,
   createdAt: assessment.createdAt.toISOString(),
 });

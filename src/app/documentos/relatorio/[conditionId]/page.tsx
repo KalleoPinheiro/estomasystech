@@ -32,6 +32,7 @@ import { stomaAssessmentSummary } from '@/lib/stoma-assessment-summary';
 import { stomaProfileSummary } from '@/lib/stoma-profile-summary';
 import { woundProfileSummary } from '@/lib/wound-profile-summary';
 import { timeSummary, woundExtrasSummary } from '@/lib/wound-time-summary';
+import { ScalesTable } from './scales-table';
 
 /**
  * Relatório de evolução clínica para o médico parceiro no servidor (#546,
@@ -194,6 +195,7 @@ export default async function PartnerReportPage({
           </TableBody>
         </Table>
       </div>
+      <ScalesTable assessments={chronological} />
     </DocumentFrame>
   );
 }
