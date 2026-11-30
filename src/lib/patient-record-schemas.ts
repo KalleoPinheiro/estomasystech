@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { CARE_PLAN_DIAGNOSIS_TYPES } from '@/domain/clinical/care-plan-diagnosis';
+import {
+  CARE_PLAN_GOAL_KINDS,
+  CARE_PLAN_GOAL_LEVELS,
+} from '@/domain/clinical/care-plan-goal';
 import { INTERVENTION_PRIORITIES } from '@/domain/clinical/care-plan-intervention';
 import {
   CONDITION_KINDS,
@@ -298,6 +302,15 @@ export const outcomeSchema = z
     error: 'Meta deve ser maior que a pontuação basal',
     path: ['targetScore'],
   });
+
+/** Meta do plano (#966, PRO-RN-56). O domínio valida prazo, texto e percentual. */
+export const goalSchema = z.object({
+  level: z.enum(CARE_PLAN_GOAL_LEVELS),
+  kind: z.enum(CARE_PLAN_GOAL_KINDS),
+  description: z.string().max(300).nullish(),
+  deadline: z.iso.date().nullish(),
+  reductionPercent: z.number().int().min(1).max(100).nullish(),
+});
 
 export const interventionSchema = z.object({
   interventionCode: z.string().min(1).max(20),

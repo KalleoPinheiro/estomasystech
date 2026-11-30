@@ -6,6 +6,7 @@ import {
   anamneses,
   appointments,
   carePlanDiagnoses,
+  carePlans,
   clinicalConditions,
   conditionAssessments,
   conditionPhotos,
@@ -100,6 +101,12 @@ export const CIPHERED_TABLES: readonly CipheredTable[] = [
     table: conditionPhotos,
     key: conditionPhotos.id,
     columns: { patientNote: conditionPhotos.patientNote },
+  },
+  {
+    name: 'care_plans',
+    table: carePlans,
+    key: carePlans.id,
+    columns: { goals: carePlans.goals },
   },
   {
     name: 'care_plan_diagnoses',

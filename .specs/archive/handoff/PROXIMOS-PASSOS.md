@@ -30,9 +30,9 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
 
 ## Fila (ordem)
 
-1. **Depois:** #966 e #967 (metas, anamnese), #958 e #976 (discovery).
+1. **Depois:** #967 (anamnese estruturada e exames em série), #958 e #976 (discovery). #966 entregue em duas partes: cuidados para a família (PRO-RN-55) e metas do plano (PRO-RN-56).
    #961 espera a #376. #968 precisa de print e depende do EST-16. #974 e #975 precisam de print.
-2. **Release seguinte:** quando houver mudança visível na `main` (hoje #1071 e #965), `release:prepare` e *Release deploy*.
+2. **Release seguinte:** quando houver mudança visível na `main` (hoje #1071, #965 e #966), `release:prepare` e *Release deploy*.
    Antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que a staging está verde no HEAD.
 3. **Espera decisão do dono** (regra 5): RM-14 WhatsApp com template da Meta, RM-05 pagamento online (PSP) e RM-17 TISS.
 4. **Abertas sem urgência:** #933 (shard intermitente), #815, #651, #650, #862.

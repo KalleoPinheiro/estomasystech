@@ -31,6 +31,7 @@ import type { ClinicRepository } from '@/domain/clinic/clinic-repository';
 import type {
   AnamnesisRepository,
   CarePlanDiagnosisRepository,
+  CarePlanGoalRepository,
   CarePlanInterventionRepository,
   CarePlanOutcomeRepository,
   CarePlanRepository,
@@ -94,6 +95,7 @@ import { getDb, getSystemDb } from './persistence/drizzle/db';
 import { DrizzleAppointmentRepository } from './persistence/drizzle/drizzle-appointment-repository';
 import { DrizzleAuditEventRepository } from './persistence/drizzle/drizzle-audit-event-repository';
 import { DrizzleAuthTokenRepository } from './persistence/drizzle/drizzle-auth-token-repository';
+import { DrizzleCarePlanGoalRepository } from './persistence/drizzle/drizzle-care-plan-goal-repository';
 import {
   DrizzleCarePlanDiagnosisRepository,
   DrizzleCarePlanInterventionRepository,
@@ -204,6 +206,7 @@ export interface Services {
   nursingInterventions: NursingInterventionRepository;
   taxonomyLinkages: TaxonomyLinkageRepository;
   carePlans: CarePlanRepository;
+  carePlanGoals: CarePlanGoalRepository;
   carePlanDiagnoses: CarePlanDiagnosisRepository;
   carePlanOutcomes: CarePlanOutcomeRepository;
   carePlanInterventions: CarePlanInterventionRepository;
@@ -452,6 +455,7 @@ function carePlanRepositories(
 ) {
   return {
     carePlans: new DrizzleCarePlanRepository(db, clinicId),
+    carePlanGoals: new DrizzleCarePlanGoalRepository(db, clinicId, cipher),
     carePlanDiagnoses: new DrizzleCarePlanDiagnosisRepository(
       db,
       clinicId,

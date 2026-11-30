@@ -1,9 +1,11 @@
 import type { CarePlan } from '@/domain/clinical/care-plan';
 import type { CarePlanDiagnosis } from '@/domain/clinical/care-plan-diagnosis';
+import type { CarePlanGoal } from '@/domain/clinical/care-plan-goal';
 import type { CarePlanIntervention } from '@/domain/clinical/care-plan-intervention';
 import type { CarePlanOutcome } from '@/domain/clinical/care-plan-outcome';
 import type {
   CarePlanDiagnosisRepository,
+  CarePlanGoalRepository,
   CarePlanInterventionRepository,
   CarePlanOutcomeRepository,
   CarePlanRepository,
@@ -44,6 +46,25 @@ export class InMemoryCarePlanRepository implements CarePlanRepository {
           b.createdAt.getTime() - a.createdAt.getTime() ||
           a.id.localeCompare(b.id),
       );
+  }
+}
+
+export class InMemoryCarePlanGoalRepository implements CarePlanGoalRepository {
+  private readonly items = new Map<string, CarePlanGoal[]>();
+
+  async findByCarePlanId(carePlanId: string): Promise<CarePlanGoal[]> {
+    return [...(this.items.get(carePlanId) ?? [])];
+  }
+
+  findByCarePlanIdForUpdate(carePlanId: string): Promise<CarePlanGoal[]> {
+    return this.findByCarePlanId(carePlanId);
+  }
+
+  async saveAll(
+    carePlanId: string,
+    goals: readonly CarePlanGoal[],
+  ): Promise<void> {
+    this.items.set(carePlanId, [...goals]);
   }
 }
 

@@ -2,6 +2,10 @@
 
 import { z } from 'zod';
 import { AddCarePlanDiagnosis } from '@/application/clinical/add-care-plan-diagnosis';
+import {
+  AddCarePlanGoal,
+  SetCarePlanGoalAchieved,
+} from '@/application/clinical/care-plan-goals';
 import { EvaluateOutcome } from '@/application/clinical/evaluate-outcome';
 import { OpenCarePlan } from '@/application/clinical/open-care-plan';
 import { PrescribeIntervention } from '@/application/clinical/prescribe-intervention';
@@ -21,6 +25,7 @@ import {
 import {
   diagnosisSchema,
   evaluationSchema,
+  goalSchema,
   interventionSchema,
   openCarePlanSchema,
   outcomeSchema,
@@ -275,5 +280,57 @@ export const evaluateCarePlanOutcome = defineAction({
     resourceType: 'outcome_evaluation',
     resourceId: result.evaluation.id,
     patientId: result.patientId,
+  }),
+});
+
+/** Nova meta no plano (#966, PRO-RN-56). A trilha não leva o texto da meta. */
+export const addCarePlanGoal = defineAction({
+  access: { kind: 'staff', roles: PLAN_ROLES },
+  input: z.object({ id: idSchema, body: goalSchema }),
+  authorize: (context) =>
+    authorizeClinicalResource(context, 'carePlan', context.input.id),
+  handler: async ({ input, tx }) => {
+    const goal = await new AddCarePlanGoal(
+      tx.carePlanGoals,
+      tx.carePlans,
+      tx.assessments,
+    ).execute({ carePlanId: input.id, ...input.body }, new Date());
+    return {
+      goalId: goal.id,
+      patientId: await patientOfPlan(input.id, tx),
+    };
+  },
+  audit: ({ input, result }) => ({
+    action: 'update',
+    resourceType: 'care_plan',
+    resourceId: input.id,
+    patientId: result.patientId,
+    detail: `meta ${input.body.kind} adicionada`,
+  }),
+});
+
+/** Marca ou desmarca a meta livre como atingida no retorno (PRO-RN-56). */
+export const setCarePlanGoalAchieved = defineAction({
+  access: { kind: 'staff', roles: PLAN_ROLES },
+  input: z.object({
+    id: idSchema,
+    goalId: idSchema,
+    achieved: z.boolean(),
+  }),
+  authorize: (context) =>
+    authorizeClinicalResource(context, 'carePlan', context.input.id),
+  handler: async ({ input, tx }) => {
+    await new SetCarePlanGoalAchieved(tx.carePlanGoals, tx.carePlans).execute(
+      { carePlanId: input.id, goalId: input.goalId, achieved: input.achieved },
+      new Date(),
+    );
+    return { patientId: await patientOfPlan(input.id, tx) };
+  },
+  audit: ({ input, result }) => ({
+    action: 'update',
+    resourceType: 'care_plan',
+    resourceId: input.id,
+    patientId: result.patientId,
+    detail: input.achieved ? 'meta atingida' : 'meta reaberta',
   }),
 });

@@ -1,6 +1,7 @@
 import type { Anamnesis } from './anamnesis';
 import type { CarePlan } from './care-plan';
 import type { CarePlanDiagnosis } from './care-plan-diagnosis';
+import type { CarePlanGoal } from './care-plan-goal';
 import type { CarePlanIntervention } from './care-plan-intervention';
 import type { CarePlanOutcome } from './care-plan-outcome';
 import type { ClinicalCondition } from './clinical-condition';
@@ -59,6 +60,15 @@ export interface CarePlanRepository {
   findById(id: string): Promise<CarePlan | null>;
   findByPatientId(patientId: string): Promise<CarePlan[]>;
   findByConditionId(conditionId: string): Promise<CarePlan[]>;
+}
+
+/** Metas do plano (#966, PRO-RN-56): lidas e gravadas juntas, como uma lista do plano. */
+export interface CarePlanGoalRepository {
+  findByCarePlanId(carePlanId: string): Promise<CarePlanGoal[]>;
+  /** Lê travando a linha do plano até o fim da transação: duas gravações não se perdem. */
+  findByCarePlanIdForUpdate(carePlanId: string): Promise<CarePlanGoal[]>;
+  /** Troca a lista inteira de metas do plano. */
+  saveAll(carePlanId: string, goals: readonly CarePlanGoal[]): Promise<void>;
 }
 
 export interface CarePlanDiagnosisRepository {

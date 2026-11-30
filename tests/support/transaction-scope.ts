@@ -10,6 +10,7 @@ import { InMemoryAppointmentRepository } from '@/infrastructure/persistence/in-m
 import { InMemoryAuditEventRepository } from '@/infrastructure/persistence/in-memory/in-memory-audit-event-repository';
 import {
   InMemoryCarePlanDiagnosisRepository,
+  InMemoryCarePlanGoalRepository,
   InMemoryCarePlanInterventionRepository,
   InMemoryCarePlanOutcomeRepository,
   InMemoryCarePlanRepository,
@@ -136,6 +137,7 @@ export function inMemoryScope(
     assessments: new InMemoryConditionAssessmentRepository(),
     partnerShareConsents: new InMemoryPartnerShareConsentRepository(),
     carePlans: new InMemoryCarePlanRepository(),
+    carePlanGoals: new InMemoryCarePlanGoalRepository(),
     carePlanDiagnoses: new InMemoryCarePlanDiagnosisRepository(),
     carePlanOutcomes: new InMemoryCarePlanOutcomeRepository(),
     carePlanInterventions: new InMemoryCarePlanInterventionRepository(),

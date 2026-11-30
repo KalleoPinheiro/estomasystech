@@ -7,6 +7,7 @@ import {
   TableRow,
 } from '@still-void/ui/react';
 import { CarePlanFamilyCare } from '@/components/care-plan-family-care';
+import { CarePlanGoalsPrint } from '@/components/care-plan-goals-print';
 import { ClinicInfoIncompleteAlert } from '@/components/clinic-info-incomplete-alert';
 import { DocumentFrame } from '@/components/document-frame';
 import { ErrorAlert } from '@/components/feedback';
@@ -21,7 +22,10 @@ import {
   outcomeStatusLabel,
   pesSentence,
 } from '@/lib/format';
-import { getCarePlanDetailFor } from '@/lib/server/data/care-plan';
+import {
+  getCarePlanDetailFor,
+  getCarePlanGoalsFor,
+} from '@/lib/server/data/care-plan';
 import { getClinicInfoFor } from '@/lib/server/data/clinic-info';
 import { getPrescribingProfessionalFor } from '@/lib/server/data/documents';
 import { loadBlock } from '@/lib/server/data/load-block';
@@ -67,12 +71,14 @@ export default async function CarePlanDocumentPage({
     );
   }
   const professionalId = detail.data.plan.professionalId;
-  const [patient, professional] = await Promise.all([
+  const [patient, professional, goals] = await Promise.all([
     loadBlock(() => getPatientRecord(session, detail.data.plan.patientId)),
     // #94, DOC-11: assina quem prescreveu o plano; sem ele, a assinatura da clínica.
     professionalId
       ? loadBlock(() => getPrescribingProfessionalFor(session, professionalId))
       : null,
+    // Metas (#966): bloco opcional; se falhar, o plano sai sem elas.
+    loadBlock(() => getCarePlanGoalsFor(session, carePlanId)),
   ]);
   if (patient.error !== null) return <ErrorAlert message={patient.error} />;
   const signer = professional?.data ?? null;
@@ -122,6 +128,8 @@ export default async function CarePlanDocumentPage({
           ))}
         </ul>
       )}
+
+      <CarePlanGoalsPrint goals={goals.data ?? []} />
 
       <h3 className="mb-2 font-semibold">Resultados esperados (NOC)</h3>
       {detail.data.outcomes.length === 0 ? (

@@ -1,9 +1,15 @@
+import type { CarePlanGoalView } from '@/application/clinical/care-plan-goals';
 import type { CarePlanDetail } from '@/application/clinical/get-care-plan';
 import type { CarePlan, CarePlanStatus } from '@/domain/clinical/care-plan';
 import type {
   CarePlanDiagnosis,
   CarePlanDiagnosisType,
 } from '@/domain/clinical/care-plan-diagnosis';
+import type {
+  CarePlanGoalKind,
+  CarePlanGoalLevel,
+  CarePlanGoalStatus,
+} from '@/domain/clinical/care-plan-goal';
 import type {
   CarePlanIntervention,
   InterventionPriority,
@@ -223,3 +229,50 @@ export interface PrescriptionSummaryDto {
   documentNumber: string;
   issuedAt: string;
 }
+
+/** Meta do plano com a situação de hoje (#966, PRO-RN-56). */
+export interface CarePlanGoalDto {
+  id: string;
+  level: CarePlanGoalLevel;
+  kind: CarePlanGoalKind;
+  description: string | null;
+  /** Data civil `AAAA-MM-DD`. */
+  deadline: string;
+  achievedAt: string | null;
+  status: CarePlanGoalStatus;
+  /** Só na meta de área: partida, percentual, alvo e a medida mais recente (mm²). */
+  area?: {
+    baselineMm2: number;
+    baselineAt: string;
+    reductionPercent: number;
+    targetMm2: number;
+    latestMm2: number | null;
+  };
+  createdAt: string;
+}
+
+export const toCarePlanGoalDto = ({
+  goal,
+  status,
+  latest,
+}: CarePlanGoalView): CarePlanGoalDto => ({
+  id: goal.id,
+  level: goal.level,
+  kind: goal.kind,
+  description: goal.description,
+  deadline: goal.deadline,
+  achievedAt: goal.achievedAt?.toISOString() ?? null,
+  status,
+  ...(goal.area
+    ? {
+        area: {
+          baselineMm2: goal.area.baselineMm2,
+          baselineAt: goal.area.baselineAt.toISOString(),
+          reductionPercent: goal.area.reductionPercent,
+          targetMm2: goal.targetAreaMm2 as number,
+          latestMm2: latest?.areaMm2 ?? null,
+        },
+      }
+    : {}),
+  createdAt: goal.createdAt.toISOString(),
+});

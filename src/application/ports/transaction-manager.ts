@@ -10,6 +10,7 @@ import type { ClinicRepository } from '@/domain/clinic/clinic-repository';
 import type {
   AnamnesisRepository,
   CarePlanDiagnosisRepository,
+  CarePlanGoalRepository,
   CarePlanInterventionRepository,
   CarePlanOutcomeRepository,
   CarePlanRepository,
@@ -107,6 +108,7 @@ export interface TransactionScope {
   assessments: ConditionAssessmentRepository;
   partnerShareConsents: PartnerShareConsentRepository;
   carePlans: CarePlanRepository;
+  carePlanGoals: CarePlanGoalRepository;
   carePlanDiagnoses: CarePlanDiagnosisRepository;
   carePlanOutcomes: CarePlanOutcomeRepository;
   carePlanInterventions: CarePlanInterventionRepository;

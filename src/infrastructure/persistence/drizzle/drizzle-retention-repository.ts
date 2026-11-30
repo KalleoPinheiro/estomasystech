@@ -508,6 +508,12 @@ async function clearCarePlanText(tx: Tx, clinicId: string, patientId: string) {
       and(eq(carePlans.clinicId, clinicId), eq(carePlans.patientId, patientId)),
     );
   await tx
+    .update(carePlans)
+    .set({ goals: null })
+    .where(
+      and(eq(carePlans.clinicId, clinicId), eq(carePlans.patientId, patientId)),
+    );
+  await tx
     .update(carePlanDiagnoses)
     .set({
       relatedFactors: null,

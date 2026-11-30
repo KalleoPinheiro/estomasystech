@@ -9,6 +9,7 @@ import { CLINIC_SETTING } from './clinic-scoped-pool';
 import type { AppDb } from './db';
 import { DrizzleAppointmentRepository } from './drizzle-appointment-repository';
 import { DrizzleAuditEventRepository } from './drizzle-audit-event-repository';
+import { DrizzleCarePlanGoalRepository } from './drizzle-care-plan-goal-repository';
 import {
   DrizzleCarePlanDiagnosisRepository,
   DrizzleCarePlanInterventionRepository,
@@ -91,6 +92,43 @@ export class DrizzleTransactionManager implements TransactionManager {
     });
   }
 
+  /** Plano de cuidados (SAE): o plano, as metas e o que se prescreve nele. */
+  private carePlanRepositories(tx: Tx) {
+    return {
+      carePlans: new DrizzleCarePlanRepository(tx, this.clinicId),
+      carePlanGoals: new DrizzleCarePlanGoalRepository(
+        tx,
+        this.clinicId,
+        this.cipher,
+      ),
+      carePlanDiagnoses: new DrizzleCarePlanDiagnosisRepository(
+        tx,
+        this.clinicId,
+        this.cipher,
+      ),
+      carePlanOutcomes: new DrizzleCarePlanOutcomeRepository(tx, this.clinicId),
+      carePlanInterventions: new DrizzleCarePlanInterventionRepository(
+        tx,
+        this.clinicId,
+      ),
+      nursingPrescriptions: new DrizzleNursingPrescriptionRepository(
+        tx,
+        this.clinicId,
+        this.cipher,
+      ),
+      outcomeEvaluations: new DrizzleOutcomeEvaluationRepository(
+        tx,
+        this.clinicId,
+        this.cipher,
+      ),
+      interventionRecords: new DrizzleInterventionRecordRepository(
+        tx,
+        this.clinicId,
+        this.cipher,
+      ),
+    };
+  }
+
   private repositories(tx: Tx): TransactionScope {
     return {
       appointments: new DrizzleAppointmentRepository(
@@ -167,32 +205,7 @@ export class DrizzleTransactionManager implements TransactionManager {
         tx,
         this.clinicId,
       ),
-      carePlans: new DrizzleCarePlanRepository(tx, this.clinicId),
-      carePlanDiagnoses: new DrizzleCarePlanDiagnosisRepository(
-        tx,
-        this.clinicId,
-        this.cipher,
-      ),
-      carePlanOutcomes: new DrizzleCarePlanOutcomeRepository(tx, this.clinicId),
-      carePlanInterventions: new DrizzleCarePlanInterventionRepository(
-        tx,
-        this.clinicId,
-      ),
-      nursingPrescriptions: new DrizzleNursingPrescriptionRepository(
-        tx,
-        this.clinicId,
-        this.cipher,
-      ),
-      outcomeEvaluations: new DrizzleOutcomeEvaluationRepository(
-        tx,
-        this.clinicId,
-        this.cipher,
-      ),
-      interventionRecords: new DrizzleInterventionRecordRepository(
-        tx,
-        this.clinicId,
-        this.cipher,
-      ),
+      ...this.carePlanRepositories(tx),
       nursingDiagnoses: new DrizzleNursingDiagnosisRepository(tx),
       clinicDiagnoses: new DrizzleClinicDiagnosisRepository(tx, this.clinicId),
       nursingOutcomes: new DrizzleNursingOutcomeRepository(tx),
