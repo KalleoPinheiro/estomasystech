@@ -1,5 +1,48 @@
 # estomasystech
 
+## 0.14.0
+
+### Minor Changes
+
+- 2b37339: A avaliação registra a escala de Braden (ferida e estomia) e a RESVECH 2.0 (ferida), com o escore calculado enquanto se preenche e a faixa de risco da Braden. A série na ficha mostra as escalas com o risco alto em destaque, e o relatório de evolução ganha a tabela Escalas.
+- 850d2e8: A avaliação de estomia registra a mucosa, o formato, o diâmetro, a altura com a medida, o ângulo de drenagem, o efluente e o débito em 24 h, com alto débito (acima de 1000 ml) em destaque. Também registra o equipamento (peças, bolsa, placa, recorte, frequência de troca e origem), os adjuvantes em uso e o que o paciente já faz sozinho. Na gastrostomia, registra o cateter: tipo, calibre, balão, anteparo, rotação e a data da última troca. A série na ficha e o relatório de evolução mostram o resumo.
+- 01d5395: A nova estomia registra a cirurgia de confecção (eletiva ou urgência, com ou sem demarcação pré-operatória), se é temporária ou definitiva, a construção (em alça, terminal ou duplo barril) e o quadrante. Transversostomia e gastrostomia entram na lista de tipos. A ficha e o relatório de evolução mostram o resumo.
+- 3e1e9d3: A avaliação de ferida segue o modelo da clínica: classificação da etiologia (estágio da lesão por pressão, grau da queimadura, tipo da lesão por fricção, categoria da DAI e outras), túnel com a posição no relógio, pele adjacente, dor no curativo e sinais de biofilme. Ao marcar os sinais de infecção, a tela conta NERDS e STONEES e, com qualquer sinal sistêmico, avisa para encaminhar o paciente na hora. A série da ficha e o relatório mostram esses campos.
+- 2539c11: A nova ferida registra a etiologia (lesão por pressão, queimadura, deiscência, venosa, pé diabético e outras), se é aguda ou crônica e se é recidiva. A ficha numera as feridas do paciente (Ferida 1, Ferida 2) e mostra o tempo de evolução pela data de início; o relatório de evolução traz o mesmo resumo.
+
+### Patch Changes
+
+- f1358a2: Ficha do paciente no celular: na aba Estomias e feridas, o botão "+ Nova condição" mostra o rótulo inteiro e as
+  ações de cada condição (Ver avaliações, + Avaliação, Marcar resolvida, Relatório p/ parceiro) quebram linha dentro
+  do card em vez de sair da tela.
+- ee2282c: Avaliação de ferida no celular: ao marcar febre, mal-estar, letargia ou perda do apetite, o alerta de encaminhar
+  para avaliação médica agora aparece logo abaixo dos sinais e a tela rola até ele. Antes ele ficava fora da tela.
+  O mesmo vale para os avisos de NERDS e STONEES.
+- e500089: Segurança do prontuário: o atendente não abre mais o relatório de evolução nem o plano de cuidados, nem pelo
+  endereço da página; recebe "acesso negado", como já acontecia na aba clínica da ficha. Declaração de
+  comparecimento, termo de consentimento e recibo seguem disponíveis para o atendente.
+- e3aa30f: Comprovante de repasse: o atendente não abre mais a página do comprovante (recebe "Acesso negado" antes de qualquer
+  leitura) e não consegue gerar número de comprovante de repasse pela emissão. Admin segue emitindo qualquer repasse e o
+  profissional, só o próprio.
+- e945815: Segurança do cadastro: a coluna antiga da data de nascimento sem cifra e os índices de busca que ficaram sem uso
+  saíram do banco. O nascimento do paciente segue guardado só cifrado; nada muda na tela. Migração não aditiva: o
+  rollback por redeploy vale só até a v0.13.0.
+- d4c0ba9: Datas sem hora não aparecem mais um dia antes: o início da condição (Estomias e feridas) na lista e no relatório,
+  o nascimento que diferencia pacientes de mesmo nome nas listas e a validade do lote no aviso de vencimento mostram o
+  dia que foi digitado.
+- 225f8d9: A RESVECH 2.0 passa a pontuar o exsudato como o instrumento: seco 3, úmido 0, molhado 1, saturado 2 e com vazamento 3. Um sinal de infecção marcado duas vezes conta uma vez. Na tabela Escalas do relatório, a estomia mostra o DET e a ferida o PUSH.
+- 7e618d4: Avaliação de estomia: na série da ficha e no relatório de evolução, o resumo da estomia (efluente, débito, mucosa,
+  equipamento, adjuvantes, cateter e autocuidado) agora aparece numa linha própria, de largura total, logo abaixo de
+  cada avaliação, em vez de espremido nas colunas "Complicações" e "Infecção / Bordas". No celular ele fica visível sem
+  rolar a tabela para o lado. O alto débito segue em vermelho na ficha e sai em negrito no relatório impresso.
+- a223883: Avaliação de estomia: a altura "Protusa" passa a aparecer com a grafia correta, "Protrusa", no formulário, na série e no relatório.
+- 3c90422: Relatório de evolução de uma estomia não chama mais a condição de "Ferida": o tempo de evolução aparece na linha "Estomia", junto do perfil da estomia.
+- 580e4e9: Avaliação de ferida: a posição do túnel gravada sem a profundidade agora aparece na série da ficha e no relatório
+  de evolução como "Túnel às 6h (profundidade não medida)". Antes o dado ficava gravado, mas não aparecia.
+- 14302b1: O lote de insumo vale até o fim do dia da validade: com validade 01/08 ele aparece vencido a partir de 02/08, e não
+  mais na noite de 31/07. O tempo de evolução da ferida passa a contar dias de calendário e não ganha um dia a mais
+  depois das 21h.
+
 ## 0.13.0
 
 ### Minor Changes
