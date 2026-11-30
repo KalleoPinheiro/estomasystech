@@ -10,7 +10,7 @@ export const CARE_PLAN_GOAL_LEVELS = [
 ] as const;
 export type CarePlanGoalLevel = (typeof CARE_PLAN_GOAL_LEVELS)[number];
 
-/** Prazo sugerido, em dias a partir de hoje: segurança 0-15, transição 15-45, reabilitação 60+. */
+/** Prazo sugerido, em dias a partir de hoje: segurança até 15, transição até 45, reabilitação 60 (acima de 45). */
 export const GOAL_LEVEL_DEFAULT_DAYS: Record<CarePlanGoalLevel, number> = {
   seguranca: 15,
   transicao: 45,
@@ -23,6 +23,10 @@ export type CarePlanGoalKind = (typeof CARE_PLAN_GOAL_KINDS)[number];
 /** Indicador do protocolo: reduzir 30% da área em 4 semanas. */
 export const AREA_GOAL_DEFAULT_PERCENT = 30;
 export const AREA_GOAL_DEFAULT_DAYS = 28;
+/** Nível da meta de área com o prazo padrão de 4 semanas (#1082). */
+export const AREA_GOAL_DEFAULT_LEVEL: CarePlanGoalLevel = 'transicao';
+/** Teto, em dias a partir de hoje, de cada faixa de nível (#1082): acima de 45 é reabilitação. */
+export const GOAL_LEVEL_MAX_DAYS = { seguranca: 15, transicao: 45 } as const;
 export const CARE_PLAN_GOAL_TEXT_MAX = 300;
 
 export type CarePlanGoalStatus = 'atingida' | 'em-andamento' | 'prazo-vencido';
@@ -101,6 +105,52 @@ export function suggestedGoalDeadline(
   return dateKeyPlusDays(now, days);
 }
 
+/**
+ * Nível e prazo que o formulário sugere (#1082). Sem nível escolhido, vale o padrão do tipo:
+ * meta escrita em segurança (15 dias), meta de área em transição com 4 semanas. Com nível
+ * escolhido na meta de área, o prazo é o de referência do nível, para continuar na mesma faixa.
+ */
+export function suggestedGoalDraft(
+  kind: CarePlanGoalKind,
+  level: CarePlanGoalLevel | null,
+  now: Date,
+): { level: CarePlanGoalLevel; deadline: string } {
+  if (kind === 'area' && level === null) {
+    return {
+      level: AREA_GOAL_DEFAULT_LEVEL,
+      deadline: dateKeyPlusDays(now, AREA_GOAL_DEFAULT_DAYS),
+    };
+  }
+  const chosen = level ?? 'seguranca';
+  return {
+    level: chosen,
+    deadline: dateKeyPlusDays(now, GOAL_LEVEL_DEFAULT_DAYS[chosen]),
+  };
+}
+
+const dayNumber = (dateKey: string): number => {
+  const [year, month, day] = dateKey.split('-').map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  return Date.UTC(year, month - 1, day) / 86_400_000;
+};
+
+/**
+ * Nível que acompanha o prazo da meta de área (#1082), contado em dias civis a partir de hoje
+ * no fuso da clínica: até 15 é segurança, até 45 é transição e treino, acima de 45 é reabilitação.
+ */
+export function goalLevelForDeadline(
+  deadline: string,
+  now: Date,
+): CarePlanGoalLevel {
+  const days = dayNumber(deadline) - dayNumber(zonedDateKey(now));
+  if (days <= GOAL_LEVEL_MAX_DAYS.seguranca) return 'seguranca';
+  if (days <= GOAL_LEVEL_MAX_DAYS.transicao) return 'transicao';
+  return 'reabilitacao';
+}
+
 function normalizeText(value: string | null | undefined): string | null {
   const text = value?.trim().replace(/\s+/g, ' ') ?? '';
   if (text.length > CARE_PLAN_GOAL_TEXT_MAX) {
@@ -161,7 +211,11 @@ export class CarePlanGoal {
     }
     return new CarePlanGoal({
       id: newId(),
-      level: props.level,
+      // Meta de área: o nível sai do prazo, nunca contradiz a data (#1082).
+      level:
+        props.kind === 'area'
+          ? goalLevelForDeadline(deadline, now)
+          : props.level,
       kind: props.kind,
       description,
       deadline,

@@ -11,7 +11,7 @@ describe('Feature: rótulos das metas do plano (PRO-RN-56)', () => {
     expect(CARE_PLAN_GOAL_LEVEL_LABELS).toEqual({
       seguranca: 'Segurança (até 15 dias)',
       transicao: 'Transição e treino (15 a 45 dias)',
-      reabilitacao: 'Reabilitação (60 dias ou mais)',
+      reabilitacao: 'Reabilitação (acima de 45 dias)',
     });
     expect(CARE_PLAN_GOAL_STATUS_LABELS).toEqual({
       atingida: 'Atingida',

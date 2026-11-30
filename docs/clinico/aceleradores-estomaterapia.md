@@ -139,6 +139,9 @@ concretas e conferíveis (zero vazamento entre trocas, placa por pelo menos 3 di
 maior que o estoma, paciente esvazia a bolsa sozinho). O protocolo usa como indicador a **redução
 de 30% da área em 4 semanas**, medida semanal e as escalas **PUSH** e **RESVECH 2.0**.
 
+No sistema (#1082), a reabilitação cobre todo prazo **acima de 45 dias**, para não deixar buraco
+entre 46 e 59 dias, e o nível da meta de área acompanha o prazo (padrão: transição com 4 semanas).
+
 ### 2.5 Termos, declarações e documentos
 
 | Documento | Estrutura e campos (o texto é cadastrado por cada cliente) |
