@@ -12,6 +12,7 @@ import {
 } from '@/infrastructure/persistence/drizzle/drizzle-care-plan-repositories';
 import { DrizzleClinicDiagnosisRepository } from '@/infrastructure/persistence/drizzle/drizzle-clinic-diagnosis-repository';
 import { DrizzlePatientRepository } from '@/infrastructure/persistence/drizzle/drizzle-patient-repository';
+import { DrizzleRetentionRepository } from '@/infrastructure/persistence/drizzle/drizzle-retention-repository';
 import * as schema from '@/infrastructure/persistence/drizzle/schema';
 import { TEST_CIPHER } from '../support/cipher';
 import { createPgliteFromTemplate } from '../support/pglite-template';
@@ -78,5 +79,59 @@ describe('Feature: persistência dos cuidados para paciente e família (PRO-RN-5
 
     const [back] = await repo.findByCarePlanId(plan.id);
     expect(back?.familyCare).toBe(CARE);
+  });
+
+  it('Dado paciente vencido com cuidados no plano, Quando a retenção anonimiza, Então o texto de cuidados some', async () => {
+    const patient = Patient.create({
+      fullName: 'Paciente Retenção',
+      email: 'retencao-966@example.com',
+      phone: '11999991966',
+    });
+    await new DrizzlePatientRepository(appDb, CLINIC, TEST_CIPHER).save(
+      patient,
+    );
+    await db
+      .update(schema.patients)
+      .set({ createdAt: new Date('2000-01-01T00:00:00Z') })
+      .where(eq(schema.patients.id, patient.id));
+    const plan = CarePlan.create({ patientId: patient.id });
+    await new DrizzleCarePlanRepository(appDb, CLINIC).save(plan);
+    await db
+      .update(schema.carePlans)
+      .set({ createdAt: new Date('2000-01-01T00:00:00Z') })
+      .where(eq(schema.carePlans.id, plan.id));
+    const diagnosis = CarePlanDiagnosis.create({
+      carePlanId: plan.id,
+      diagnosisCode: '00046',
+      type: 'real',
+      relatedFactors: 'Umidade',
+      definingCharacteristics: 'Ruptura da epiderme',
+      familyCare: CARE,
+    });
+    await new DrizzleCarePlanDiagnosisRepository(
+      appDb,
+      CLINIC,
+      TEST_CIPHER,
+    ).save(diagnosis);
+
+    const retention = new DrizzleRetentionRepository(
+      appDb,
+      CLINIC,
+      TEST_CIPHER,
+    );
+    expect(
+      await retention.anonymizePatient(
+        patient.id,
+        new Date('2026-11-30T12:00:00Z'),
+        new Date('2006-01-01T00:00:00Z'),
+      ),
+    ).toBe(1);
+
+    const [row] = await db
+      .select()
+      .from(schema.carePlanDiagnoses)
+      .where(eq(schema.carePlanDiagnoses.id, diagnosis.id));
+    expect(row?.familyCare).toBeNull();
+    expect(row?.diagnosisCode).toBe('00046');
   });
 });

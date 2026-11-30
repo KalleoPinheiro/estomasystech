@@ -509,7 +509,11 @@ async function clearCarePlanText(tx: Tx, clinicId: string, patientId: string) {
     );
   await tx
     .update(carePlanDiagnoses)
-    .set({ relatedFactors: null, definingCharacteristics: null })
+    .set({
+      relatedFactors: null,
+      definingCharacteristics: null,
+      familyCare: null,
+    })
     .where(inArray(carePlanDiagnoses.carePlanId, plans));
   await tx
     .update(outcomeEvaluations)
