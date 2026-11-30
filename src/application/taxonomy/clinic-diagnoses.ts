@@ -73,6 +73,24 @@ export class SetClinicDiagnosisActive {
   }
 }
 
+/** Cuidados para paciente e família que o item sugere ao plano (PRO-RN-55). */
+export class SetClinicDiagnosisFamilyCare {
+  constructor(private readonly diagnoses: ClinicNursingDiagnosisRepository) {}
+
+  async execute(input: {
+    id: string;
+    familyCare: string | null;
+  }): Promise<ClinicNursingDiagnosis> {
+    const diagnosis = await this.diagnoses.findById(input.id);
+    if (!diagnosis) {
+      throw new NotFoundError('Diagnóstico da clínica', input.id);
+    }
+    const updated = diagnosis.withFamilyCare(input.familyCare);
+    await this.diagnoses.save(updated);
+    return updated;
+  }
+}
+
 export interface ClinicDiagnosisImportIssue {
   line: number;
   message: string;

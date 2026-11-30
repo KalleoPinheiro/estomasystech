@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from '@still-void/ui/react';
+import { CarePlanFamilyCare } from '@/components/care-plan-family-care';
 import { ClinicInfoIncompleteAlert } from '@/components/clinic-info-incomplete-alert';
 import { DocumentFrame } from '@/components/document-frame';
 import { ErrorAlert } from '@/components/feedback';
@@ -221,6 +222,8 @@ export default async function CarePlanDocumentPage({
           </Table>
         </div>
       )}
+
+      <CarePlanFamilyCare diagnoses={detail.data.diagnoses} />
     </DocumentFrame>
   );
 }

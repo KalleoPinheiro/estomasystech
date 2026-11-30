@@ -1,5 +1,6 @@
 import { ValidationError } from '../shared/errors';
 import { newId } from '../shared/id';
+import { normalizeFamilyCare } from '../taxonomy/family-care';
 
 export const CARE_PLAN_DIAGNOSIS_TYPES = [
   'real',
@@ -26,6 +27,11 @@ export interface CarePlanDiagnosisProps {
   relatedFactors?: string | null;
   /** Sinais/sintomas — "evidenciado por". Diagnóstico de risco não tem (só fatores de risco). */
   definingCharacteristics?: string | null;
+  /**
+   * Cuidados para paciente e família em linguagem leiga (PRO-RN-55). Copiados do catálogo da
+   * clínica ao entrar no plano e congelados aqui: ajustar para um paciente não muda o catálogo.
+   */
+  familyCare?: string | null;
 }
 
 export interface CarePlanDiagnosisState extends CarePlanDiagnosisProps {
@@ -61,6 +67,7 @@ export class CarePlanDiagnosis {
       type: props.type,
       relatedFactors,
       definingCharacteristics,
+      familyCare: normalizeFamilyCare(props.familyCare),
       id: newId(),
       createdAt: new Date(),
     });
@@ -207,6 +214,10 @@ export class CarePlanDiagnosis {
 
   get definingCharacteristics(): string | null {
     return this.state.definingCharacteristics ?? null;
+  }
+
+  get familyCare(): string | null {
+    return this.state.familyCare ?? null;
   }
 
   get createdAt(): Date {

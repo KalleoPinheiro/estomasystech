@@ -119,6 +119,7 @@ export const addCarePlanDiagnosis = defineAction({
       type: body.type,
       relatedFactors: body.relatedFactors ?? null,
       definingCharacteristics: body.definingCharacteristics ?? null,
+      familyCare: body.familyCare,
     });
     const catalogEntry =
       diagnosis.diagnosisCode && !diagnosis.diagnosisLabel

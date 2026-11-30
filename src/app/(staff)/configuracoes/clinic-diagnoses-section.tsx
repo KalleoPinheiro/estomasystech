@@ -8,6 +8,7 @@ import { FilePicker } from '@/components/file-picker';
 import { SafeForm } from '@/components/safe-form';
 import { unwrapAction } from '@/lib/action-result';
 import type { ClinicNursingDiagnosisDto } from '@/lib/dto';
+import { ClinicDiagnosisFamilyCare } from './clinic-diagnosis-family-care';
 import {
   createClinicDiagnosis,
   importClinicDiagnoses,
@@ -46,9 +47,10 @@ export function ClinicDiagnosesSection({
         <p className="mb-4 text-ink-3 text-sm">
           Salve a planilha como CSV com a coluna <strong>titulo</strong> e, se
           quiser, <strong>codigo</strong>, <strong>dominio</strong>,{' '}
-          <strong>classe</strong>, <strong>edicao</strong> e{' '}
-          <strong>definicao</strong>. Títulos que já estão no catálogo são
-          pulados, então pode reenviar o mesmo arquivo corrigido.
+          <strong>classe</strong>, <strong>edicao</strong>,{' '}
+          <strong>definicao</strong> e <strong>cuidados</strong> (para paciente
+          e família). Títulos que já estão no catálogo são pulados, então pode
+          reenviar o mesmo arquivo corrigido.
         </p>
         <ImportCsvForm />
       </Card>
@@ -294,6 +296,7 @@ function DiagnosisItem({
           {!diagnosis.active && ' (desativado)'}
         </p>
         {details && <p className="mt-1 text-ink-3 text-xs">{details}</p>}
+        <ClinicDiagnosisFamilyCare diagnosis={diagnosis} />
       </div>
       <Button
         type="button"

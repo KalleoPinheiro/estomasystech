@@ -109,6 +109,7 @@ export const CIPHERED_TABLES: readonly CipheredTable[] = [
       diagnosisLabel: carePlanDiagnoses.diagnosisLabel,
       relatedFactors: carePlanDiagnoses.relatedFactors,
       definingCharacteristics: carePlanDiagnoses.definingCharacteristics,
+      familyCare: carePlanDiagnoses.familyCare,
     },
   },
   {

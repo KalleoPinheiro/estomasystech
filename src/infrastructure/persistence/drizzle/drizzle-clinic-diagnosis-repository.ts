@@ -40,6 +40,7 @@ export class DrizzleClinicDiagnosisRepository
       class: diagnosis.class,
       edition: diagnosis.edition,
       definition: diagnosis.definition,
+      familyCare: diagnosis.familyCare,
       active: diagnosis.isActive,
       createdAt: diagnosis.createdAt,
     };

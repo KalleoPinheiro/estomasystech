@@ -12,6 +12,8 @@ export interface ClinicDiagnosisCsvRow {
   class: string | null;
   edition: string | null;
   definition: string | null;
+  /** Só existe quando o arquivo tem a coluna `cuidados` (PRO-RN-55). */
+  familyCare?: string | null;
 }
 
 type Field = Exclude<keyof ClinicDiagnosisCsvRow, 'line'>;
@@ -25,6 +27,9 @@ const HEADERS: Record<string, Field> = {
   classe: 'class',
   edicao: 'edition',
   definicao: 'definition',
+  cuidados: 'familyCare',
+  cuidados_familia: 'familyCare',
+  'cuidados familia': 'familyCare',
 };
 
 const normalizeHeader = (value: string): string =>
