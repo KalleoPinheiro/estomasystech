@@ -125,6 +125,7 @@ export class DrizzleCarePlanDiagnosisRepository
       definingCharacteristics: this.cipher.decryptNullable(
         row.definingCharacteristics,
       ),
+      familyCare: this.cipher.decryptNullable(row.familyCare),
     });
   }
 
@@ -143,6 +144,7 @@ export class DrizzleCarePlanDiagnosisRepository
       definingCharacteristics: this.cipher.encryptNullable(
         diagnosis.definingCharacteristics,
       ),
+      familyCare: this.cipher.encryptNullable(diagnosis.familyCare),
       createdAt: diagnosis.createdAt,
     });
   }

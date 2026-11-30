@@ -5,6 +5,7 @@ import {
   CreateClinicDiagnosis,
   ImportClinicDiagnoses,
   SetClinicDiagnosisActive,
+  SetClinicDiagnosisFamilyCare,
 } from '@/application/taxonomy/clinic-diagnoses';
 import { writeClinicId } from '@/lib/auth/tenant-scope';
 import { toClinicNursingDiagnosisDto } from '@/lib/dto';
@@ -29,6 +30,7 @@ const diagnosisFields = z.object({
   class: z.string().max(120).nullish(),
   edition: z.string().max(120).nullish(),
   definition: z.string().max(2000).nullish(),
+  familyCare: z.string().max(2000).nullish(),
 });
 
 export const createClinicDiagnosis = defineAction({
@@ -86,5 +88,24 @@ export const setClinicDiagnosisActive = defineAction({
     resourceType: 'clinic_nursing_diagnosis',
     resourceId: result.id,
     detail: result.active ? 'reativado' : 'desativado',
+  }),
+});
+
+/** Cuidados para paciente e família que o item sugere ao plano (PRO-RN-55). */
+export const setClinicDiagnosisFamilyCare = defineAction({
+  access: { kind: 'staff', roles: ROLES },
+  input: z.object({
+    id: z.string().min(1).max(100),
+    familyCare: z.string().max(2000).nullable(),
+  }),
+  handler: async ({ input, tx }) =>
+    toClinicNursingDiagnosisDto(
+      await new SetClinicDiagnosisFamilyCare(tx.clinicDiagnoses).execute(input),
+    ),
+  audit: ({ result }) => ({
+    action: 'update',
+    resourceType: 'clinic_nursing_diagnosis',
+    resourceId: result.id,
+    detail: result.familyCare ? 'cuidados preenchidos' : 'cuidados vazios',
   }),
 });

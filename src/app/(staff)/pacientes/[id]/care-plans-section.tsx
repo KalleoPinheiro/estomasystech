@@ -20,6 +20,7 @@ import {
 import { Modal } from '@/components/modal';
 import { SafeForm } from '@/components/safe-form';
 import { StatusBadge } from '@/components/status-badge';
+import { FAMILY_CARE_MAX } from '@/domain/taxonomy/family-care';
 import { unwrapAction } from '@/lib/action-result';
 import type {
   CarePlanDetailDto,
@@ -388,6 +389,12 @@ function DiagnosesSection({
                 {CARE_PLAN_DIAGNOSIS_TYPE_LABELS[diagnosis.type]}
               </span>
               <p className="mt-1">{pesSentence(diagnosis)}</p>
+              {diagnosis.familyCare && (
+                <p className="mt-1 whitespace-pre-line text-ink-2 text-xs">
+                  <span className="font-medium">Cuidados para a família:</span>{' '}
+                  {diagnosis.familyCare}
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -704,7 +711,13 @@ function TaxonomyOptionList<T extends TaxonomyOption>({
 
 /** Opção de diagnóstico na busca do plano (#954): catálogo da clínica primeiro, depois o global. */
 type DiagnosisOption =
-  | { source: 'clinica'; id: string; code: string | null; label: string }
+  | {
+      source: 'clinica';
+      id: string;
+      code: string | null;
+      label: string;
+      familyCare?: string;
+    }
   | { source: 'global'; id: null; code: string; label: string };
 
 type DiagnosisTypeOption = (typeof DIAGNOSIS_TYPE_OPTIONS)[number];
@@ -738,6 +751,7 @@ function useDiagnosisSearch() {
     id: item.id,
     code: item.code,
     label: item.label,
+    familyCare: item.familyCare,
   }));
   const clinicCodes = new Set(clinicOptions.map((item) => item.code));
   const globalOptions: DiagnosisOption[] = results
@@ -860,6 +874,41 @@ function DiagnosisTypeRadios({
   );
 }
 
+/**
+ * Cuidados para a família vão só quando há texto ou o item da clínica sugeria algum: mandar vazio
+ * diz ao servidor que o texto do catálogo foi apagado para este paciente (PRO-RN-55).
+ */
+function familyCareField(
+  selected: DiagnosisOption | null,
+  familyCare: string,
+): { familyCare?: string | null } {
+  const suggested = selected?.source === 'clinica' && !!selected.familyCare;
+  if (familyCare.trim() === '' && !suggested) return {};
+  return { familyCare: familyCare.trim() || null };
+}
+
+function FamilyCareInput({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="font-medium text-sm">
+      Cuidados para paciente e família (opcional)
+      <Textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={FAMILY_CARE_MAX}
+        rows={3}
+        placeholder="Em linguagem simples. Sai no plano impresso."
+        className="mt-1"
+      />
+    </label>
+  );
+}
+
 /** O que vai para a ação: item da clínica, código global ou título digitado ("sem código"). */
 function diagnosisSource(
   selected: DiagnosisOption | null,
@@ -887,9 +936,19 @@ export function AddDiagnosisForm({
   const [type, setType] = useState<DiagnosisTypeOption>('real');
   const [relatedFactors, setRelatedFactors] = useState('');
   const [definingCharacteristics, setDefiningCharacteristics] = useState('');
+  const [familyCare, setFamilyCare] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const ready = selected !== null || freeText !== null;
+  const select = (option: DiagnosisOption) => {
+    setSelected(option);
+    setFamilyCare(option.source === 'clinica' ? (option.familyCare ?? '') : '');
+  };
+  // Trocar ou largar o diagnóstico leva junto os cuidados que ele sugeriu.
+  const unselect = () => {
+    setSelected(null);
+    setFamilyCare('');
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -908,6 +967,7 @@ export function AddDiagnosisForm({
             type,
             relatedFactors: relatedFactors || null,
             definingCharacteristics: definingCharacteristics || null,
+            ...familyCareField(selected, familyCare),
           },
         }),
       );
@@ -932,7 +992,7 @@ export function AddDiagnosisForm({
             <Input
               value={selected ? optionText(selected) : term}
               onChange={(e) => {
-                setSelected(null);
+                unselect();
                 setTerm(e.target.value);
               }}
               placeholder="Ex.: integridade da pele, 00046…"
@@ -940,13 +1000,13 @@ export function AddDiagnosisForm({
             />
           </label>
           {!selected && (
-            <DiagnosisOptionList options={options} onSelect={setSelected} />
+            <DiagnosisOptionList options={options} onSelect={select} />
           )}
           <Button
             type="button"
             variant="link"
             onClick={() => {
-              setSelected(null);
+              unselect();
               setFreeText(term);
             }}
             className="h-auto self-start p-0 text-accent-ink"
@@ -978,6 +1038,7 @@ export function AddDiagnosisForm({
             onRelatedFactors={setRelatedFactors}
             onDefiningCharacteristics={setDefiningCharacteristics}
           />
+          <FamilyCareInput value={familyCare} onChange={setFamilyCare} />
         </>
       )}
       <Button type="submit" disabled={saving} variant="accent" className="mt-1">

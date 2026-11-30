@@ -1598,6 +1598,9 @@ export const clinicDiagnoses = pgTable(
     class: text('class'),
     edition: text('edition'),
     definition: text('definition'),
+    // Cuidados para paciente e família sugeridos ao plano (PRO-RN-55). Texto da clínica, sem dado
+    // de paciente: fica em claro como a definição.
+    familyCare: text('family_care'),
     active: boolean('active').notNull().default(true),
     createdAt: timestamp('created_at', {
       withTimezone: true,
@@ -1673,6 +1676,8 @@ export const carePlanDiagnoses = pgTable(
     relatedFactors: text('related_factors'),
     // Sinais/sintomas ("evidenciado por") — ausente em diagnóstico de risco.
     definingCharacteristics: text('defining_characteristics'),
+    // Cuidados para paciente e família (cifrado), copiados do catálogo e ajustáveis (PRO-RN-55).
+    familyCare: text('family_care'),
     createdAt: timestamp('created_at', {
       withTimezone: true,
       mode: 'date',

@@ -45,6 +45,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       type: body.type,
       relatedFactors: body.relatedFactors ?? null,
       definingCharacteristics: body.definingCharacteristics ?? null,
+      familyCare: body.familyCare,
     });
     const [plan, catalogEntry] = await Promise.all([
       carePlans.findById(id),

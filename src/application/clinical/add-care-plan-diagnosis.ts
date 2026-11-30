@@ -24,11 +24,17 @@ export interface AddCarePlanDiagnosisInput {
   type: CarePlanDiagnosisType;
   relatedFactors?: string | null;
   definingCharacteristics?: string | null;
+  /**
+   * Cuidados para paciente e família (PRO-RN-55). Ausente: copia o texto do item do catálogo da
+   * clínica. Presente (mesmo vazio): é o texto ajustado para este paciente.
+   */
+  familyCare?: string | null;
 }
 
 interface DiagnosisIdentity {
   diagnosisCode: string | null;
   diagnosisLabel: string | null;
+  familyCare: string | null;
 }
 
 export class AddCarePlanDiagnosis {
@@ -54,6 +60,8 @@ export class AddCarePlanDiagnosis {
       relatedFactors: input.relatedFactors,
       definingCharacteristics: input.definingCharacteristics,
       ...identity,
+      familyCare:
+        input.familyCare === undefined ? identity.familyCare : input.familyCare,
     });
     await this.diagnoses.save(diagnosis);
     return diagnosis;
@@ -70,20 +78,32 @@ export class AddCarePlanDiagnosis {
       if (!catalogEntry) {
         throw new NotFoundError('Diagnóstico NANDA-I', input.diagnosisCode);
       }
-      return { diagnosisCode: input.diagnosisCode, diagnosisLabel: null };
+      return {
+        diagnosisCode: input.diagnosisCode,
+        diagnosisLabel: null,
+        familyCare: null,
+      };
     }
     return {
       diagnosisCode: null,
       diagnosisLabel: input.diagnosisLabel ?? null,
+      familyCare: null,
     };
   }
 
-  /** Copia código e título para o plano: editar ou desativar o item depois não altera o prontuário. */
+  /**
+   * Copia código, título e cuidados para o plano: editar ou desativar o item depois não altera o
+   * prontuário (PRO-RN-55).
+   */
   private async fromClinicCatalog(id: string): Promise<DiagnosisIdentity> {
     const entry = await this.clinicCatalog?.findById(id);
     if (!entry?.isActive) {
       throw new NotFoundError('Diagnóstico da clínica', id);
     }
-    return { diagnosisCode: entry.code, diagnosisLabel: entry.label };
+    return {
+      diagnosisCode: entry.code,
+      diagnosisLabel: entry.label,
+      familyCare: entry.familyCare,
+    };
   }
 }

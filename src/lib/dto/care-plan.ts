@@ -42,6 +42,8 @@ export interface CarePlanDiagnosisDto {
   type: CarePlanDiagnosisType;
   relatedFactors: string | null;
   definingCharacteristics: string | null;
+  /** Cuidados para paciente e família (PRO-RN-55). Ausente quando o plano não tem texto. */
+  familyCare?: string;
   createdAt: string;
 }
 
@@ -66,6 +68,7 @@ export const toCarePlanDiagnosisDto = (
   type: diagnosis.type,
   relatedFactors: diagnosis.relatedFactors,
   definingCharacteristics: diagnosis.definingCharacteristics,
+  ...(diagnosis.familyCare ? { familyCare: diagnosis.familyCare } : {}),
   createdAt: diagnosis.createdAt.toISOString(),
 });
 

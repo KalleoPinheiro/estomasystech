@@ -1,5 +1,6 @@
 import { ValidationError } from '../shared/errors';
 import { newId } from '../shared/id';
+import { normalizeFamilyCare } from './family-care';
 
 const CODE_PATTERN = /^\d{5}$/;
 export const CLINIC_DIAGNOSIS_LABEL_MAX = 200;
@@ -16,6 +17,8 @@ export interface ClinicNursingDiagnosisProps {
   /** Edição de origem (ex.: "NANDA-I 2024-2026"), quando a clínica informa. */
   edition?: string | null;
   definition?: string | null;
+  /** Cuidados para paciente e família em linguagem leiga, sugeridos ao plano (PRO-RN-55). */
+  familyCare?: string | null;
 }
 
 export interface ClinicNursingDiagnosisState {
@@ -27,6 +30,7 @@ export interface ClinicNursingDiagnosisState {
   class: string | null;
   edition: string | null;
   definition: string | null;
+  familyCare?: string | null;
   active: boolean;
   createdAt: Date;
 }
@@ -101,7 +105,16 @@ export class ClinicNursingDiagnosis {
         CLINIC_DIAGNOSIS_DEFINITION_MAX,
         'Definição',
       ),
+      familyCare: normalizeFamilyCare(props.familyCare),
     };
+  }
+
+  /** Troca os cuidados sugeridos; planos que já copiaram o texto não mudam (PRO-RN-55). */
+  withFamilyCare(familyCare: string | null): ClinicNursingDiagnosis {
+    return new ClinicNursingDiagnosis({
+      ...this.state,
+      familyCare: normalizeFamilyCare(familyCare),
+    });
   }
 
   deactivate(): ClinicNursingDiagnosis {
@@ -146,6 +159,10 @@ export class ClinicNursingDiagnosis {
 
   get definition(): string | null {
     return this.state.definition;
+  }
+
+  get familyCare(): string | null {
+    return this.state.familyCare ?? null;
   }
 
   get isActive(): boolean {
