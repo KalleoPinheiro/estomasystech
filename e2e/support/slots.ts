@@ -144,6 +144,8 @@ export const SLOT_SEEDS = [
   "agenda-bloco-curto-1280",
   "console-limpo-portal",
   "server-first-portal",
+  "agenda-semana-carregando-768",
+  "agenda-semana-carregando-1280",
 ] as const;
 
 export type SlotSeed = (typeof SLOT_SEEDS)[number];
