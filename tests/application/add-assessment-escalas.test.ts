@@ -66,7 +66,7 @@ describe('Feature: escalas Braden e RESVECH 2.0 na avaliação (#962)', () => {
     const [stored] = await assessments.findByConditionId(wound.id);
     expect(stored?.scales).toEqual({ ...braden, ...resvech });
     expect(stored?.bradenScore).toBe(10);
-    expect(stored?.resvechScore).toBe(9);
+    expect(stored?.resvechScore).toBe(8);
   });
 
   it('Dado estomia, Quando avaliar, Então mantém a Braden e descarta a RESVECH', async () => {

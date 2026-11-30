@@ -153,7 +153,7 @@ describe('Feature: escalas Braden e RESVECH 2.0 no formulário (#962)', () => {
     fireEvent.click(screen.getByLabelText('Hipergranulação'));
     fireEvent.click(screen.getByLabelText('Odor')); // desmarca
     expect(
-      screen.getByText('RESVECH 6 de 35 (0 é a ferida cicatrizada)'),
+      screen.getByText('RESVECH 5 de 35 (0 é a ferida cicatrizada)'),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByText('Registrar avaliação'));
 

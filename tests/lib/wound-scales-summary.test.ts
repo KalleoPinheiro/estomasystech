@@ -40,7 +40,7 @@ describe('Feature: DTO das escalas (#962)', () => {
     expect(value.resvech).toEqual({
       items: resvech,
       infectionSigns: ['odor'],
-      score: 11,
+      score: 10,
     });
   });
 
@@ -65,8 +65,8 @@ describe('Feature: resumo das escalas na série (#962)', () => {
   it('Dado as duas escalas, Então resume RESVECH e Braden com a faixa', () => {
     const value = dto({ ...braden, ...resvech });
     expect(bradenLabel(value)).toBe('Braden 12 (risco alto)');
-    expect(resvechLabel(value)).toBe('RESVECH 10');
-    expect(scalesSummary(value)).toBe('RESVECH 10 · Braden 12 (risco alto)');
+    expect(resvechLabel(value)).toBe('RESVECH 9');
+    expect(scalesSummary(value)).toBe('RESVECH 9 · Braden 12 (risco alto)');
     expect(isBradenHighRisk(value)).toBe(true);
   });
 
@@ -109,6 +109,6 @@ describe('Feature: resumo das escalas na série (#962)', () => {
   });
 
   it('Dado só a RESVECH, Então o resumo traz só ela', () => {
-    expect(scalesSummary(dto(resvech))).toBe('RESVECH 10');
+    expect(scalesSummary(dto(resvech))).toBe('RESVECH 9');
   });
 });

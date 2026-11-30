@@ -195,7 +195,7 @@ export default async function PartnerReportPage({
           </TableBody>
         </Table>
       </div>
-      <ScalesTable assessments={chronological} />
+      <ScalesTable assessments={chronological} kind={condition.data.kind} />
     </DocumentFrame>
   );
 }

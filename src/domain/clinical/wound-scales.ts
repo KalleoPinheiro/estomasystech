@@ -19,6 +19,9 @@ export const BRADEN_ITEMS = [
   ['bradenFriction', 'Fricção e cisalhamento', 3],
 ] as const;
 
+/** Menor escore possível da Braden: seis itens valendo 1. */
+const BRADEN_MIN_SCORE = 6;
+
 export type BradenRisk = 'none' | 'mild' | 'moderate' | 'high' | 'very_high';
 
 /** Faixas da Braden (6 a 23): o limite superior de cada faixa, da mais grave para a mais leve. */
@@ -30,7 +33,11 @@ export const BRADEN_RISK_BANDS: ReadonlyArray<readonly [number, BradenRisk]> = [
   [23, 'none'],
 ];
 
-/** Itens 1 a 5 da RESVECH 2.0 e o máximo de cada um (mínimo 0). */
+/**
+ * Itens 1 a 5 da RESVECH 2.0 e o maior código aceito (mínimo 0). Nos itens 1 a 4 o código é a
+ * pontuação. No exsudato o código é a opção, porque seco e com vazamento valem 3 e precisam
+ * continuar distintos: a pontuação sai de RESVECH_EXUDATE_POINTS (#1060).
+ */
 export const RESVECH_ITEMS = [
   ['resvechDimension', 'Dimensão da lesão', 6],
   ['resvechDepth', 'Profundidade e tecidos atingidos', 4],
@@ -38,6 +45,9 @@ export const RESVECH_ITEMS = [
   ['resvechTissue', 'Tipo de tecido no leito', 4],
   ['resvechExudate', 'Exsudato', 4],
 ] as const;
+
+/** Pontuação do exsudato pela opção: seco, úmido, molhado, saturado, com vazamento (0 a 3). */
+export const RESVECH_EXUDATE_POINTS: readonly number[] = [3, 0, 1, 2, 3];
 
 /** Item 6 da RESVECH 2.0: sinais de infecção e inflamação, um ponto cada (0 a 14). */
 export const RESVECH_INFECTION_SIGNS = [
@@ -109,14 +119,19 @@ export function validateWoundScales(props: WoundScalesProps): void {
   }
 }
 
-/** Itens gravados, com nulo no que não veio; lista vazia vira nulo. */
+/** Sinais marcados, cada um uma vez, na ordem em que vieram. */
+function distinctSigns(csv: string | null | undefined): string[] {
+  return [...new Set(parseCodes(csv))];
+}
+
+/** Itens gravados, com nulo no que não veio; lista vazia vira nulo; sinal repetido grava uma vez. */
 export function normalizeWoundScales(
   props: WoundScalesProps,
 ): Required<WoundScalesProps> {
   const numbers = [...BRADEN_FIELDS, ...RESVECH_ITEMS.map(([key]) => key)].map(
     (key) => [key, props[key] ?? null],
   );
-  const signs = parseCodes(props.resvechInfectionSigns);
+  const signs = distinctSigns(props.resvechInfectionSigns);
   return {
     ...Object.fromEntries(numbers),
     resvechInfectionSigns: signs.length > 0 ? signs.join(',') : null,
@@ -148,23 +163,28 @@ export function bradenRisk(score: number | null): BradenRisk | null {
   if (score == null) {
     return null;
   }
+  if (score < BRADEN_MIN_SCORE) {
+    return null;
+  }
   const band = BRADEN_RISK_BANDS.find(([max]) => score <= max);
   return band ? band[1] : null;
 }
 
 /**
- * RESVECH 2.0 de 0 a 35, ou null sem os cinco primeiros itens. O item de infecção conta os
- * sinais marcados: nenhum marcado vale 0.
+ * RESVECH 2.0 de 0 a 35, ou null sem os cinco primeiros itens. O exsudato soma a pontuação da
+ * opção (máximo 3); o item de infecção conta os sinais distintos marcados: nenhum marcado vale 0.
  */
 export function resvechScore(props: WoundScalesProps): number | null {
-  const items = sumItems(
+  const exudate = props.resvechExudate;
+  const points = exudate == null ? undefined : RESVECH_EXUDATE_POINTS[exudate];
+  const others = sumItems(
     props,
-    RESVECH_ITEMS.map(([key]) => key),
+    RESVECH_ITEMS.map(([key]) => key).filter((key) => key !== 'resvechExudate'),
   );
-  if (items == null) {
+  if (others == null || points === undefined) {
     return null;
   }
-  return items + parseCodes(props.resvechInfectionSigns).length;
+  return others + points + distinctSigns(props.resvechInfectionSigns).length;
 }
 
 /** Sugestão do item Dimensão pela área medida (C×L em mm²); null sem medida. */
@@ -183,10 +203,16 @@ export function resvechDimensionFromArea(
 }
 
 /** A RESVECH é da ferida: na estomia os itens dela são descartados; a Braden vale para as duas. */
+type ResvechField = (typeof RESVECH_FIELDS)[number];
+
+/** Sem a RESVECH garantida: o tipo diz que esses campos podem faltar (CodeRabbit, #1060). */
+export type WithoutGuaranteedResvech<T> = Omit<T, ResvechField> &
+  Partial<Pick<T, Extract<keyof T, ResvechField>>>;
+
 export function applicableScaleFields<T extends WoundScalesProps>(
   kind: string,
   props: T,
-): T {
+): WithoutGuaranteedResvech<T> {
   if (kind === 'wound') {
     return props;
   }
