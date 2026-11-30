@@ -10,6 +10,7 @@ import { ClinicInfoIncompleteAlert } from '@/components/clinic-info-incomplete-a
 import { DocumentFrame } from '@/components/document-frame';
 import { ErrorAlert } from '@/components/feedback';
 import { HealingChart } from '@/components/healing-chart';
+import { TABLE_VISIBLE_WIDTH_CONTAINER } from '@/components/table-visible-width';
 import { isClinicInfoComplete } from '@/domain/clinic/clinic';
 import { CLINICAL_ROLES } from '@/lib/auth/route-family';
 import { conditionProfileLines } from '@/lib/condition-profile-lines';
@@ -141,7 +142,10 @@ export default async function PartnerReportPage({
           continuar em preto-sobre-branco na impressora P&B. O utilitário
           vence layer(components), então o override é determinístico. */}
       <div className="overflow-x-auto">
-        <Table className="w-full border-collapse text-black text-xs print:text-[9px]">
+        <Table
+          containerClassName={TABLE_VISIBLE_WIDTH_CONTAINER}
+          className="w-full border-collapse text-black text-xs print:text-[9px]"
+        >
           <TableHeader>
             <TableRow className="border-black border-b text-left">
               <TableHead className="py-1 pr-2 text-black">Data</TableHead>

@@ -26,6 +26,10 @@ import { FormSheet } from '@/components/form-sheet';
 import { Modal } from '@/components/modal';
 import { SafeForm } from '@/components/safe-form';
 import { StatusBadge } from '@/components/status-badge';
+import {
+  TABLE_VISIBLE_WIDTH_CONTAINER,
+  TableVisibleWidth,
+} from '@/components/table-visible-width';
 import { unwrapAction } from '@/lib/action-result';
 import { apiFetch } from '@/lib/client';
 import type { AssessmentDto, ConditionDto } from '@/lib/dto';
@@ -505,7 +509,11 @@ function AssessmentSeriesTable({
   assessments: AssessmentDto[];
 }) {
   return (
-    <Table stack className="text-left text-xs">
+    <Table
+      stack
+      containerClassName={TABLE_VISIBLE_WIDTH_CONTAINER}
+      className="text-left text-xs"
+    >
       <TableHeader>
         <TableRow>
           <TableHead className="py-1 pr-3">Data</TableHead>
@@ -607,8 +615,10 @@ function StomaSummaryRow({ assessment }: { assessment: AssessmentDto }) {
   return (
     <TableRow className="pt-0">
       <TableCell colSpan={SERIES_COLUMNS} className="py-1.5 pr-3">
-        <span className="font-medium text-ink-3">Estomia: </span>
-        <span className={tone}>{summary}</span>
+        <TableVisibleWidth>
+          <span className="font-medium text-ink-3">Estomia: </span>
+          <span className={tone}>{summary}</span>
+        </TableVisibleWidth>
       </TableCell>
     </TableRow>
   );
