@@ -170,3 +170,35 @@ export function shiftZonedMonths(
   const { year, month, day, hour, minute } = zonedParts(date, timeZone);
   return zonedInstant(year, month + months, day, hour, minute, timeZone);
 }
+
+/**
+ * Data civil (só dia, gravada à meia-noite UTC do dia digitado; ADR-073): o dia vale pelo
+ * `AAAA-MM-DD` do valor, nunca pelo instante. Meia-noite do dia SEGUINTE no fuso: o fim do dia.
+ */
+export function endOfCivilDay(
+  civil: Date,
+  timeZone: string = appTimeZone(),
+): Date {
+  return startOfZonedDay(
+    civil.getUTCFullYear(),
+    civil.getUTCMonth() + 1,
+    civil.getUTCDate() + 1,
+    timeZone,
+  );
+}
+
+/** Dias de calendário do dia civil `civil` até o dia de `now` no fuso (negativo se futuro). */
+export function civilDaysUntil(
+  civil: Date,
+  now: Date,
+  timeZone: string = appTimeZone(),
+): number {
+  const { year, month, day } = zonedParts(now, timeZone);
+  const today = Date.UTC(year, month - 1, day);
+  const start = Date.UTC(
+    civil.getUTCFullYear(),
+    civil.getUTCMonth(),
+    civil.getUTCDate(),
+  );
+  return Math.round((today - start) / 86_400_000);
+}

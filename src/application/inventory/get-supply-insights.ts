@@ -68,7 +68,8 @@ export class GetSupplyInsights {
     });
 
     const expiringBatches: ExpiringBatchInfo[] = expiring
-      .filter((batch) => batch.expiresAt != null)
+      // O banco filtra pelo instante gravado; a regra fina é o fim do dia da validade (#1044).
+      .filter((batch) => batch.expiresWithinDays(EXPIRY_ALERT_DAYS, now))
       .map((batch) => ({
         batchId: batch.id,
         supplyId: batch.supplyId,

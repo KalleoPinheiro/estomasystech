@@ -1,4 +1,5 @@
 import { ValidationError } from '../shared/errors';
+import { civilDaysUntil } from '../shared/time-zone';
 
 /**
  * Perfil da ferida (#959): etiologia, se é aguda ou crônica e se é recidiva. Fica na condição,
@@ -30,8 +31,6 @@ export type WoundChronicity = (typeof WOUND_CHRONICITIES)[number];
 
 /** Ferida aberta há mais de 90 dias costuma ser chamada de crônica (§ 2.1). */
 export const CHRONIC_AFTER_DAYS = 90;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface WoundProfileProps {
   etiology?: string | null;
@@ -70,7 +69,10 @@ export function normalizeWoundProfile(
   };
 }
 
-/** Dias desde o início da lesão (tempo de evolução), ou null sem data de início. */
+/**
+ * Dias de calendário desde o início da lesão (tempo de evolução), ou null sem data de início.
+ * O início é data civil (ADR-073): conta do dia digitado até hoje no fuso da clínica (#1044).
+ */
 export function evolutionDays(
   startedAt: Date | null | undefined,
   now: Date,
@@ -78,8 +80,7 @@ export function evolutionDays(
   if (!startedAt) {
     return null;
   }
-  const days = Math.floor((now.getTime() - startedAt.getTime()) / DAY_MS);
-  return Math.max(days, 0);
+  return Math.max(civilDaysUntil(startedAt, now), 0);
 }
 
 /**

@@ -3,6 +3,7 @@ import { StockMovement } from '@/domain/inventory/stock-movement';
 import { Supply } from '@/domain/inventory/supply';
 import { SupplyBatch } from '@/domain/inventory/supply-batch';
 import { ValidationError } from '@/domain/shared/errors';
+import { endOfCivilDay } from '@/domain/shared/time-zone';
 
 const validBatchProps = {
   supplyId: 'supply-1',
@@ -97,11 +98,11 @@ describe('Feature: Lote de entrada de insumo (SupplyBatch)', () => {
       expect(batch.isExpired(new Date('2026-02-01T00:00:00Z'))).toBe(true);
     });
 
-    it('Dado validade exatamente igual a agora, Quando verificar, Então isExpired true', () => {
-      const now = new Date('2026-02-01T00:00:00Z');
-      const batch = SupplyBatch.create({ ...validBatchProps, expiresAt: now });
+    it('Dado validade 01/02, Quando chega a meia-noite de 02/02 no fuso da clínica, Então isExpired true (#1044)', () => {
+      const expiresAt = new Date('2026-02-01T00:00:00Z');
+      const batch = SupplyBatch.create({ ...validBatchProps, expiresAt });
 
-      expect(batch.isExpired(now)).toBe(true);
+      expect(batch.isExpired(endOfCivilDay(expiresAt))).toBe(true);
     });
 
     it('Dado validade no futuro, Quando verificar, Então isExpired false', () => {
