@@ -3,6 +3,7 @@ import { ValidationError } from '../shared/errors';
 import { newId } from '../shared/id';
 import { type ClinicTheme, themeFromStored } from './clinic-identity';
 import { normalizeCnpj } from './cnpj';
+import { type Letterhead, letterheadFromStored } from './letterhead';
 
 /**
  * Tipo de cliente (#977): `company` é a clínica (pessoa jurídica, CNPJ);
@@ -121,6 +122,9 @@ export interface ClinicState extends ClinicInfoFields {
   /** Tema da clínica (#426) como gravado; fora da lista vale o padrão (`theme`). */
   themeMode?: string | null;
   themeAccent?: string | null;
+  /** Timbre dos documentos (#965) como gravado; fora do formato vale "sem timbre". */
+  letterheadColor?: string | null;
+  letterheadFooter?: string | null;
 }
 
 /** Limites do cadastro do encarregado. */
@@ -432,6 +436,23 @@ export class Clinic {
       ...this.state,
       themeMode: theme.mode,
       themeAccent: theme.accent,
+    });
+  }
+
+  /** Timbre dos documentos (#965); sem escolha, cor e rodapé são `null`. */
+  get letterhead(): Letterhead {
+    return letterheadFromStored(
+      this.state.letterheadColor,
+      this.state.letterheadFooter,
+    );
+  }
+
+  /** Outra instância com o timbre trocado. */
+  withLetterhead(letterhead: Letterhead): Clinic {
+    return new Clinic({
+      ...this.state,
+      letterheadColor: letterhead.color,
+      letterheadFooter: letterhead.footer,
     });
   }
 

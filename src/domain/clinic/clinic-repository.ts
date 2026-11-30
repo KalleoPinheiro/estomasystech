@@ -22,4 +22,6 @@ export interface ClinicRepository {
   saveLogoKey(clinic: Clinic): Promise<void>;
   /** Grava só o tema (#426), sem regravar o cadastro. */
   saveTheme(clinic: Clinic): Promise<void>;
+  /** Grava só o timbre dos documentos (#965), sem regravar o cadastro. */
+  saveLetterhead(clinic: Clinic): Promise<void>;
 }

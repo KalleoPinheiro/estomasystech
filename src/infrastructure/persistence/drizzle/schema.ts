@@ -66,6 +66,9 @@ export const clinics = pgTable(
     // Logo da clínica (#427): chave no mesmo armazenamento das fotos clínicas.
     logoKey: text('logo_key'),
     // Tema da clínica (#426): modo padrão e cor de acento, lista fechada.
+    // Timbre dos documentos (#965): cor #rrggbb e rodapé; null = sem timbre.
+    letterheadColor: text('letterhead_color'),
+    letterheadFooter: text('letterhead_footer'),
     themeMode: text('theme_mode').notNull().default('system'),
     themeAccent: text('theme_accent').notNull().default('violet'),
   },

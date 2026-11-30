@@ -67,6 +67,8 @@ const toClinic = (row: ClinicRow, cipher: () => FieldCipher): Clinic =>
     logoKey: row.logoKey,
     themeMode: row.themeMode,
     themeAccent: row.themeAccent,
+    letterheadColor: row.letterheadColor,
+    letterheadFooter: row.letterheadFooter,
   });
 
 /**
@@ -213,6 +215,16 @@ export class DrizzleClinicRepository implements ClinicRepository {
       .set({
         themeMode: clinic.theme.mode,
         themeAccent: clinic.theme.accent,
+      })
+      .where(eq(clinics.id, clinic.id));
+  }
+
+  async saveLetterhead(clinic: Clinic): Promise<void> {
+    await this.db
+      .update(clinics)
+      .set({
+        letterheadColor: clinic.letterhead.color,
+        letterheadFooter: clinic.letterhead.footer,
       })
       .where(eq(clinics.id, clinic.id));
   }
