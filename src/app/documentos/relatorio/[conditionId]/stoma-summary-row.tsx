@@ -1,4 +1,5 @@
 import { TableCell, TableRow } from '@still-void/ui/react';
+import { TableVisibleWidth } from '@/components/table-visible-width';
 import type { AssessmentDto } from '@/lib/dto';
 import {
   hasHighOutput,
@@ -21,12 +22,16 @@ export function StomaSummaryRow({ assessment }: { assessment: AssessmentDto }) {
   return (
     <TableRow className="border-black/60 border-b">
       <TableCell colSpan={REPORT_COLUMNS} className="pt-0 pb-1">
-        <span>Estomia: </span>
-        <span
-          className={hasHighOutput(assessment.stoma) ? 'font-bold' : undefined}
-        >
-          {summary}
-        </span>
+        <TableVisibleWidth>
+          <span>Estomia: </span>
+          <span
+            className={
+              hasHighOutput(assessment.stoma) ? 'font-bold' : undefined
+            }
+          >
+            {summary}
+          </span>
+        </TableVisibleWidth>
       </TableCell>
     </TableRow>
   );
