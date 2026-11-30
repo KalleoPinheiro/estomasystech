@@ -1,4 +1,5 @@
 import 'server-only';
+import type { UserRole } from '@/domain/auth/user-role';
 import { ForbiddenError, NotFoundError } from '@/domain/shared/errors';
 import { getRepositories } from '@/infrastructure/container';
 import { assertPatientLinkedForProfessionalWrite } from '@/lib/auth/professional-patient-scope';
@@ -13,9 +14,10 @@ import type { DocumentType } from './document-issuance';
  * no escopo da empresa, para TODOS os papéis (#674). Recurso inexistente ou de
  * outra empresa é `404` (o escopo não o enxerga); Profissional sem vínculo com
  * o paciente do recurso é `403`. Documento com conteúdo clínico (relatório e
- * plano de cuidados) é `403` para o Atendente, como a aba clínica (#1045). Os
- * demais, com recurso válido, o Admin e o Atendente emitem sem mudança. A
- * tentativa negada não grava.
+ * plano de cuidados) é `403` para o Atendente, como a aba clínica (#1045); o
+ * comprovante de repasse também (#1049), como a leitura dele. Os demais, com
+ * recurso válido, o Admin e o Atendente emitem sem mudança. A tentativa negada
+ * não grava.
  */
 
 /**
@@ -27,6 +29,33 @@ export const CLINICAL_DOCUMENT_TYPES: readonly DocumentType[] = [
   'relatorio',
   'plano-cuidados',
 ];
+
+/**
+ * Comprovante de repasse (#1049): mesma matriz da leitura em
+ * `getPayoutReceiptFor`. Admin emite qualquer um; Profissional só o próprio
+ * (conferido em `assertOwnerAllowed`); Atendente `403`, na página e na emissão.
+ */
+export const PAYOUT_RECEIPT_ROLES: readonly UserRole[] = [
+  'company_admin',
+  'profissional',
+];
+
+const CLINICAL_DENIAL = {
+  roles: CLINICAL_ROLES,
+  message: 'Documento com conteúdo clínico: o seu papel não tem acesso',
+};
+
+/** Papéis que emitem cada documento restrito; o tipo ausente fica aberto à equipe. */
+const ISSUER_ROLES: Partial<
+  Record<DocumentType, { roles: readonly UserRole[]; message: string }>
+> = {
+  relatorio: CLINICAL_DENIAL,
+  'plano-cuidados': CLINICAL_DENIAL,
+  repasse: {
+    roles: PAYOUT_RECEIPT_ROLES,
+    message: 'Comprovante de repasse: o seu papel não tem acesso',
+  },
+};
 
 type Repositories = Awaited<ReturnType<typeof getRepositories>>;
 
@@ -110,14 +139,10 @@ export async function authorizeDocumentIssuance(
   if (!owner) {
     throw new NotFoundError(ENTITY_LABEL[documentType], target.resourceId);
   }
-  // Mínimo necessário (#1045). O 404 do recurso vem antes, para todos os papéis (#674).
-  if (
-    CLINICAL_DOCUMENT_TYPES.includes(documentType) &&
-    !CLINICAL_ROLES.includes(session.role)
-  ) {
-    throw new ForbiddenError(
-      'Documento com conteúdo clínico: o seu papel não tem acesso',
-    );
+  // Mínimo necessário (#1045, #1049). O 404 do recurso vem antes, para todos os papéis (#674).
+  const restricted = ISSUER_ROLES[documentType];
+  if (restricted && !restricted.roles.includes(session.role)) {
+    throw new ForbiddenError(restricted.message);
   }
   // O vínculo R4 é só do Profissional; Admin e Atendente só precisam do recurso.
   if (session.role !== 'profissional') return;

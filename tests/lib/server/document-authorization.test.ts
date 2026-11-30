@@ -207,8 +207,9 @@ describe.each(DOCUMENT_TYPES)(
     });
 
     // TESTE-ALTERADO (#1045): o Atendente não emite documento clínico.
+    // TESTE-ALTERADO (#1049): nem o comprovante de repasse.
     it.each(
-      CLINICAL_DOCUMENT_TYPES.includes(type)
+      CLINICAL_DOCUMENT_TYPES.includes(type) || type === 'repasse'
         ? (['company_admin'] as const)
         : (['company_admin', 'atendente'] as const),
     )(

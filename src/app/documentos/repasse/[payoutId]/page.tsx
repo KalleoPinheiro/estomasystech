@@ -21,6 +21,7 @@ import {
 import { getClinicInfoFor } from '@/lib/server/data/clinic-info';
 import { getPayoutReceiptFor } from '@/lib/server/data/documents';
 import { loadBlock } from '@/lib/server/data/load-block';
+import { PAYOUT_RECEIPT_ROLES } from '@/lib/server/document-authorization';
 import { findDocumentIssuance } from '@/lib/server/document-issuance';
 import { requireStaffPage } from '@/lib/server/session';
 
@@ -90,7 +91,8 @@ function ReceiptItems({ payout }: { payout: CommissionPayoutDto }) {
 
 /**
  * Comprovante de repasse no servidor (#546, ADR-082): o Admin emite qualquer um
- * da clínica; o Profissional, só o próprio (repasse de outro = 404). Os valores
+ * da clínica; o Profissional, só o próprio (repasse de outro = 404); o
+ * Atendente recebe 403 antes de qualquer leitura (#1049). Os valores
  * saem das mesmas funções do repasse (#547).
  */
 export default async function PayoutReceiptPage({
@@ -101,6 +103,8 @@ export default async function PayoutReceiptPage({
   const { payoutId } = await params;
   const session = await requireStaffPage({
     next: `/documentos/repasse/${payoutId}`,
+    // Atendente recebe 403 antes de ler o repasse, como na emissão (#1049).
+    roles: PAYOUT_RECEIPT_ROLES,
   });
   const [clinic, receipt] = await Promise.all([
     loadBlock(() => getClinicInfoFor(session)),
