@@ -56,6 +56,10 @@ export class InMemoryCarePlanGoalRepository implements CarePlanGoalRepository {
     return [...(this.items.get(carePlanId) ?? [])];
   }
 
+  findByCarePlanIdForUpdate(carePlanId: string): Promise<CarePlanGoal[]> {
+    return this.findByCarePlanId(carePlanId);
+  }
+
   async saveAll(
     carePlanId: string,
     goals: readonly CarePlanGoal[],

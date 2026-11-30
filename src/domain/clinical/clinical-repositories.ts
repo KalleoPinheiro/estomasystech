@@ -65,6 +65,8 @@ export interface CarePlanRepository {
 /** Metas do plano (#966, PRO-RN-56): lidas e gravadas juntas, como uma lista do plano. */
 export interface CarePlanGoalRepository {
   findByCarePlanId(carePlanId: string): Promise<CarePlanGoal[]>;
+  /** Lê travando a linha do plano até o fim da transação: duas gravações não se perdem. */
+  findByCarePlanIdForUpdate(carePlanId: string): Promise<CarePlanGoal[]>;
   /** Troca a lista inteira de metas do plano. */
   saveAll(carePlanId: string, goals: readonly CarePlanGoal[]): Promise<void>;
 }

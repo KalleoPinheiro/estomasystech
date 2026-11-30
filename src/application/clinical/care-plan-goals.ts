@@ -75,7 +75,7 @@ export class AddCarePlanGoal {
     const baseline =
       input.kind === 'area' ? await latestAreaOf(this.assessments, plan) : null;
     const goal = CarePlanGoal.create({ ...input, baseline }, now);
-    const current = await this.goals.findByCarePlanId(plan.id);
+    const current = await this.goals.findByCarePlanIdForUpdate(plan.id);
     await this.goals.saveAll(plan.id, [...current, goal]);
     return goal;
   }
@@ -93,7 +93,7 @@ export class SetCarePlanGoalAchieved {
     now: Date,
   ): Promise<CarePlanGoal> {
     const plan = await activePlan(this.carePlans, input.carePlanId);
-    const current = await this.goals.findByCarePlanId(plan.id);
+    const current = await this.goals.findByCarePlanIdForUpdate(plan.id);
     const goal = current.find((item) => item.id === input.goalId);
     if (!goal) {
       throw new NotFoundError('Meta do plano', input.goalId);

@@ -63,11 +63,23 @@ export class DrizzleCarePlanGoalRepository implements CarePlanGoalRepository {
   ) {}
 
   async findByCarePlanId(carePlanId: string): Promise<CarePlanGoal[]> {
-    const rows = await this.db
+    return this.decode(await this.query(carePlanId).limit(1));
+  }
+
+  async findByCarePlanIdForUpdate(carePlanId: string): Promise<CarePlanGoal[]> {
+    return this.decode(await this.query(carePlanId).limit(1).for('update'));
+  }
+
+  private query(carePlanId: string) {
+    return this.db
       .select({ goals: carePlans.goals })
       .from(carePlans)
-      .where(withTenant(carePlans, this.clinicId, eq(carePlans.id, carePlanId)))
-      .limit(1);
+      .where(
+        withTenant(carePlans, this.clinicId, eq(carePlans.id, carePlanId)),
+      );
+  }
+
+  private decode(rows: { goals: string | null }[]): CarePlanGoal[] {
     const raw = rows[0]?.goals;
     if (!raw) return [];
     const stored = JSON.parse(this.cipher.decrypt(raw)) as StoredGoal[];
