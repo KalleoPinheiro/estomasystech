@@ -175,54 +175,54 @@ export function DocumentFrame({
           não o tema da tela. Por isso o corpo do documento usa `black` literal —
           cor neutra, não paleta — enquanto a barra de ações, que só existe na tela
           e some no `print:`, segue os tokens do design system. */}
-      <div
-        data-letterhead-band={clinic.letterheadColor ? '' : undefined}
-        className={
-          clinic.letterheadColor ? 'border-l-4 pl-4 text-black' : 'text-black'
-        }
-        style={accentBorder(clinic.letterheadColor)}
-      >
+      <div className="text-black">
+        {/* A barra Voltar/Imprimir só existe na tela: fica fora da faixa do timbre (#1077). */}
         <DocumentActions />
-
-        <header
-          className="mb-8 border-black border-b-2 pb-4 text-center"
+        <div
+          data-letterhead-band={clinic.letterheadColor ? '' : undefined}
+          className={clinic.letterheadColor ? 'border-l-4 pl-4' : undefined}
           style={accentBorder(clinic.letterheadColor)}
         >
-          {clinic.logoUrl && (
-            <div className="mb-2 flex justify-center">
-              <IdentityImage
-                kind="logo"
-                url={clinic.logoUrl}
-                name={clinic.name}
-                size={64}
-              />
-            </div>
-          )}
-          <h1 className="font-bold text-xl">{clinic.name}</h1>
-          {issuerDocument && (
-            <p className="text-sm">
-              {issuerDocument.label}: {issuerDocument.value}
-            </p>
-          )}
-          {/* Timbre da autônoma (#977): o COREN dela vai junto do CPF. */}
-          {clinic.kind === 'individual' && clinic.professionalRegistry && (
-            <p className="text-sm">{clinic.professionalRegistry}</p>
-          )}
-          {clinic.address && <p className="text-sm">{clinic.address}</p>}
-        </header>
+          <header
+            className="mb-8 border-black border-b-2 pb-4 text-center"
+            style={accentBorder(clinic.letterheadColor)}
+          >
+            {clinic.logoUrl && (
+              <div className="mb-2 flex justify-center">
+                <IdentityImage
+                  kind="logo"
+                  url={clinic.logoUrl}
+                  name={clinic.name}
+                  size={64}
+                />
+              </div>
+            )}
+            <h1 className="font-bold text-xl">{clinic.name}</h1>
+            {issuerDocument && (
+              <p className="text-sm">
+                {issuerDocument.label}: {issuerDocument.value}
+              </p>
+            )}
+            {/* Timbre da autônoma (#977): o COREN dela vai junto do CPF. */}
+            {clinic.kind === 'individual' && clinic.professionalRegistry && (
+              <p className="text-sm">{clinic.professionalRegistry}</p>
+            )}
+            {clinic.address && <p className="text-sm">{clinic.address}</p>}
+          </header>
 
-        <h2 className="mb-6 text-center font-bold text-lg uppercase">
-          {title}
-        </h2>
+          <h2 className="mb-6 text-center font-bold text-lg uppercase">
+            {title}
+          </h2>
 
-        <div className="text-sm leading-relaxed">{children}</div>
+          <div className="text-sm leading-relaxed">{children}</div>
 
-        <DocumentFooter
-          clinic={clinic}
-          patientSignature={patientSignature}
-          signerOverride={signerOverride}
-          footerNote={footerNote}
-        />
+          <DocumentFooter
+            clinic={clinic}
+            patientSignature={patientSignature}
+            signerOverride={signerOverride}
+            footerNote={footerNote}
+          />
+        </div>
       </div>
     </IssueDocument>
   );

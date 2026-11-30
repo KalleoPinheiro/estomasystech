@@ -1,13 +1,21 @@
 # Próximos passos (fila única de passagem de bastão, ADR-109)
 
-Atualizada em 2026-11-29, depois da v0.13.0. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
+Atualizada em 2026-11-30, depois da v0.14.1. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
 PR (tira o que entregou, move o que mudou, acrescenta o que surgiu). Curto, em lista, sem nome de fornecedor.
 O remoto e as issues valem se divergirem; quem notar corrige aqui.
 
 ## Estado
 
-- **Produção:** v0.13.0, publicada em 2026-11-29 pelo *Release deploy* (PR #1034, staging verde em `fe20fee`, rollback = redeploy
-  da v0.12.0). Antes: v0.12.0 (2026-11-23) e v0.11.0 (2026-11-21).
+- **Produção:** v0.14.1, publicada em 2026-11-30 pelo *Release deploy* (PR #1073, staging verde em `6835679`, rollback =
+  backup: a migração `0096` apaga `birth_date`, então o redeploy da v0.13.0 não volta o esquema). A v0.14.0 (PR #1069) não foi
+  publicada: a `main` andou antes do deploy e virou v0.14.1. Antes: v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
+- **Na `main`, fora da produção (Homologação):** resumo da estomia na parte visível da tabela (#1071, PR #1074) e timbre da
+  clínica nos documentos (#965, PR #1075).
+- **O que entrou na v0.14.x:** 2ª etapa da contração do nascimento (#1036, migração `0096`), perfil e avaliação de ferida
+  (#959, `0097` e `0098`), perfil e avaliação de estomia (#960, `0099` e `0100`, com #1056, #1057 e #1058), Braden e RESVECH 2.0
+  (#962, `0101`, com #1060), trava de versão do insumo (#1016, `0102`), atendente sem documento clínico e sem emissão de
+  repasse (#1045, #1049, #1063), datas sem hora (#1041, #1044), túnel sem profundidade (#1047), alerta sistêmico no celular
+  (#1046), ações da condição no celular (#1042) e E2E das sextas (#952). Issues fechadas à mão.
 - **O que entrou na v0.12.0:** cadastro rápido (#972), aviso de paciente repetido (#992), Plano de acompanhamento (#957),
   receituário em PDF congelado e no portal (#956, #998) e a contração do e-mail de login (PR #990, migração `0091`).
 - **O que entrou na v0.13.0:** curativo em etapas completo (#963, migrações `0093` a `0095`, com #1025, #1026, #1027, #1030 e
@@ -22,18 +30,12 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
 
 ## Fila (ordem)
 
-1. **2ª etapa da contração do nascimento** (ADR-096, classe 3, P1 de segurança, #1036): em PR (#1037), migração `0096` com o
-   `DROP COLUMN birth_date` e o drop dos quatro índices de texto do paciente (`pg_trgm` x3 e `idx_patients_full_name`). Antes
-   do deploy que a leva: `nascimento=0` na linha `cifra_paciente` da verificação de integridade (`producao.md` § 3). Rollback
-   por redeploy vale até a v0.13.0 (ela já não lê a coluna); tag anterior exige o backup.
-2. **Telas e avaliação:** #959 entregue em 2 PRs (perfil da ferida, PRO-RN-49, migração `0097`; campos da
-   avaliação, PRO-RN-50, migração `0098`; ambas só aditivas), #960 entregue em 2 PRs (perfil da estomia, PRO-RN-52,
-   migração `0099`; avaliação da estomia, PRO-RN-53, migração `0100`; ambas só aditivas), #962 entregue (Braden e
-   RESVECH 2.0 na avaliação, PRO-RN-54, migração `0101`, só aditiva).
-3. **Depois:** #967 (anamnese estruturada e exames em série), #958 e #976 (discovery). #966 entregue em duas partes: cuidados para a família (PRO-RN-55) e metas do plano (PRO-RN-56).
+1. **Depois:** #967 (anamnese estruturada e exames em série), #958 e #976 (discovery). #966 entregue em duas partes: cuidados para a família (PRO-RN-55) e metas do plano (PRO-RN-56).
    #961 espera a #376. #968 precisa de print e depende do EST-16. #974 e #975 precisam de print.
-4. **Espera decisão do dono** (regra 5): RM-14 WhatsApp com template da Meta, RM-05 pagamento online (PSP) e RM-17 TISS.
-5. **Abertas sem urgência:** #933 (shard intermitente), #815, #651, #650, #862.
+2. **Release seguinte:** quando houver mudança visível na `main` (hoje #1071, #965 e #966), `release:prepare` e *Release deploy*.
+   Antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que a staging está verde no HEAD.
+3. **Espera decisão do dono** (regra 5): RM-14 WhatsApp com template da Meta, RM-05 pagamento online (PSP) e RM-17 TISS.
+4. **Abertas sem urgência:** #933 (shard intermitente), #815, #651, #650, #862.
 
 ## Espera o dono
 

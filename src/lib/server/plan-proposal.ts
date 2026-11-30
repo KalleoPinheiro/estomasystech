@@ -16,6 +16,7 @@ import { zonedParts } from '@/domain/shared/time-zone';
 import { getRepositories } from '@/infrastructure/container';
 import type { Session } from '@/lib/auth/session';
 import { writeClinicId, writeScope } from '@/lib/auth/tenant-scope';
+import { letterheadOf } from '@/lib/documents/letterhead-pdf';
 import { renderPlanProposalPdf } from '@/lib/documents/plan-proposal-pdf';
 import { prescriptionIssuer } from '@/lib/documents/prescription-pdf';
 import { formatCivilDate, formatDateTime } from '@/lib/format';
@@ -130,6 +131,7 @@ export async function renderPlanProposalFor(
         name: clinic.professionalName as string,
         registry: clinic.professionalRegistry,
       },
+      ...letterheadOf(clinic),
     };
   });
 

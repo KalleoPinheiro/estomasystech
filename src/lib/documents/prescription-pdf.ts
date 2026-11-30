@@ -1,4 +1,5 @@
 import {
+  type Color,
   PDFDocument,
   type PDFFont,
   type PDFPage,
@@ -11,6 +12,7 @@ import type {
   PrescriptionItemContent,
 } from '@/domain/clinical/nursing-prescription';
 import type { ClinicInfoDto } from '@/lib/dto';
+import { accentColor, type DocumentLetterhead } from './letterhead-pdf';
 
 /**
  * Receituário de enfermagem em PDF de verdade (#956), gerado no servidor sem
@@ -56,6 +58,9 @@ const CONTENT_WIDTH = PAGE.width - MARGIN * 2;
 const INK = rgb(0, 0, 0);
 /** Espaços fixos do bloco de assinatura: antes da data, para assinar e da linha. */
 const SIGNATURE_GAPS = 18 + 44 + 6;
+/** Faixa lateral do timbre (#1077): à esquerda do texto, do topo ao rodapé. */
+const BAND = { x: MARGIN - 18, width: 4, bottom: MARGIN / 2 - 6 } as const;
+const FOOTER_STYLE: TextStyle = { size: 8, align: 'center' };
 
 export interface Fonts {
   regular: PDFFont;
@@ -130,16 +135,28 @@ export class PageWriter {
   private page: PDFPage;
   private y: number;
 
+  /** `accent`: cor do timbre nas bordas; sem ela, tudo sai preto como antes. */
   constructor(
     private readonly pdf: PDFDocument,
     private readonly fonts: Fonts,
+    private readonly accent?: Color,
   ) {
     this.page = this.addPage();
     this.y = PAGE.height - MARGIN;
   }
 
   private addPage(): PDFPage {
-    return this.pdf.addPage([PAGE.width, PAGE.height]);
+    const page = this.pdf.addPage([PAGE.width, PAGE.height]);
+    if (this.accent) {
+      page.drawRectangle({
+        x: BAND.x,
+        y: BAND.bottom,
+        width: BAND.width,
+        height: PAGE.height - MARGIN / 2 - BAND.bottom,
+        color: this.accent,
+      });
+    }
+    return page;
   }
 
   ensureSpace(height: number): void {
@@ -189,14 +206,16 @@ export class PageWriter {
     this.y -= height;
   }
 
-  rule(width = CONTENT_WIDTH): void {
+  /** `accent`: linha na cor do timbre, quando houver (cabeçalho e rodapé). */
+  rule(width = CONTENT_WIDTH, accent = false): void {
     this.y -= 6;
     const start = (PAGE.width - width) / 2;
+    const color = accent ? this.accent : undefined;
     this.page.drawLine({
       start: { x: start, y: this.y },
       end: { x: start + width, y: this.y },
-      thickness: 0.8,
-      color: INK,
+      thickness: color ? 1.5 : 0.8,
+      color: color ?? INK,
     });
   }
 
@@ -228,8 +247,30 @@ export function drawHeader(
   for (const line of lines) {
     if (line) writer.text(line, { size: 10, align: 'center' });
   }
-  writer.rule();
+  writer.rule(CONTENT_WIDTH, true);
   writer.gap(18);
+}
+
+/**
+ * Rodapé do timbre (#965) abaixo da assinatura, como nos documentos HTML: uma
+ * linha na cor e o texto da clínica, preto, linha a linha.
+ */
+export function drawLetterheadFooter(
+  writer: PageWriter,
+  letterhead: DocumentLetterhead | null | undefined,
+): void {
+  const footer = letterhead?.footer?.trim();
+  if (!footer) return;
+  const lines = footer.split(/\n+/);
+  const height = lines.reduce(
+    (sum, line) => sum + writer.measure(line, FOOTER_STYLE),
+    0,
+  );
+  writer.ensureSpace(18 + 6 + 4 + height);
+  writer.gap(18);
+  writer.rule(CONTENT_WIDTH, true);
+  writer.gap(4);
+  for (const line of lines) writer.text(line, FOOTER_STYLE);
 }
 
 function drawItems(writer: PageWriter, items: PrescriptionItem[]) {
@@ -286,7 +327,7 @@ export async function renderPrescriptionPdf(
     regular: await pdf.embedFont(StandardFonts.Helvetica),
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
   };
-  const writer = new PageWriter(pdf, fonts);
+  const writer = new PageWriter(pdf, fonts, accentColor(doc.letterhead));
 
   drawHeader(writer, doc.issuer);
   writer.text('RECEITUÁRIO DE ENFERMAGEM', {
@@ -302,6 +343,7 @@ export async function renderPrescriptionPdf(
   drawItems(writer, doc.items);
   drawFreeText(writer, doc.freeText);
   drawSignature(writer, doc);
+  drawLetterheadFooter(writer, doc.letterhead);
   writer.footnote(
     `Documento nº ${doc.documentNumber}, emitido em ${doc.issuedOn}.`,
   );
