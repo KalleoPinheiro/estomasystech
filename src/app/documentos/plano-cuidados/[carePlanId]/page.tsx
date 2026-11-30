@@ -10,6 +10,7 @@ import { ClinicInfoIncompleteAlert } from '@/components/clinic-info-incomplete-a
 import { DocumentFrame } from '@/components/document-frame';
 import { ErrorAlert } from '@/components/feedback';
 import { isClinicInfoComplete } from '@/domain/clinic/clinic';
+import { CLINICAL_ROLES } from '@/lib/auth/route-family';
 import {
   CARE_PLAN_DIAGNOSIS_TYPE_LABELS,
   CARE_PLAN_STATUS_LABELS,
@@ -41,6 +42,8 @@ export default async function CarePlanDocumentPage({
   const { carePlanId } = await params;
   const session = await requireStaffPage({
     next: `/documentos/plano-cuidados/${carePlanId}`,
+    // Conteúdo clínico: o Atendente recebe 403, como na aba clínica (#1045).
+    roles: CLINICAL_ROLES,
   });
   const [clinic, detail] = await Promise.all([
     loadBlock(() => getClinicInfoFor(session)),

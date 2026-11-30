@@ -182,13 +182,23 @@ export function classifyRoute(pathname: string): RouteFamily {
 }
 
 /**
+ * Papéis que leem conteúdo clínico (R3, RBAC-15/16): o Atendente não entra.
+ * A mesma lista vale para as rotas da família `clinical` e para os documentos
+ * impressos com conteúdo clínico (#1045, ACE-RN-69).
+ */
+export const CLINICAL_ROLES: readonly UserRole[] = [
+  'company_admin',
+  'profissional',
+];
+
+/**
  * O super_admin só aparece em `platform` e `shared` (logout, portal): sem
  * acesso clínico nem operacional (ADR-007, emenda ao ADR-003).
  */
 const FAMILY_ALLOWED_ROLES: Record<RouteFamily, readonly UserRole[]> = {
   shared: [...STAFF_ROLES, 'patient', 'partner', 'guardian'],
   operational: CLINIC_STAFF_ROLES,
-  clinical: ['company_admin', 'profissional'],
+  clinical: CLINICAL_ROLES,
   administrative: ['company_admin'],
   professional_self: ['company_admin', 'profissional'],
   platform: ['super_admin'],
