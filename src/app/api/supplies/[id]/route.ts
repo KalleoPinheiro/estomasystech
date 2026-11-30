@@ -15,6 +15,7 @@ const updateSchema = z.object({
   priceCents: z.number().int().nonnegative().max(1_000_000_000).optional(),
   category: z.enum(SUPPLY_CATEGORIES).nullable().optional(),
   active: z.boolean().optional(),
+  expectedVersion: z.number().int().nonnegative().optional(),
 });
 
 type RouteContext = { params: Promise<{ id: string }> };

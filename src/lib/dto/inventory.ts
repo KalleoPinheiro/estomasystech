@@ -14,6 +14,8 @@ export interface SupplyDto {
   /** Zero é mais grave que "baixo" — severidade visual escala (MAT-01/02). */
   isOutOfStock: boolean;
   active: boolean;
+  /** Versão da edição (#1016): a tela a devolve ao salvar. */
+  version?: number;
 }
 
 export const toSupplyDto = (supply: Supply): SupplyDto => ({
@@ -27,6 +29,7 @@ export const toSupplyDto = (supply: Supply): SupplyDto => ({
   isLowStock: supply.isLowStock,
   isOutOfStock: supply.isOutOfStock,
   active: supply.isActive,
+  version: supply.version,
 });
 
 export interface StockMovementDto {

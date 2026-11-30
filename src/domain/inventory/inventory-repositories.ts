@@ -13,6 +13,16 @@ export interface SupplyRepository {
    * corrida entre checagem e baixa do read-modify-write.
    */
   adjustStock(id: string, delta: number): Promise<Supply | null>;
+  /**
+   * Grava a edição de um insumo existente só se a versão gravada ainda for
+   * `expectedVersion` (#1016), e sobe a versão. Retorna o insumo gravado, ou
+   * null quando outra edição entrou antes (ou o id não existe). O saldo fica
+   * de fora: só `adjustStock` o muda.
+   */
+  updateIfVersion(
+    supply: Supply,
+    expectedVersion: number,
+  ): Promise<Supply | null>;
 }
 
 /** Custo de saídas agregado por consulta (null = saída não vinculada a atendimento). */

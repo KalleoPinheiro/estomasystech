@@ -41,7 +41,15 @@ export interface SupplyState extends SupplyProps {
   stockQty: number;
   active: boolean;
   createdAt: Date;
+  /**
+   * Versão da edição (#1016): sobe a cada edição gravada e protege contra a
+   * edição simultânea. Ausente em estado antigo = 0.
+   */
+  version?: number;
 }
+
+export const SUPPLY_EDIT_CONFLICT_MESSAGE =
+  'Este insumo foi alterado por outra pessoa enquanto você editava. Feche e abra de novo para ver a versão atual.';
 
 export class Supply {
   private constructor(private readonly state: SupplyState) {}
@@ -53,6 +61,7 @@ export class Supply {
       stockQty: 0,
       active: true,
       createdAt: new Date(),
+      version: 0,
     });
   }
 
@@ -189,5 +198,9 @@ export class Supply {
 
   get createdAt(): Date {
     return this.state.createdAt;
+  }
+
+  get version(): number {
+    return this.state.version ?? 0;
   }
 }

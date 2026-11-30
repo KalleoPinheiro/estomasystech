@@ -82,6 +82,42 @@ export class DrizzleSupplyRepository implements SupplyRepository {
     return rows[0] ? toSupply(rows[0]) : null;
   }
 
+  async updateIfVersion(
+    supply: Supply,
+    expectedVersion: number,
+  ): Promise<Supply | null> {
+    if (this.clinicId === null) {
+      throw new Error(
+        'Papel de sistema não pode editar insumo (somente leitura cross-empresa)',
+      );
+    }
+    // Trava otimista (#1016): a edição só entra se ninguém gravou outra desde
+    // a versão que a tela abriu. O saldo fica de fora (#192).
+    const rows = await this.db
+      .update(supplies)
+      .set({
+        name: supply.name,
+        unit: supply.unit,
+        minQty: supply.minQty,
+        priceCents: supply.priceCents,
+        category: supply.category,
+        active: supply.isActive,
+        version: sql`${supplies.version} + 1`,
+      })
+      .where(
+        withTenant(
+          supplies,
+          this.clinicId,
+          and(
+            eq(supplies.id, supply.id),
+            eq(supplies.version, expectedVersion),
+          ),
+        ),
+      )
+      .returning();
+    return rows[0] ? toSupply(rows[0]) : null;
+  }
+
   async adjustStock(id: string, delta: number): Promise<Supply | null> {
     if (this.clinicId === null) {
       throw new Error(
