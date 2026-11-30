@@ -54,6 +54,7 @@ export const RESOURCE_LABELS: Record<string, string> = {
   'commission-payout': 'Repasse de comissão',
   'clinic-theme': 'Tema da clínica',
   'clinic-logo': 'Logo da clínica',
+  'clinic-letterhead': 'Timbre dos documentos',
   'clinic-cnpj-review': 'Revisão do CNPJ da clínica',
   'calendar-minimization': 'Minimização da agenda',
   'guardian-acting-for': 'Responsável em nome do paciente',

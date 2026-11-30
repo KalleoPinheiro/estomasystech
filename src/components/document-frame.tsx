@@ -123,9 +123,29 @@ function DocumentFooter({
 
       {footerNote && <div className="mt-6 text-xs">{footerNote}</div>}
 
+      {/* Rodapé do timbre (#965): contatos e registro escritos pela clínica. */}
+      {clinic.letterheadFooter && (
+        <p
+          data-letterhead-footer=""
+          className="mt-6 whitespace-pre-line border-t pt-2 text-center text-xs"
+          style={accentBorder(clinic.letterheadColor)}
+        >
+          {clinic.letterheadFooter}
+        </p>
+      )}
+
       <IssuedFootnote />
     </footer>
   );
+}
+
+/**
+ * Cor do timbre (#965) só nas bordas: borda imprime mesmo com "imprimir fundos"
+ * desligado, e o texto segue preto no branco (contraste da folha P&B). Sem cor
+ * escolhida, as bordas ficam pretas como antes.
+ */
+function accentBorder(color: string | undefined) {
+  return color ? { borderColor: color } : undefined;
 }
 
 /**
@@ -155,10 +175,19 @@ export function DocumentFrame({
           não o tema da tela. Por isso o corpo do documento usa `black` literal —
           cor neutra, não paleta — enquanto a barra de ações, que só existe na tela
           e some no `print:`, segue os tokens do design system. */}
-      <div className="text-black">
+      <div
+        data-letterhead-band={clinic.letterheadColor ? '' : undefined}
+        className={
+          clinic.letterheadColor ? 'border-l-4 pl-4 text-black' : 'text-black'
+        }
+        style={accentBorder(clinic.letterheadColor)}
+      >
         <DocumentActions />
 
-        <header className="mb-8 border-black border-b-2 pb-4 text-center">
+        <header
+          className="mb-8 border-black border-b-2 pb-4 text-center"
+          style={accentBorder(clinic.letterheadColor)}
+        >
           {clinic.logoUrl && (
             <div className="mb-2 flex justify-center">
               <IdentityImage

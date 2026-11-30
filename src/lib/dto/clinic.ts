@@ -31,6 +31,9 @@ export interface ClinicInfoDto {
   cpf?: string | null;
   /** Logo no cabeçalho dos documentos (#430); ausente quando a clínica não enviou. */
   logoUrl?: string;
+  /** Timbre dos documentos (#965): ausentes quando a clínica não escolheu. */
+  letterheadColor?: string;
+  letterheadFooter?: string;
 }
 
 export const toClinicInfoDto = (clinic: Clinic): ClinicInfoDto => ({
@@ -45,6 +48,12 @@ export const toClinicInfoDto = (clinic: Clinic): ClinicInfoDto => ({
     : {}),
   ...(clinic.logoKey
     ? { logoUrl: clinicLogoUrl(clinic.logoKey) as string }
+    : {}),
+  ...(clinic.letterhead.color
+    ? { letterheadColor: clinic.letterhead.color }
+    : {}),
+  ...(clinic.letterhead.footer
+    ? { letterheadFooter: clinic.letterhead.footer }
     : {}),
 });
 
