@@ -7,15 +7,25 @@ import {
   type ExudateLevel,
 } from '@/domain/clinical/condition-assessment';
 import {
+  applicableStomaFields,
+  type StomaAssessmentProps,
+} from '@/domain/clinical/stoma-assessment';
+import {
   validateWoundClassification,
   type WoundAssessmentExtrasProps,
 } from '@/domain/clinical/wound-assessment-extras';
+import {
+  applicableScaleFields,
+  type WoundScalesProps,
+} from '@/domain/clinical/wound-scales';
 import type { WoundTimeProps } from '@/domain/clinical/wound-time';
 import { NotFoundError, ValidationError } from '@/domain/shared/errors';
 
 export interface AddConditionAssessmentInput
   extends WoundTimeProps,
-    WoundAssessmentExtrasProps {
+    WoundAssessmentExtrasProps,
+    StomaAssessmentProps,
+    WoundScalesProps {
   conditionId: string;
   lengthMm?: number | null;
   widthMm?: number | null;
@@ -46,7 +56,14 @@ export class AddConditionAssessment {
     }
     // A classificação depende da etiologia gravada na ferida (#959).
     validateWoundClassification(condition.etiology, input.woundClassification);
-    const assessment = ConditionAssessment.create(input);
+    // Campos de estomia só na estomia, e os do cateter só na gastrostomia (#960).
+    // A RESVECH é só da ferida; a Braden vale para as duas (#962).
+    const assessment = ConditionAssessment.create(
+      applicableScaleFields(
+        condition.kind,
+        applicableStomaFields(condition.kind, condition.stomaType, input),
+      ),
+    );
     await this.assessments.save(assessment);
     return assessment;
   }

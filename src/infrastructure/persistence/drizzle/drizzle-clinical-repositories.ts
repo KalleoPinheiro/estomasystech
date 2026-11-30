@@ -171,6 +171,11 @@ export class DrizzleClinicalConditionRepository
       notes: this.cipher.decryptNullable(row.notes),
       kind: row.kind as ConditionKind,
       stomaType: row.stomaType as StomaType | null,
+      surgeryUrgency: row.stomaSurgeryUrgency,
+      preopMarking: row.stomaPreopMarking,
+      permanence: row.stomaPermanence,
+      construction: row.stomaConstruction,
+      quadrant: row.stomaQuadrant,
       status: row.status as ConditionStatus,
     });
   }
@@ -191,6 +196,11 @@ export class DrizzleClinicalConditionRepository
       etiology: condition.etiology,
       chronicity: condition.chronicity,
       recurrent: condition.recurrent,
+      stomaSurgeryUrgency: condition.surgeryUrgency,
+      stomaPreopMarking: condition.preopMarking,
+      stomaPermanence: condition.permanence,
+      stomaConstruction: condition.construction,
+      stomaQuadrant: condition.quadrant,
       startedAt: condition.startedAt,
       notes: this.cipher.encryptNullable(condition.notes),
       status: condition.status,
@@ -336,6 +346,8 @@ export class DrizzleConditionAssessmentRepository
       periwoundSkin: csvOrNull(assessment.periwoundSkin),
       painAtDressing: assessment.painAtDressing,
       biofilmSigns: csvOrNull(assessment.biofilmSigns),
+      ...assessment.stoma,
+      ...assessment.scales,
       notes: this.cipher.encryptNullable(assessment.notes),
       createdAt: assessment.createdAt,
     });

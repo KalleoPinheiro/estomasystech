@@ -15,6 +15,7 @@ import { CLINICAL_ROLES } from '@/lib/auth/route-family';
 import {
   CONDITION_KIND_LABELS,
   EXUDATE_LABELS,
+  formatCivilDate,
   formatDate,
   STOMA_TYPE_LABELS,
   tissueTypeLabel,
@@ -28,8 +29,11 @@ import { loadBlock } from '@/lib/server/data/load-block';
 import { getPatientRecord } from '@/lib/server/data/patient-record';
 import { findDocumentIssuance } from '@/lib/server/document-issuance';
 import { requireStaffPage } from '@/lib/server/session';
+import { stomaAssessmentSummary } from '@/lib/stoma-assessment-summary';
+import { stomaProfileSummary } from '@/lib/stoma-profile-summary';
 import { woundProfileSummary } from '@/lib/wound-profile-summary';
 import { timeSummary, woundExtrasSummary } from '@/lib/wound-time-summary';
+import { ScalesTable } from './scales-table';
 
 /**
  * Relatório de evolução clínica para o médico parceiro no servidor (#546,
@@ -89,6 +93,7 @@ export default async function PartnerReportPage({
   );
 
   const profile = woundProfileSummary(condition.data);
+  const stomaProfile = stomaProfileSummary(condition.data);
 
   return (
     <DocumentFrame
@@ -114,10 +119,15 @@ export default async function PartnerReportPage({
           <strong>Ferida:</strong> {profile.join(' · ')}
         </p>
       )}
+      {stomaProfile.length > 0 && (
+        <p className="mb-1">
+          <strong>Estomia:</strong> {stomaProfile.join(' · ')}
+        </p>
+      )}
       <p className="mb-4">
         <strong>Início do acompanhamento:</strong>{' '}
         {condition.data.startedAt
-          ? formatDate(condition.data.startedAt)
+          ? formatCivilDate(condition.data.startedAt)
           : formatDate(condition.data.createdAt)}{' '}
         · <strong>Situação:</strong>{' '}
         {condition.data.status === 'active' ? 'em acompanhamento' : 'resolvida'}
@@ -174,6 +184,11 @@ export default async function PartnerReportPage({
                   {woundExtrasSummary(a) && (
                     <span className="block">{woundExtrasSummary(a)}</span>
                   )}
+                  {stomaAssessmentSummary(a.stoma) && (
+                    <span className="block">
+                      {stomaAssessmentSummary(a.stoma)}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="py-1">
                   {a.painScale != null ? `${a.painScale}/10` : '—'}
@@ -183,6 +198,7 @@ export default async function PartnerReportPage({
           </TableBody>
         </Table>
       </div>
+      <ScalesTable assessments={chronological} kind={condition.data.kind} />
     </DocumentFrame>
   );
 }

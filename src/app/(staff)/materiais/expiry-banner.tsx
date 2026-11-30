@@ -1,5 +1,5 @@
 import { Alert, AlertDescription, Icon } from '@still-void/ui/react';
-import { formatDate } from '@/lib/format';
+import { formatCivilDate } from '@/lib/format';
 import type { SupplyInsightsDto } from '@/lib/server/data/supplies';
 
 export function ExpiryBanner({
@@ -39,7 +39,7 @@ export function ExpiryBanner({
             {expiring
               .map(
                 (b) =>
-                  `${b.supplyName}${b.label ? ` (${b.label})` : ''} — ${formatDate(b.expiresAt)}`,
+                  `${b.supplyName}${b.label ? ` (${b.label})` : ''} — ${formatCivilDate(b.expiresAt)}`,
               )
               .join(', ')}
           </AlertDescription>

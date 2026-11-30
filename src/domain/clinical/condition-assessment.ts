@@ -1,12 +1,24 @@
 import { ValidationError } from '../shared/errors';
 import { newId } from '../shared/id';
 import {
+  normalizeStomaAssessment,
+  type StomaAssessmentProps,
+  validateStomaAssessment,
+} from './stoma-assessment';
+import {
   type BiofilmSign,
   type PeriwoundSkinSign,
   parseCodes,
   validateWoundAssessmentExtras,
   type WoundAssessmentExtrasProps,
 } from './wound-assessment-extras';
+import {
+  bradenScore,
+  normalizeWoundScales,
+  resvechScore,
+  validateWoundScales,
+  type WoundScalesProps,
+} from './wound-scales';
 import {
   type ExudateType,
   type InfectionLevel,
@@ -82,7 +94,9 @@ function pushAreaScore(areaCm2: number): number {
 
 export interface ConditionAssessmentProps
   extends WoundTimeProps,
-    WoundAssessmentExtrasProps {
+    WoundAssessmentExtrasProps,
+    StomaAssessmentProps,
+    WoundScalesProps {
   conditionId: string;
   lengthMm?: number | null;
   widthMm?: number | null;
@@ -137,6 +151,8 @@ export class ConditionAssessment {
     ConditionAssessment.validateDet(props);
     validateWoundTime(props);
     validateWoundAssessmentExtras(props);
+    validateStomaAssessment(props);
+    validateWoundScales(props);
     ConditionAssessment.validateComplicationCodes(props.complicationCodes);
   }
 
@@ -242,6 +258,8 @@ export class ConditionAssessment {
       ...ConditionAssessment.normalizeDet(props),
       ...ConditionAssessment.normalizeTime(props),
       ...ConditionAssessment.normalizeExtras(props),
+      ...normalizeStomaAssessment(props),
+      ...normalizeWoundScales(props),
       notes: ConditionAssessment.normalizeText(props.notes),
       id: newId(),
       createdAt: new Date(),
@@ -430,6 +448,26 @@ export class ConditionAssessment {
 
   get biofilmSigns(): BiofilmSign[] {
     return parseCodes(this.state.biofilmSigns) as BiofilmSign[];
+  }
+
+  /** Itens da Braden e da RESVECH 2.0 (#962), com nulo no que não foi preenchido. */
+  get scales(): Required<WoundScalesProps> {
+    return normalizeWoundScales(this.state);
+  }
+
+  /** Braden de 6 a 23 (#962); null sem os seis itens. */
+  get bradenScore(): number | null {
+    return bradenScore(this.state);
+  }
+
+  /** RESVECH 2.0 de 0 a 35 (#962); null sem os cinco primeiros itens. */
+  get resvechScore(): number | null {
+    return resvechScore(this.state);
+  }
+
+  /** Campos da avaliação de estomia (#960), com nulo no que não foi preenchido. */
+  get stoma(): Required<StomaAssessmentProps> {
+    return normalizeStomaAssessment(this.state);
   }
 
   get notes(): string | null {

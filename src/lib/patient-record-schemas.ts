@@ -14,6 +14,12 @@ import {
   PAIN_MIN,
 } from '@/domain/clinical/dressing-record';
 import {
+  STOMA_CONSTRUCTIONS,
+  STOMA_PERMANENCES,
+  STOMA_QUADRANTS,
+  STOMA_SURGERY_URGENCIES,
+} from '@/domain/clinical/stoma-profile';
+import {
   WOUND_CHRONICITIES,
   WOUND_ETIOLOGIES,
 } from '@/domain/clinical/wound-profile';
@@ -71,6 +77,12 @@ export const conditionSchema = z.object({
   etiology: z.enum(WOUND_ETIOLOGIES).nullish(),
   chronicity: z.enum(WOUND_CHRONICITIES).nullish(),
   recurrent: z.boolean().nullish(),
+  // Perfil da estomia (#960): ignorado em ferida pelo domínio.
+  surgeryUrgency: z.enum(STOMA_SURGERY_URGENCIES).nullish(),
+  preopMarking: z.boolean().nullish(),
+  permanence: z.enum(STOMA_PERMANENCES).nullish(),
+  construction: z.enum(STOMA_CONSTRUCTIONS).nullish(),
+  quadrant: z.enum(STOMA_QUADRANTS).nullish(),
 });
 
 export const detArea = z.number().int().min(0).max(3).nullish();
@@ -109,6 +121,42 @@ export const assessmentSchema = z.object({
   periwoundSkin: z.string().max(500).nullish(),
   painAtDressing: z.number().int().min(0).max(10).nullish(),
   biofilmSigns: z.string().max(500).nullish(),
+  // Avaliação de estomia (#960): o domínio confere os códigos, as faixas e a data.
+  stomaMucosaColor: z.string().max(40).nullish(),
+  stomaShape: z.string().max(40).nullish(),
+  stomaDiameterMm: z.number().int().nullish(),
+  stomaHeight: z.string().max(40).nullish(),
+  stomaHeightMm: z.number().int().nullish(),
+  stomaDrainageAngle: z.string().max(40).nullish(),
+  stomaEffluent: z.string().max(40).nullish(),
+  stomaOutputMl: z.number().int().nullish(),
+  appliancePieces: z.string().max(40).nullish(),
+  applianceBag: z.string().max(40).nullish(),
+  appliancePlate: z.string().max(40).nullish(),
+  applianceCut: z.string().max(40).nullish(),
+  applianceChangeDays: z.number().int().nullish(),
+  stomaAdjuvants: z.string().max(500).nullish(),
+  stomaSelfCare: z.string().max(500).nullish(),
+  applianceSource: z.string().max(40).nullish(),
+  gastroCatheter: z.string().max(40).nullish(),
+  gastroFrench: z.number().int().nullish(),
+  gastroBalloonMl: z.number().int().nullish(),
+  gastroBumperCm: z.number().int().nullish(),
+  gastroRotationFree: z.boolean().nullish(),
+  gastroLastChange: z.string().max(10).nullish(),
+  // Escalas Braden e RESVECH 2.0 (#962): o domínio confere as faixas e os sinais.
+  bradenSensory: z.number().int().nullish(),
+  bradenMoisture: z.number().int().nullish(),
+  bradenActivity: z.number().int().nullish(),
+  bradenMobility: z.number().int().nullish(),
+  bradenNutrition: z.number().int().nullish(),
+  bradenFriction: z.number().int().nullish(),
+  resvechDimension: z.number().int().nullish(),
+  resvechDepth: z.number().int().nullish(),
+  resvechEdges: z.number().int().nullish(),
+  resvechTissue: z.number().int().nullish(),
+  resvechExudate: z.number().int().nullish(),
+  resvechInfectionSigns: z.string().max(500).nullish(),
   notes: z.string().max(5000).nullish(),
 });
 

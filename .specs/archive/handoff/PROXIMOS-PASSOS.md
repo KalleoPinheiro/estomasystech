@@ -27,7 +27,9 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
    do deploy que a leva: `nascimento=0` na linha `cifra_paciente` da verificação de integridade (`producao.md` § 3). Rollback
    por redeploy vale até a v0.13.0 (ela já não lê a coluna); tag anterior exige o backup.
 2. **Telas e avaliação:** #959 entregue em 2 PRs (perfil da ferida, PRO-RN-49, migração `0097`; campos da
-   avaliação, PRO-RN-50, migração `0098`; ambas só aditivas), #960 (estomia completa), #962 (Braden e RESVECH 2.0).
+   avaliação, PRO-RN-50, migração `0098`; ambas só aditivas), #960 entregue em 2 PRs (perfil da estomia, PRO-RN-52,
+   migração `0099`; avaliação da estomia, PRO-RN-53, migração `0100`; ambas só aditivas), #962 entregue (Braden e
+   RESVECH 2.0 na avaliação, PRO-RN-54, migração `0101`, só aditiva).
 3. **Depois:** #1016 (edição simultânea do insumo, P3), #965 a #967 (timbre, metas, anamnese), #958 e #976 (discovery).
    #961 espera a #376. #968 precisa de print e depende do EST-16. #974 e #975 precisam de print.
 4. **Espera decisão do dono** (regra 5): RM-14 WhatsApp com template da Meta, RM-05 pagamento online (PSP) e RM-17 TISS.

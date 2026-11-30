@@ -33,7 +33,7 @@ import {
   CONDITION_KIND_LABELS,
   EXUDATE_LABELS,
   EXUDATE_TYPE_LABELS,
-  formatDate,
+  formatCivilDate,
   formatDateTime,
   STOMA_TYPE_LABELS,
   tissueTypeLabel,
@@ -42,8 +42,14 @@ import type {
   AssessmentBody,
   ConditionBody,
 } from '@/lib/patient-record-schemas';
+import {
+  hasHighOutput,
+  stomaAssessmentSummary,
+} from '@/lib/stoma-assessment-summary';
+import { stomaProfileSummary } from '@/lib/stoma-profile-summary';
 import { isStaleTissueSumError } from '@/lib/wound-criteria';
 import { woundNumbers, woundProfileSummary } from '@/lib/wound-profile-summary';
+import { isBradenHighRisk, scalesSummary } from '@/lib/wound-scales-summary';
 import {
   timeSummary,
   tissueProfile,
@@ -55,6 +61,18 @@ import {
   resolveCondition as resolveConditionAction,
 } from './actions/prontuario';
 import {
+  AssessmentScalesFields,
+  EMPTY_SCALES,
+  type ScalesValues,
+  toScalesPayload,
+} from './assessment-scales-fields';
+import {
+  EMPTY_STOMA_ASSESSMENT,
+  StomaAssessmentFields,
+  type StomaAssessmentValues,
+  toStomaAssessmentPayload,
+} from './assessment-stoma-fields';
+import {
   EMPTY_TIME_VALUES,
   TimeFields,
   type TimeFormValues,
@@ -64,13 +82,17 @@ import {
 } from './assessment-time-fields';
 import {
   EMPTY_WOUND_EXTRAS,
-  InfectionScreenAlert,
   PainAtDressingField,
   toWoundExtrasPayload,
   WoundExtrasFields,
   type WoundExtrasValues,
 } from './assessment-wound-extras';
 import { ConditionPhotos } from './condition-photos';
+import {
+  EMPTY_STOMA_PROFILE,
+  StomaProfileFields,
+  toStomaProfilePayload,
+} from './stoma-profile-fields';
 import {
   EMPTY_WOUND_PROFILE,
   toWoundProfilePayload,
@@ -142,14 +164,16 @@ export function ConditionsSection({
   return (
     <div className="flex flex-col gap-4">
       {actionError && <ErrorAlert message={actionError} />}
-      <div className="flex items-center justify-between">
-        <p className="text-ink-3 text-sm">
+      {/* No celular o texto encolhe e quebra linha; o botão mantém o rótulo inteiro (#1042). */}
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 text-ink-3 text-sm">
           Estomias e feridas com avaliações seriadas para acompanhar a evolução.
         </p>
         <Button
           type="button"
           onClick={() => setCreating(true)}
           variant="accent"
+          className="shrink-0"
         >
           + Nova condição
         </Button>
@@ -183,9 +207,12 @@ export function ConditionsSection({
                         ? ` · ${STOMA_TYPE_LABELS[condition.stomaType]}`
                         : ''}
                       {condition.startedAt
-                        ? ` · desde ${formatDate(condition.startedAt)}`
+                        ? ` · desde ${formatCivilDate(condition.startedAt)}`
                         : ''}
-                      {woundProfileSummary(condition)
+                      {[
+                        ...woundProfileSummary(condition),
+                        ...stomaProfileSummary(condition),
+                      ]
                         .map((part) => ` · ${part}`)
                         .join('')}
                     </span>
@@ -202,7 +229,8 @@ export function ConditionsSection({
                       }
                     />
                   </div>
-                  <div className="flex gap-2 text-sm">
+                  {/* As ações quebram linha dentro do card em 360 e 390 px (#1042). */}
+                  <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                     <Button
                       type="button"
                       onClick={() => toggleExpanded(condition.id)}
@@ -362,6 +390,7 @@ export function ConditionsSection({
                                   className="py-1.5 pr-3 font-medium"
                                 >
                                   {scoreLabel(a)}
+                                  <ScalesLine assessment={a} />
                                 </TableCell>
                                 <TableCell
                                   label="Pele periestomal"
@@ -374,6 +403,13 @@ export function ConditionsSection({
                                   className={complicationsCellClass(a)}
                                 >
                                   {complicationsCellText(a)}
+                                  {stomaAssessmentSummary(a.stoma) && (
+                                    <span
+                                      className={`block ${hasHighOutput(a.stoma) ? 'font-semibold text-danger' : 'font-normal text-ink-3'}`}
+                                    >
+                                      {stomaAssessmentSummary(a.stoma)}
+                                    </span>
+                                  )}
                                 </TableCell>
                               </TableRow>
                             ))}
@@ -430,6 +466,7 @@ function ConditionForm({
   const [startedAt, setStartedAt] = useState('');
   const [notes, setNotes] = useState('');
   const [profile, setProfile] = useState(EMPTY_WOUND_PROFILE);
+  const [stomaProfile, setStomaProfile] = useState(EMPTY_STOMA_PROFILE);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -455,7 +492,14 @@ function ConditionForm({
                   ConditionBody,
                   'etiology' | 'chronicity' | 'recurrent'
                 >)
-              : {}),
+              : (toStomaProfilePayload(stomaProfile) as Pick<
+                  ConditionBody,
+                  | 'surgeryUrgency'
+                  | 'preopMarking'
+                  | 'permanence'
+                  | 'construction'
+                  | 'quadrant'
+                >)),
           },
         }),
       );
@@ -513,7 +557,9 @@ function ConditionForm({
         />
       </label>
       <label className="font-medium text-sm">
-        Início (cirurgia/lesão)
+        {kind === 'stoma'
+          ? 'Início (data da cirurgia)'
+          : 'Início (cirurgia/lesão)'}
         <Input
           type="date"
           value={startedAt}
@@ -521,6 +567,14 @@ function ConditionForm({
           className="mt-1"
         />
       </label>
+      {kind === 'stoma' && (
+        <StomaProfileFields
+          values={stomaProfile}
+          onChange={(patch) =>
+            setStomaProfile((prev) => ({ ...prev, ...patch }))
+          }
+        />
+      )}
       {kind === 'wound' && (
         <WoundProfileFields
           values={profile}
@@ -566,6 +620,18 @@ function complicationsCellClass(assessment: AssessmentDto): string {
   return `py-1.5 ${abnormal ? ABNORMAL_CELL_CLASS : ''}`;
 }
 
+/** Braden e RESVECH sob o PUSH/DET; Braden de risco alto em destaque (#962). */
+function ScalesLine({ assessment }: { assessment: AssessmentDto }) {
+  const summary = scalesSummary(assessment);
+  if (!summary) {
+    return null;
+  }
+  const tone = isBradenHighRisk(assessment)
+    ? 'font-semibold text-danger'
+    : 'font-normal text-ink-3';
+  return <span className={`block ${tone}`}>{summary}</span>;
+}
+
 /** Score clínico validado da avaliação: PUSH (ferida) ou DET (estomia). */
 function scoreLabel(assessment: AssessmentDto): string {
   if (assessment.pushScore != null) return `PUSH ${assessment.pushScore}`;
@@ -573,7 +639,11 @@ function scoreLabel(assessment: AssessmentDto): string {
   return '—';
 }
 
-interface AssessmentFormValues extends TimeFormValues, WoundExtrasValues {
+interface AssessmentFormValues
+  extends TimeFormValues,
+    WoundExtrasValues,
+    StomaAssessmentValues,
+    ScalesValues {
   lengthMm: string;
   widthMm: string;
   depthMm: string;
@@ -642,6 +712,8 @@ const toAssessmentPayload = (values: AssessmentFormValues) => ({
   detOvergrowthSeverity: toNumberOrNull(values.detOvergrowthSeverity),
   ...toTimePayload(values),
   ...toWoundExtrasPayload(values),
+  ...toStomaAssessmentPayload(values),
+  ...toScalesPayload(values),
   notes: toTextOrNull(values.notes),
 });
 
@@ -663,6 +735,8 @@ const INITIAL_ASSESSMENT_VALUES: AssessmentFormValues = {
   detOvergrowthSeverity: '',
   ...EMPTY_TIME_VALUES,
   ...EMPTY_WOUND_EXTRAS,
+  ...EMPTY_STOMA_ASSESSMENT,
+  ...EMPTY_SCALES,
   notes: '',
 };
 
@@ -723,6 +797,12 @@ function AssessmentForm({
     setValues((prev) => ({ ...prev, ...patch }));
 
   const setExtras = (patch: Partial<WoundExtrasValues>) =>
+    setValues((prev) => ({ ...prev, ...patch }));
+
+  const setStoma = (patch: Partial<StomaAssessmentValues>) =>
+    setValues((prev) => ({ ...prev, ...patch }));
+
+  const setScales = (patch: Partial<ScalesValues>) =>
     setValues((prev) => ({ ...prev, ...patch }));
 
   const toggleComplication = (code: string) =>
@@ -805,7 +885,6 @@ function AssessmentForm({
               onExudate={set('exudate')}
             />
             <TimeFields values={values} onChange={setTime} />
-            <InfectionScreenAlert signs={values.infectionSigns} />
             <WoundExtrasFields
               etiology={condition.etiology}
               values={values}
@@ -872,6 +951,11 @@ function AssessmentForm({
                 ))}
               </div>
             </div>
+            <StomaAssessmentFields
+              stomaType={condition.stomaType}
+              values={values}
+              onChange={setStoma}
+            />
             <label className="font-medium text-sm">
               Pele periestomal
               <Input
@@ -909,6 +993,11 @@ function AssessmentForm({
             onChange={set('painAtDressing')}
           />
         )}
+        <AssessmentScalesFields
+          kind={condition.kind}
+          values={values}
+          onChange={setScales}
+        />
         <label className="font-medium text-sm">
           Observações
           <Textarea

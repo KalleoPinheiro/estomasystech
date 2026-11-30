@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   date,
@@ -748,6 +749,13 @@ export const clinicalConditions = pgTable(
     etiology: text('etiology'),
     chronicity: text('chronicity'),
     recurrent: boolean('recurrent'),
+    // Perfil da estomia (#960): nulos em ferida e nas condições anteriores;
+    // vocabulário em domain/clinical/stoma-profile.ts. A data da cirurgia é started_at.
+    stomaSurgeryUrgency: text('stoma_surgery_urgency'),
+    stomaPreopMarking: boolean('stoma_preop_marking'),
+    stomaPermanence: text('stoma_permanence'),
+    stomaConstruction: text('stoma_construction'),
+    stomaQuadrant: text('stoma_quadrant'),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }),
     notes: text('notes'),
     status: text('status').notNull(),
@@ -767,8 +775,50 @@ export const clinicalConditions = pgTable(
       'clinical_conditions_chronicity_check',
       sql`${table.chronicity} IN ('acute', 'chronic')`,
     ),
+    check(
+      'clinical_conditions_stoma_surgery_urgency_check',
+      sql`${table.stomaSurgeryUrgency} IN ('elective', 'urgent')`,
+    ),
+    check(
+      'clinical_conditions_stoma_permanence_check',
+      sql`${table.stomaPermanence} IN ('temporary', 'permanent')`,
+    ),
+    check(
+      'clinical_conditions_stoma_construction_check',
+      sql`${table.stomaConstruction} IN ('loop', 'end', 'double_barrel')`,
+    ),
+    check(
+      'clinical_conditions_stoma_quadrant_check',
+      sql`${table.stomaQuadrant} IN ('right_upper', 'left_upper', 'right_lower', 'left_lower', 'midline')`,
+    ),
   ],
 );
+
+/**
+ * CHECK de cada item da Braden e da RESVECH 2.0 (#962), com o nome que a migração 0101 gravou.
+ * Fora do callback da tabela para ele não passar do limite de linhas.
+ */
+function scaleChecks(table: Record<string, AnyPgColumn>) {
+  const ranges = [
+    ['braden_sensory', 'bradenSensory', 1, 4],
+    ['braden_moisture', 'bradenMoisture', 1, 4],
+    ['braden_activity', 'bradenActivity', 1, 4],
+    ['braden_mobility', 'bradenMobility', 1, 4],
+    ['braden_nutrition', 'bradenNutrition', 1, 4],
+    ['braden_friction', 'bradenFriction', 1, 3],
+    ['resvech_dimension', 'resvechDimension', 0, 6],
+    ['resvech_depth', 'resvechDepth', 0, 4],
+    ['resvech_edges', 'resvechEdges', 0, 4],
+    ['resvech_tissue', 'resvechTissue', 0, 4],
+    ['resvech_exudate', 'resvechExudate', 0, 4],
+  ] as const;
+  return ranges.map(([name, column, min, max]) =>
+    check(
+      `condition_assessments_${name}_check`,
+      sql`${table[column]} BETWEEN ${sql.raw(String(min))} AND ${sql.raw(String(max))}`,
+    ),
+  );
+}
 
 export const conditionAssessments = pgTable(
   'condition_assessments',
@@ -815,6 +865,43 @@ export const conditionAssessments = pgTable(
     periwoundSkin: text('periwound_skin'),
     painAtDressing: integer('pain_at_dressing'),
     biofilmSigns: text('biofilm_signs'),
+    // Avaliação de estomia (#960): estomia, efluente e débito, equipamento, adjuvantes,
+    // autocuidado e cateter da gastrostomia. Nulos antes; vocabulário em stoma-assessment.ts.
+    stomaMucosaColor: text('stoma_mucosa_color'),
+    stomaShape: text('stoma_shape'),
+    stomaDiameterMm: integer('stoma_diameter_mm'),
+    stomaHeight: text('stoma_height'),
+    stomaHeightMm: integer('stoma_height_mm'),
+    stomaDrainageAngle: text('stoma_drainage_angle'),
+    stomaEffluent: text('stoma_effluent'),
+    stomaOutputMl: integer('stoma_output_ml'),
+    appliancePieces: text('appliance_pieces'),
+    applianceBag: text('appliance_bag'),
+    appliancePlate: text('appliance_plate'),
+    applianceCut: text('appliance_cut'),
+    applianceChangeDays: integer('appliance_change_days'),
+    stomaAdjuvants: text('stoma_adjuvants'),
+    stomaSelfCare: text('stoma_self_care'),
+    applianceSource: text('appliance_source'),
+    gastroCatheter: text('gastro_catheter'),
+    gastroFrench: integer('gastro_french'),
+    gastroBalloonMl: integer('gastro_balloon_ml'),
+    gastroBumperCm: integer('gastro_bumper_cm'),
+    gastroRotationFree: boolean('gastro_rotation_free'),
+    gastroLastChange: date('gastro_last_change', { mode: 'string' }),
+    // Escalas Braden e RESVECH 2.0 (#962): itens; o escore é calculado no domínio.
+    bradenSensory: integer('braden_sensory'),
+    bradenMoisture: integer('braden_moisture'),
+    bradenActivity: integer('braden_activity'),
+    bradenMobility: integer('braden_mobility'),
+    bradenNutrition: integer('braden_nutrition'),
+    bradenFriction: integer('braden_friction'),
+    resvechDimension: integer('resvech_dimension'),
+    resvechDepth: integer('resvech_depth'),
+    resvechEdges: integer('resvech_edges'),
+    resvechTissue: integer('resvech_tissue'),
+    resvechExudate: integer('resvech_exudate'),
+    resvechInfectionSigns: text('resvech_infection_signs'),
     notes: text('notes'),
     createdAt: timestamp('created_at', {
       withTimezone: true,
@@ -843,6 +930,79 @@ export const conditionAssessments = pgTable(
     check(
       'condition_assessments_pain_at_dressing_check',
       sql`${table.painAtDressing} BETWEEN 0 AND 10`,
+    ),
+    ...scaleChecks(table),
+    check(
+      'condition_assessments_stoma_mucosa_color_check',
+      sql`${table.stomaMucosaColor} IN ('bright_red', 'pink', 'pale', 'cyanotic', 'necrotic')`,
+    ),
+    check(
+      'condition_assessments_stoma_shape_check',
+      sql`${table.stomaShape} IN ('round', 'oval', 'irregular')`,
+    ),
+    check(
+      'condition_assessments_stoma_diameter_mm_check',
+      sql`${table.stomaDiameterMm} BETWEEN 0 AND 200`,
+    ),
+    check(
+      'condition_assessments_stoma_height_check',
+      sql`${table.stomaHeight} IN ('protruding', 'flush', 'retracted', 'prolapsed')`,
+    ),
+    check(
+      'condition_assessments_stoma_height_mm_check',
+      sql`${table.stomaHeightMm} BETWEEN 0 AND 200`,
+    ),
+    check(
+      'condition_assessments_stoma_drainage_angle_check',
+      sql`${table.stomaDrainageAngle} IN ('central', 'upper', 'lower', 'lateral')`,
+    ),
+    check(
+      'condition_assessments_stoma_effluent_check',
+      sql`${table.stomaEffluent} IN ('formed', 'pasty', 'semi_liquid', 'liquid', 'urine', 'gastric')`,
+    ),
+    check(
+      'condition_assessments_stoma_output_ml_check',
+      sql`${table.stomaOutputMl} BETWEEN 0 AND 20000`,
+    ),
+    check(
+      'condition_assessments_appliance_pieces_check',
+      sql`${table.appliancePieces} IN ('one_piece', 'two_piece')`,
+    ),
+    check(
+      'condition_assessments_appliance_bag_check',
+      sql`${table.applianceBag} IN ('drainable', 'closed', 'urostomy')`,
+    ),
+    check(
+      'condition_assessments_appliance_plate_check',
+      sql`${table.appliancePlate} IN ('flat', 'convex')`,
+    ),
+    check(
+      'condition_assessments_appliance_cut_check',
+      sql`${table.applianceCut} IN ('precut', 'cut_to_fit', 'moldable')`,
+    ),
+    check(
+      'condition_assessments_appliance_change_days_check',
+      sql`${table.applianceChangeDays} BETWEEN 1 AND 30`,
+    ),
+    check(
+      'condition_assessments_appliance_source_check',
+      sql`${table.applianceSource} IN ('public_program', 'health_plan', 'purchase')`,
+    ),
+    check(
+      'condition_assessments_gastro_catheter_check',
+      sql`${table.gastroCatheter} IN ('balloon_tube', 'low_profile', 'internal_bumper')`,
+    ),
+    check(
+      'condition_assessments_gastro_french_check',
+      sql`${table.gastroFrench} BETWEEN 6 AND 40`,
+    ),
+    check(
+      'condition_assessments_gastro_balloon_ml_check',
+      sql`${table.gastroBalloonMl} BETWEEN 0 AND 30`,
+    ),
+    check(
+      'condition_assessments_gastro_bumper_cm_check',
+      sql`${table.gastroBumperCm} BETWEEN 0 AND 30`,
     ),
     check(
       'condition_assessments_tissue_pct_check',

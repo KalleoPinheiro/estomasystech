@@ -61,6 +61,227 @@ export const STOMA_TYPE_LABELS: Record<string, string> = {
   colostomia: 'Colostomia',
   ileostomia: 'Ileostomia',
   urostomia: 'Urostomia',
+  transversostomia: 'Transversostomia',
+  gastrostomia: 'Gastrostomia',
+};
+
+/** Perfil da estomia (#960). */
+export const STOMA_SURGERY_URGENCY_LABELS: Record<string, string> = {
+  elective: 'Cirurgia eletiva',
+  urgent: 'Cirurgia de urgência',
+};
+
+export const STOMA_PERMANENCE_LABELS: Record<string, string> = {
+  temporary: 'Temporária',
+  permanent: 'Definitiva',
+};
+
+export const STOMA_CONSTRUCTION_LABELS: Record<string, string> = {
+  loop: 'Em alça',
+  end: 'Terminal',
+  double_barrel: 'Duplo barril',
+};
+
+export const STOMA_QUADRANT_LABELS: Record<string, string> = {
+  right_upper: 'Quadrante superior direito',
+  left_upper: 'Quadrante superior esquerdo',
+  right_lower: 'Quadrante inferior direito',
+  left_lower: 'Quadrante inferior esquerdo',
+  midline: 'Linha média',
+};
+
+/** Avaliação de estomia (#960). */
+export const STOMA_MUCOSA_COLOR_LABELS: Record<string, string> = {
+  bright_red: 'Vermelho vivo',
+  pink: 'Rosada',
+  pale: 'Pálida',
+  cyanotic: 'Cianótica',
+  necrotic: 'Necrótica',
+};
+
+export const STOMA_SHAPE_LABELS: Record<string, string> = {
+  round: 'Redondo',
+  oval: 'Ovalado',
+  irregular: 'Irregular',
+};
+
+export const STOMA_HEIGHT_LABELS: Record<string, string> = {
+  protruding: 'Protusa',
+  flush: 'Plana',
+  retracted: 'Retraída',
+  prolapsed: 'Prolapsada',
+};
+
+export const STOMA_DRAINAGE_ANGLE_LABELS: Record<string, string> = {
+  central: 'Central',
+  upper: 'Voltada para cima',
+  lower: 'Voltada para baixo',
+  lateral: 'Lateral',
+};
+
+export const STOMA_EFFLUENT_LABELS: Record<string, string> = {
+  formed: 'Fezes formadas',
+  pasty: 'Fezes pastosas',
+  semi_liquid: 'Fezes semilíquidas',
+  liquid: 'Fezes líquidas',
+  urine: 'Urina',
+  gastric: 'Conteúdo gástrico',
+};
+
+export const APPLIANCE_PIECES_LABELS: Record<string, string> = {
+  one_piece: 'Uma peça',
+  two_piece: 'Duas peças',
+};
+
+export const APPLIANCE_BAG_LABELS: Record<string, string> = {
+  drainable: 'Drenável',
+  closed: 'Fechada',
+  urostomy: 'Para urostomia (com válvula)',
+};
+
+export const APPLIANCE_PLATE_LABELS: Record<string, string> = {
+  flat: 'Placa plana',
+  convex: 'Placa convexa',
+};
+
+export const APPLIANCE_CUT_LABELS: Record<string, string> = {
+  precut: 'Pré-cortada',
+  cut_to_fit: 'Recortável',
+  moldable: 'Moldável',
+};
+
+export const STOMA_ADJUVANT_LABELS: Record<string, string> = {
+  powder: 'Pó',
+  paste: 'Pasta',
+  ring: 'Anel',
+  barrier_spray: 'Spray protetor',
+  belt: 'Cinto',
+  filter: 'Filtro',
+  other: 'Outro',
+};
+
+export const STOMA_SELF_CARE_LABELS: Record<string, string> = {
+  cleaning: 'Limpeza',
+  changing: 'Troca',
+  emptying: 'Esvaziamento',
+};
+
+export const APPLIANCE_SOURCE_LABELS: Record<string, string> = {
+  public_program: 'Programa público (polo)',
+  health_plan: 'Convênio',
+  purchase: 'Compra',
+};
+
+/** Braden (#962): texto de cada nota por item (Paranhos e Santos, 1999). */
+export const BRADEN_OPTION_LABELS: Record<string, Record<number, string>> = {
+  bradenSensory: {
+    1: '1 · Totalmente limitada',
+    2: '2 · Muito limitada',
+    3: '3 · Levemente limitada',
+    4: '4 · Nenhuma limitação',
+  },
+  bradenMoisture: {
+    1: '1 · Completamente molhada',
+    2: '2 · Muito molhada',
+    3: '3 · Ocasionalmente molhada',
+    4: '4 · Raramente molhada',
+  },
+  bradenActivity: {
+    1: '1 · Acamado',
+    2: '2 · Confinado à cadeira',
+    3: '3 · Anda ocasionalmente',
+    4: '4 · Anda frequentemente',
+  },
+  bradenMobility: {
+    1: '1 · Totalmente imóvel',
+    2: '2 · Bastante limitada',
+    3: '3 · Levemente limitada',
+    4: '4 · Sem limitação',
+  },
+  bradenNutrition: {
+    1: '1 · Muito pobre',
+    2: '2 · Provavelmente inadequada',
+    3: '3 · Adequada',
+    4: '4 · Excelente',
+  },
+  bradenFriction: {
+    1: '1 · Problema',
+    2: '2 · Problema em potencial',
+    3: '3 · Nenhum problema aparente',
+  },
+};
+
+export const BRADEN_RISK_LABELS: Record<string, string> = {
+  none: 'sem risco',
+  mild: 'risco baixo',
+  moderate: 'risco moderado',
+  high: 'risco alto',
+  very_high: 'risco muito alto',
+};
+
+/** RESVECH 2.0 (#962): texto de cada nota por item. */
+export const RESVECH_OPTION_LABELS: Record<string, Record<number, string>> = {
+  resvechDimension: {
+    0: '0 · Cicatrizada (0 cm²)',
+    1: '1 · Menos de 4 cm²',
+    2: '2 · De 4 a menos de 16 cm²',
+    3: '3 · De 16 a menos de 36 cm²',
+    4: '4 · De 36 a menos de 64 cm²',
+    5: '5 · De 64 a menos de 100 cm²',
+    6: '6 · 100 cm² ou mais',
+  },
+  resvechDepth: {
+    0: '0 · Pele íntegra, cicatrizada',
+    1: '1 · Derme e epiderme',
+    2: '2 · Tecido subcutâneo',
+    3: '3 · Músculo',
+    4: '4 · Osso ou tecidos anexos (tendão, ligamento, cartilagem)',
+  },
+  resvechEdges: {
+    0: '0 · Sem bordas (cicatrizada)',
+    1: '1 · Difusas',
+    2: '2 · Delimitadas',
+    3: '3 · Danificadas',
+    4: '4 · Espessadas',
+  },
+  resvechTissue: {
+    0: '0 · Cicatrizada',
+    1: '1 · Tecido epitelial',
+    2: '2 · Tecido de granulação',
+    3: '3 · Esfacelo',
+    4: '4 · Tecido necrótico',
+  },
+  // Chave é a opção gravada; o número do rótulo é a pontuação do instrumento (#1060).
+  resvechExudate: {
+    0: '3 · Seco',
+    1: '0 · Úmido',
+    2: '1 · Molhado',
+    3: '2 · Saturado',
+    4: '3 · Com vazamento',
+  },
+};
+
+export const RESVECH_INFECTION_SIGN_LABELS: Record<string, string> = {
+  increasing_pain: 'Dor que aumenta',
+  periwound_erythema: 'Eritema perilesional',
+  periwound_edema: 'Edema perilesional',
+  increased_temperature: 'Aumento da temperatura',
+  increasing_exudate: 'Exsudação que aumenta',
+  purulent_exudate: 'Saída de pus',
+  friable_tissue: 'Tecido friável ou que sangra fácil',
+  stalled_wound: 'Ferida estagnada, sem progresso',
+  biofilm_tissue: 'Tecido compatível com biofilme',
+  odor: 'Odor',
+  hypergranulation: 'Hipergranulação',
+  increasing_size: 'Ferida que aumenta de tamanho',
+  satellite_lesions: 'Lesões satélites',
+  tissue_pallor: 'Palidez do tecido',
+};
+
+export const GASTROSTOMY_CATHETER_LABELS: Record<string, string> = {
+  balloon_tube: 'Sonda com balão',
+  low_profile: 'Botton (baixo perfil)',
+  internal_bumper: 'Sonda com anteparo interno (PEG)',
 };
 
 export const CONDITION_KIND_LABELS: Record<string, string> = {
