@@ -944,6 +944,11 @@ export function AddDiagnosisForm({
     setSelected(option);
     setFamilyCare(option.source === 'clinica' ? (option.familyCare ?? '') : '');
   };
+  // Trocar ou largar o diagnóstico leva junto os cuidados que ele sugeriu.
+  const unselect = () => {
+    setSelected(null);
+    setFamilyCare('');
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -987,7 +992,7 @@ export function AddDiagnosisForm({
             <Input
               value={selected ? optionText(selected) : term}
               onChange={(e) => {
-                setSelected(null);
+                unselect();
                 setTerm(e.target.value);
               }}
               placeholder="Ex.: integridade da pele, 00046…"
@@ -1001,7 +1006,7 @@ export function AddDiagnosisForm({
             type="button"
             variant="link"
             onClick={() => {
-              setSelected(null);
+              unselect();
               setFreeText(term);
             }}
             className="h-auto self-start p-0 text-accent-ink"
