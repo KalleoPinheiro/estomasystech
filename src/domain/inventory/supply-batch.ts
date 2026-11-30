@@ -1,12 +1,13 @@
 import { ValidationError } from '../shared/errors';
 import { newId } from '../shared/id';
+import { endOfCivilDay } from '../shared/time-zone';
 
 export interface SupplyBatchProps {
   supplyId: string;
   quantity: number;
   /** Identificação do lote do fornecedor (opcional). */
   label?: string | null;
-  /** Validade do lote (opcional). */
+  /** Validade do lote (opcional): data civil, vale até o fim do dia no fuso da clínica (#1044). */
   expiresAt?: Date | null;
 }
 
@@ -57,8 +58,15 @@ export class SupplyBatch {
     };
   }
 
+  /**
+   * Vencido a partir da meia-noite do dia seguinte ao da validade, no fuso da clínica: o lote
+   * vale até o fim do dia impresso no rótulo (decisão do coordenador em 2026-11-29, #1044).
+   */
   isExpired(now: Date = new Date()): boolean {
-    return this.expiresAt != null && this.expiresAt.getTime() <= now.getTime();
+    return (
+      this.expiresAt != null &&
+      endOfCivilDay(this.expiresAt).getTime() <= now.getTime()
+    );
   }
 
   expiresWithinDays(days: number, now: Date = new Date()): boolean {
@@ -66,7 +74,7 @@ export class SupplyBatch {
       return false;
     }
     const limit = now.getTime() + days * 86_400_000;
-    return this.expiresAt.getTime() <= limit;
+    return endOfCivilDay(this.expiresAt).getTime() <= limit;
   }
 
   get id(): string {
