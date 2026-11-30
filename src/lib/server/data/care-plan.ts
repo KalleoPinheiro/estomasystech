@@ -1,4 +1,5 @@
 import 'server-only';
+import { ListCarePlanGoals } from '@/application/clinical/care-plan-goals';
 import { GetCarePlan } from '@/application/clinical/get-care-plan';
 import type { TransactionScope } from '@/application/ports/transaction-manager';
 import { getRepositories } from '@/infrastructure/container';
@@ -6,7 +7,12 @@ import { recordAudit } from '@/lib/audit';
 import { assertClinicalResourceAccessible } from '@/lib/auth/clinical-resource-scope';
 import type { Session } from '@/lib/auth/session';
 import { sessionScope } from '@/lib/auth/tenant-scope';
-import { type CarePlanDetailDto, toCarePlanDetailDto } from '@/lib/dto';
+import {
+  type CarePlanDetailDto,
+  type CarePlanGoalDto,
+  toCarePlanDetailDto,
+  toCarePlanGoalDto,
+} from '@/lib/dto';
 
 /**
 
@@ -102,4 +108,22 @@ async function loadCarePlanDetail(
     interventions: new Map(interventionCatalog.map((i) => [i.code, i])),
   });
   return { patientId: detail.plan.patientId, dto };
+}
+
+/**
+ * Metas do plano com a situação de hoje (#966, PRO-RN-56). Mesmo acesso do plano; a leitura do
+ * plano já é auditada por quem mostra as metas junto, então aqui não grava outra trilha.
+ */
+export async function getCarePlanGoalsFor(
+  session: Session,
+  id: string,
+): Promise<CarePlanGoalDto[]> {
+  const repos = await getRepositories(sessionScope(session));
+  await assertClinicalResourceAccessible(session, 'carePlan', id, repos);
+  const views = await new ListCarePlanGoals(
+    repos.carePlanGoals,
+    repos.carePlans,
+    repos.assessments,
+  ).execute({ carePlanId: id }, new Date());
+  return views.map(toCarePlanGoalDto);
 }

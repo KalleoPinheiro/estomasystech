@@ -1645,6 +1645,9 @@ export const carePlans = pgTable(
     conditionId: text('condition_id').references(() => clinicalConditions.id),
     professionalId: text('professional_id').references(() => professionals.id),
     status: text('status').notNull(),
+    // Metas do plano (#966, PRO-RN-56): lista em JSON cifrado (padrão do ADR-116), lida e gravada
+    // inteira pelo repositório de metas. O repositório do plano não toca nesta coluna.
+    goals: text('goals'),
     createdAt: timestamp('created_at', {
       withTimezone: true,
       mode: 'date',

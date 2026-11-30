@@ -51,6 +51,7 @@ import {
   recordCarePlanIntervention,
   resolveCarePlan,
 } from './actions/plano-cuidados';
+import { CarePlanGoalsSection } from './care-plan-goals-section';
 import { PrescriptionsSection } from './prescriptions-section';
 
 interface CarePlansSectionProps {
@@ -264,6 +265,12 @@ function CarePlanPanel({
         diagnoses={detail.diagnoses}
         isActive={isActive}
         onAdd={() => setAddingDiagnosis(true)}
+      />
+
+      <CarePlanGoalsSection
+        planId={planId}
+        isActive={isActive}
+        hasCondition={detail.plan.conditionId !== null}
       />
 
       <OutcomesSection
