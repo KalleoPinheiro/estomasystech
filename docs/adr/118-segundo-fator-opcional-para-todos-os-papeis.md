@@ -54,4 +54,7 @@ acesso virou atrito, e não havia como a pessoa desligar o próprio fator: só o
   em Minha conta, senha forte (ACE-RN-41) e limite de tentativas no login.
 - O E2E e os testes de API que usavam o cadastro forçado do admin passam a obter o token de cadastro direto (o mesmo
   que o código de recuperação rende).
+- O cache de revogação do proxy (ADR-005) passa a reconsultar a conta quando o token traz `session_version` maior que
+  a guardada: o cache está velho. Sem isso, o cookie renovado ao ligar ou desligar o 2FA em Minha conta recebia `401`
+  por até 60 s quando a rota e o proxy rodam em instâncias de módulo diferentes. Token com versão menor segue revogado.
 - Mudança de `src/domain/auth/` é classe de risco 3: entra com o clique do dono.
