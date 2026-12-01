@@ -74,6 +74,8 @@ export interface ClinicNursingDiagnosisDto {
   /** Cuidados para paciente e família sugeridos ao plano (PRO-RN-55). Ausente quando vazio. */
   familyCare?: string;
   active: boolean;
+  /** Versão da edição (#1080): a tela a devolve ao salvar. */
+  version?: number;
 }
 
 export const toClinicNursingDiagnosisDto = (
@@ -88,4 +90,5 @@ export const toClinicNursingDiagnosisDto = (
   definition: diagnosis.definition,
   ...(diagnosis.familyCare ? { familyCare: diagnosis.familyCare } : {}),
   active: diagnosis.isActive,
+  version: diagnosis.version,
 });

@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, or } from 'drizzle-orm';
+import { and, asc, eq, ilike, or, sql } from 'drizzle-orm';
 import { ClinicNursingDiagnosis } from '@/domain/taxonomy/clinic-nursing-diagnosis';
 import type { ClinicNursingDiagnosisRepository } from '@/domain/taxonomy/taxonomy-repositories';
 import type { AppDb } from './db';
@@ -77,6 +77,35 @@ export class DrizzleClinicDiagnosisRepository
         withTenant(clinicDiagnoses, this.clinicId, eq(clinicDiagnoses.id, id)),
       )
       .limit(1);
+    return rows[0] ? ClinicNursingDiagnosis.restore(rows[0]) : null;
+  }
+
+  async updateIfVersion(
+    diagnosis: ClinicNursingDiagnosis,
+    expectedVersion: number,
+  ): Promise<ClinicNursingDiagnosis | null> {
+    const {
+      id: _id,
+      clinicId: _clinicId,
+      createdAt: _createdAt,
+      ...set
+    } = this.values(diagnosis);
+    // Trava otimista (#1080): a edição só entra se ninguém gravou outra desde a versão que a tela
+    // abriu. Senão, nenhuma linha muda e quem chamou recebe null.
+    const rows = await this.db
+      .update(clinicDiagnoses)
+      .set({ ...set, version: sql`${clinicDiagnoses.version} + 1` })
+      .where(
+        withTenant(
+          clinicDiagnoses,
+          this.clinicId,
+          and(
+            eq(clinicDiagnoses.id, diagnosis.id),
+            eq(clinicDiagnoses.version, expectedVersion),
+          ),
+        ),
+      )
+      .returning();
     return rows[0] ? ClinicNursingDiagnosis.restore(rows[0]) : null;
   }
 

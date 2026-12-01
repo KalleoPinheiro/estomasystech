@@ -46,6 +46,15 @@ export interface ClinicNursingDiagnosisRepository {
   /** Grava várias de uma vez (importação CSV), na mesma transação do chamador. */
   saveMany(diagnoses: ClinicNursingDiagnosis[]): Promise<void>;
   findById(id: string): Promise<ClinicNursingDiagnosis | null>;
+  /**
+   * Grava a edição de um item existente só se a versão gravada ainda for `expectedVersion`
+   * (#1080), e sobe a versão. Retorna o item gravado, ou null quando outra edição entrou antes
+   * (ou o id não existe).
+   */
+  updateIfVersion(
+    diagnosis: ClinicNursingDiagnosis,
+    expectedVersion: number,
+  ): Promise<ClinicNursingDiagnosis | null>;
   /** Todos, ativos e inativos, por título. */
   list(): Promise<ClinicNursingDiagnosis[]>;
   /** Só os ativos, por título ou código. */

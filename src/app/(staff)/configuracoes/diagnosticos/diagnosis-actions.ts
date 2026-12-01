@@ -23,6 +23,9 @@ const ROLES = rolesWithAccessTo(CLINIC_DIAGNOSES_API);
 /** 1000 linhas de até ~2,5 mil caracteres cabem com folga. */
 const CSV_MAX_CHARS = 2_000_000;
 
+/** Versão que a tela abriu (#1080): outra edição no meio é recusada. */
+const expectedVersion = z.number().int().nonnegative().optional();
+
 const diagnosisFields = z.object({
   code: z.string().max(10).nullish(),
   label: z.string().min(1).max(200),
@@ -78,7 +81,11 @@ export const importClinicDiagnoses = defineAction({
 
 export const setClinicDiagnosisActive = defineAction({
   access: { kind: 'staff', roles: ROLES },
-  input: z.object({ id: z.string().min(1).max(100), active: z.boolean() }),
+  input: z.object({
+    id: z.string().min(1).max(100),
+    active: z.boolean(),
+    expectedVersion,
+  }),
   handler: async ({ input, tx }) =>
     toClinicNursingDiagnosisDto(
       await new SetClinicDiagnosisActive(tx.clinicDiagnoses).execute(input),
@@ -97,6 +104,7 @@ export const setClinicDiagnosisFamilyCare = defineAction({
   input: z.object({
     id: z.string().min(1).max(100),
     familyCare: z.string().max(2000).nullable(),
+    expectedVersion,
   }),
   handler: async ({ input, tx }) =>
     toClinicNursingDiagnosisDto(

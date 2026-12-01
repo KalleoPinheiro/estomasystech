@@ -33,7 +33,15 @@ export interface ClinicNursingDiagnosisState {
   familyCare?: string | null;
   active: boolean;
   createdAt: Date;
+  /**
+   * Versão da edição (#1080): sobe a cada edição gravada e protege contra a edição simultânea.
+   * Ausente em estado antigo = 0.
+   */
+  version?: number;
 }
+
+export const CLINIC_DIAGNOSIS_EDIT_CONFLICT_MESSAGE =
+  'Este diagnóstico foi alterado por outra pessoa enquanto você editava. Atualize a página para ver a versão atual.';
 
 function optionalText(
   value: string | null | undefined,
@@ -65,6 +73,7 @@ export class ClinicNursingDiagnosis {
       id: newId(),
       active: true,
       createdAt: new Date(),
+      version: 0,
     });
   }
 
@@ -171,5 +180,9 @@ export class ClinicNursingDiagnosis {
 
   get createdAt(): Date {
     return this.state.createdAt;
+  }
+
+  get version(): number {
+    return this.state.version ?? 0;
   }
 }
