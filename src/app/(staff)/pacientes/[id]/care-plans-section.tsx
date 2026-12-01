@@ -78,8 +78,9 @@ export function CarePlansSection({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <p className="text-ink-3 text-sm">
+      {/* No celular o texto encolhe e quebra linha; o botão mantém o rótulo inteiro (#1084). */}
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 text-ink-3 text-sm">
           Processo de Enfermagem: diagnóstico (NANDA-I) → resultado esperado
           (NOC) → intervenção (NIC).
         </p>
@@ -87,6 +88,7 @@ export function CarePlansSection({
           type="button"
           onClick={() => setCreating(true)}
           variant="accent"
+          className="shrink-0"
         >
           + Novo plano
         </Button>
