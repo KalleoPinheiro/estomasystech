@@ -1,5 +1,29 @@
 # estomasystech
 
+## 0.15.0
+
+### Minor Changes
+
+- adcb01a: Plano de cuidados com cuidados para paciente e família: cada diagnóstico do catálogo da clínica pode trazer um texto em linguagem simples, que entra no plano já preenchido e pode ser ajustado só para aquele paciente. O plano impresso mostra a seção "Cuidados para você e sua família".
+- 10ae77e: Metas no plano de cuidados: cada meta tem nível (segurança, transição e treino, reabilitação) e prazo sugerido pelo nível. A meta escrita é marcada como atingida no retorno; a meta de área parte da última medida da ferida, calcula o alvo (padrão: reduzir 30% em 4 semanas) e mostra sozinha quando foi atingida. As metas também saem no plano impresso.
+- df4a507: Timbre nos documentos: em Configurações → Identidade, o Admin de Empresa escolhe uma cor de destaque e o texto do rodapé
+  (contatos, COREN, CNPJ ou CPF). Relatório, plano de cuidados, termos, receituário e os demais documentos passam a sair com a
+  logo, uma faixa lateral e a linha do cabeçalho na cor escolhida, e o rodapé abaixo da assinatura. Sem escolha, nada muda.
+
+### Patch Changes
+
+- 6b3069b: Configurações › Diagnósticos: quando duas pessoas editam o mesmo item do catálogo ao mesmo tempo (desativar, reativar ou salvar
+  os cuidados para a família), a segunda a salvar agora recebe o aviso de que o item foi alterado e precisa atualizar a página.
+  Antes a segunda gravação podia desfazer a primeira sem avisar.
+- 031e745: Meta de área do plano de cuidados: o nível agora acompanha o prazo. A meta nova vem em "Transição e treino" com prazo de 4 semanas, e ao trocar o prazo o nível se ajusta sozinho (até 15 dias, Segurança; até 45 dias, Transição e treino; acima de 45 dias, Reabilitação). O rótulo de Reabilitação passa a ser "acima de 45 dias".
+- 1087072: Ficha do paciente no celular: o botão "+ Novo plano" da aba Plano de Cuidados mostra o rótulo inteiro, sem ficar cortado em telas estreitas.
+- 45bc27c: Relatório de evolução no celular e série de avaliações na ficha a 768 px: a linha "Estomia: …" agora quebra dentro da parte
+  visível da tabela e continua legível ao rolar a tabela para o lado. Antes ela cortava na borda da tela.
+- eb31418: O receituário de enfermagem e a proposta do plano de acompanhamento em PDF passam a sair com o timbre da clínica: a
+  faixa lateral e a linha do cabeçalho na cor escolhida e o rodapé abaixo da assinatura, como os demais documentos. O
+  receituário guarda o timbre da emissão: os já emitidos não mudam. Na tela dos documentos, a faixa colorida não cobre
+  mais a barra Voltar/Imprimir.
+
 ## 0.14.1
 
 ### Patch Changes
