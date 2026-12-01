@@ -239,4 +239,23 @@ describe('Feature: Modal', () => {
       expect(closeButton).toHaveFocus();
     });
   });
+
+  describe('Cenário: título longo ao lado do botão Fechar (#1092)', () => {
+    it('Dado um título longo, Então o cabeçalho reserva à direita a faixa do botão Fechar e o título pode quebrar a linha', () => {
+      render(
+        <Modal title="Desativar verificação em duas etapas?" onClose={vi.fn()}>
+          <p>Conteúdo</p>
+        </Modal>,
+      );
+
+      const titulo = screen.getByRole('heading', {
+        name: 'Desativar verificação em duas etapas?',
+      });
+      // O botão Fechar do pacote é `position: absolute` no canto; sem a reserva
+      // o texto passa por baixo dele em ~390 px. A medida real fica no E2E
+      // `e2e/modal-titulo-fechar.spec.ts`.
+      expect(titulo.parentElement).toHaveClass('pr-8');
+      expect(titulo).toHaveClass('break-words');
+    });
+  });
 });

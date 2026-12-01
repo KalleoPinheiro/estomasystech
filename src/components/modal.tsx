@@ -34,6 +34,10 @@ interface ModalProps {
  * `DialogContent` aceita `closeLabel`, que define o nome acessível do botão
  * embutido (antes fixo em `"Close dialog"`, em inglês). `closeLabel="Fechar"`
  * fecha essa lacuna de acessibilidade pt-BR sem precisar de um botão próprio.
+ *
+ * Esse botão fica em `position: absolute` no canto superior direito, fora do
+ * fluxo: o cabeçalho reserva a faixa dele à direita para um título longo
+ * quebrar a linha em vez de passar por baixo do X (#1092).
  */
 export function Modal({ title, onClose, children }: ModalProps) {
   const [previouslyFocused] = useState<HTMLElement | null>(() =>
@@ -62,8 +66,10 @@ export function Modal({ title, onClose, children }: ModalProps) {
         closeLabel="Fechar"
         className="max-h-[90vh] overflow-y-auto shadow-none"
       >
-        <div className="flex items-center justify-between">
-          <DialogTitle className="sv-display font-semibold text-lg">
+        {/* `pr-8` reserva a faixa do botão Fechar, que o pacote posiciona em
+            absoluto no canto (#1092); o título quebra a linha antes dele. */}
+        <div className="pr-8">
+          <DialogTitle className="sv-display break-words font-semibold text-lg">
             {title}
           </DialogTitle>
         </div>
