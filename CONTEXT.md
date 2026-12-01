@@ -158,7 +158,7 @@
 
 **Second factor** (segundo fator)
 
-- TOTP (RFC 6238) from any authenticator app; mandatory for Super Admin, not offered to other roles ([ADR-008](./docs/adr/008-segundo-fator-do-super-admin.md)).
+- TOTP (RFC 6238) from any authenticator app ([ADR-008](./docs/adr/008-segundo-fator-do-super-admin.md)); optional and recommended for every staff role, which can turn it on and off in Minha conta ([ADR-118](./docs/adr/118-segundo-fator-opcional-para-todos-os-papeis.md)); portals have none.
 - **Recovery code** (código de recuperação): ten single-use codes shown once at enrollment. Using one does not open a session — it forces re-enrolling the authenticator, which replaces all ten.
 - **Emergency recovery** (recuperação de emergência): when the Super Admin lost everything (password, e-mail, or authenticator and recovery codes), `npm run admin:recover` on the server clears the second factor, voids the password, optionally changes the e-mail, drops every session and prints a one-hour set-password link ([ADR-009](./docs/adr/009-recuperacao-de-emergencia-do-super-admin.md)). No public route does this.
 - Session claims: user email, role, clinic (Super Admin has no clinic — it operates the platform, outside every clinic), assigned professional (if Profissional).
