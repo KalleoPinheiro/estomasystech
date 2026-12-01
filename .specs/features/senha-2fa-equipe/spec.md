@@ -1,5 +1,8 @@
 # Política de senha da equipe e 2FA obrigatório para o Admin de Empresa (#291)
 
+> **2026-12-01:** a obrigatoriedade do 2FA foi substituída pelo [ADR-118](../../../docs/adr/118-segundo-fator-opcional-para-todos-os-papeis.md)
+> (#1090): o 2FA é opcional para toda a equipe e a própria pessoa pode desativá-lo em Minha conta. A política de senha segue valendo.
+
 ## Problem Statement
 
 Decisões de @KalleoPinheiro (2026-10-11) sobre as perguntas abertas da #208 (AD-031). Até aqui a

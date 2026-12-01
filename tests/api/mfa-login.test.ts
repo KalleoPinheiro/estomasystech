@@ -106,10 +106,24 @@ const verify = <T = { ok: true }>(body: Record<string, unknown>) =>
 const codeNow = (secret: string, delta = 0) =>
   totpCode(secret, totpStep(clock) + delta);
 
-/** Login → cadastro → confirmação; devolve a chave e os códigos. */
+/**
+ * Token da etapa de cadastro, como o que o código de recuperação rende: desde o
+ * ADR-118 o login por senha de quem não tem fator já emite a sessão.
+ */
+const enrollToken = async () =>
+  createMfaPendingToken(
+    AUTH_SECRET,
+    {
+      accountId: superAdmin.id,
+      sessionVersion: await versionOf(),
+      stage: 'enroll',
+    },
+    clock,
+  );
+
+/** Cadastro → confirmação; devolve a chave e os códigos. */
 async function enrollFactor() {
-  const started = await login();
-  const enrolled = await enroll(started.body.data.pendingToken);
+  const enrolled = await enroll(await enrollToken());
   const confirmed = await verify<{ recoveryCodes: string[] }>({
     pendingToken: enrolled.body.data.pendingToken,
     code: codeNow(enrolled.body.data.secret),
@@ -178,14 +192,16 @@ afterAll(() => {
 
 describe('Feature: Login do super_admin em duas etapas (B2, ADR-007)', () => {
   describe('POST /api/auth/login', () => {
-    it('Dado super_admin sem fator, Quando entrar com a senha, Então sem fator, o login exige o cadastro e não emite sessão', async () => {
-      const { status, body, cookie } = await login();
+    it('Dado super_admin sem fator, Quando entrar com a senha, Então o 2FA é opcional e a sessão nasce direto (ADR-118)', async () => {
+      const { status, body, cookie } = await call<{ ok: true }>(
+        loginRoute.POST,
+        '/api/auth/login',
+        { email: EMAIL, password: PASSWORD },
+      );
 
       expect(status).toBe(200);
-      expect(body.data.mfaEnrollmentRequired).toBe(true);
-      expect(body.data.mfaRequired).toBeUndefined();
-      expect(body.data.pendingToken).toMatch(/^mfa\./);
-      expect(cookie).toBeNull();
+      expect(body.data).toEqual({ ok: true });
+      expect(sessionOf(cookie)?.role).toBe('super_admin');
     });
 
     it('Dado super_admin com fator, Quando entrar com a senha, Então com fator, o login pede o código e não emite sessão', async () => {
@@ -385,7 +401,7 @@ describe('Feature: Login do super_admin em duas etapas (B2, ADR-007)', () => {
 
   describe('POST /api/auth/mfa/enroll', () => {
     it('Dado token de cadastro, Quando pedir a chave, Então o cadastro devolve a chave, o link otpauth e nada é gravado', async () => {
-      const result = await enroll((await login()).body.data.pendingToken);
+      const result = await enroll(await enrollToken());
 
       expect(result.status).toBe(200);
       expect(result.body.data.secret).toMatch(/^[A-Z2-7]{32}$/);
@@ -398,8 +414,8 @@ describe('Feature: Login do super_admin em duas etapas (B2, ADR-007)', () => {
     });
 
     it('Dado token de outra etapa, Quando pedir a chave, Então o cadastro só com token de cadastro (401)', async () => {
-      const enrollToken = (await login()).body.data.pendingToken;
-      const confirmToken = (await enroll(enrollToken)).body.data.pendingToken;
+      const confirmToken = (await enroll(await enrollToken())).body.data
+        .pendingToken;
       await enrollFactor();
       const verifyToken = (await login()).body.data.pendingToken;
       const sv = await versionOf();
@@ -425,8 +441,7 @@ describe('Feature: Login do super_admin em duas etapas (B2, ADR-007)', () => {
 
   describe('Confirmação do cadastro', () => {
     it('Dado a chave nova, Quando confirmar o cadastro com o código dela, Então devolve 10 códigos, emite a sessão e grava o fator cifrado', async () => {
-      const started = await login();
-      const enrolled = await enroll(started.body.data.pendingToken);
+      const enrolled = await enroll(await enrollToken());
       const { secret } = enrolled.body.data;
       const before = await versionOf();
       const result = await verify<{ recoveryCodes: string[] }>({
@@ -451,7 +466,7 @@ describe('Feature: Login do super_admin em duas etapas (B2, ADR-007)', () => {
     });
 
     it('Dado o cadastro confirmado, Quando olhar o banco e reusar o token, Então os códigos exibidos uma única vez não voltam', async () => {
-      const enrolled = await enroll((await login()).body.data.pendingToken);
+      const enrolled = await enroll(await enrollToken());
       const body = {
         pendingToken: enrolled.body.data.pendingToken,
         code: codeNow(enrolled.body.data.secret),
@@ -479,7 +494,7 @@ describe('Feature: Login do super_admin em duas etapas (B2, ADR-007)', () => {
     });
 
     it('Dado código errado na confirmação, Quando verificar, Então a confirmação com código errado não grava nada', async () => {
-      const enrolled = await enroll((await login()).body.data.pendingToken);
+      const enrolled = await enroll(await enrollToken());
       const right = codeNow(enrolled.body.data.secret);
       const result = await verify({
         pendingToken: enrolled.body.data.pendingToken,

@@ -56,12 +56,12 @@ describe('Feature: Política de senha (#291, #309)', () => {
 });
 
 describe('Feature: Segundo fator por papel (#291)', () => {
-  it('Dado cada papel, Então super_admin e company_admin exigem, atendente e profissional opcional, portais não têm', () => {
+  it('Dado cada papel, Então toda a equipe tem 2FA opcional (ADR-118) e portais não têm', () => {
     expect(
       Object.fromEntries(USER_ROLES.map((r) => [r, mfaPolicy(r)])),
     ).toEqual({
-      super_admin: 'required',
-      company_admin: 'required',
+      super_admin: 'optional',
+      company_admin: 'optional',
       atendente: 'optional',
       profissional: 'optional',
       patient: 'none',

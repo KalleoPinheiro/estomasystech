@@ -6,16 +6,17 @@ import type { UserRole } from './user-role';
  */
 
 /**
- * Quem precisa do segundo fator (#291): obrigatório para o super_admin e o
- * company_admin — sem ele o login leva ao cadastro; opcional para atendente e
- * profissional — pedido no login só se a conta cadastrou; inexistente para
- * os portais (paciente, parceiro e responsável).
+ * Quem usa o segundo fator (#291, #1090/ADR-118): opcional para toda a equipe,
+ * inclusive super_admin e company_admin — pedido no login só se a conta
+ * cadastrou, e a própria pessoa pode desligá-lo em "Minha conta"; inexistente
+ * para os portais (paciente, parceiro e responsável). O cadastro forçado no
+ * login só acontece depois de usar um código de recuperação.
  */
-export type MfaPolicy = 'required' | 'optional' | 'none';
+export type MfaPolicy = 'optional' | 'none';
 
 const MFA_POLICY: Record<UserRole, MfaPolicy> = {
-  super_admin: 'required',
-  company_admin: 'required',
+  super_admin: 'optional',
+  company_admin: 'optional',
   atendente: 'optional',
   profissional: 'optional',
   patient: 'none',

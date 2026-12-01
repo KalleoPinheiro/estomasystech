@@ -9,7 +9,8 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
 - **Produção:** v0.15.0, publicada em 2026-12-01 pelo *Release deploy* (PR #1087, staging verde em `669b8f4`, rollback =
   redeploy da v0.14.1: as migrações `0103` a `0106` são só aditivas). Antes: v0.14.1 (2026-11-30, rollback = backup por causa
   da `0096`), v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
-- **Na `main`, fora da produção (Homologação):** nada.
+- **Na `main`, fora da produção (Homologação):** 2FA opcional para toda a equipe e desativação pela própria pessoa em
+  Minha conta (#1090, ADR-118, classe 3, sem migração). Validar em thread limpa (Playwright, 4 larguras) antes do release.
 - **O que entrou na v0.15.0:** timbre da clínica nos documentos e nos PDFs (#965, #1077, `0103`), resumo da estomia na parte
   visível da tabela (#1071), cuidados para a família e metas do plano (#966, #1082, `0104` e `0105`), botão + Novo plano no
   celular (#1084) e trava de versão do catálogo de diagnósticos (#1080, `0106`). Issues fechadas à mão.

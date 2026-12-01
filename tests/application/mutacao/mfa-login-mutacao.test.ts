@@ -133,17 +133,10 @@ describe('Feature: Login em duas etapas (mutação, #406)', () => {
       });
     });
 
-    it('Dado admin sem autenticador, Quando entra com a senha, Então exige cadastro e o token é da etapa enroll', async () => {
+    it('Dado admin sem autenticador, Quando entra com a senha, Então a senha basta (2FA opcional, ADR-118)', async () => {
       const admin = account('company_admin');
       const { deps } = build();
-      const res = await startMfaLogin(deps, admin);
-      expect(res).toMatchObject({ mfaEnrollmentRequired: true });
-      const token = verifyMfaPendingToken(
-        AUTH_SECRET,
-        (res as { pendingToken: string }).pendingToken,
-        NOW,
-      );
-      expect(token?.stage).toBe('enroll');
+      expect(await startMfaLogin(deps, admin)).toBeNull();
     });
 
     it('Dado atendente (2FA opcional) sem autenticador, Então a senha basta', async () => {

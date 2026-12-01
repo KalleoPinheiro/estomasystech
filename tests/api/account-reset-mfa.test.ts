@@ -186,7 +186,7 @@ describe('Feature: POST /api/accounts/[id]/reset-mfa (#295)', () => {
     expect(after.version).toBe(target.sessionVersion + 1);
   });
 
-  it('o Admin sem fator volta ao cadastro do autenticador no próximo login', async () => {
+  it('o Admin sem fator entra só com a senha no próximo login (ADR-118)', async () => {
     const target = await seed('company_admin');
     const { mfa } = await getRepositories(clinicScope(CLINIC_A_ID));
     const { startMfaLogin } = await import('@/application/auth/mfa-login');
@@ -203,9 +203,7 @@ describe('Feature: POST /api/accounts/[id]/reset-mfa (#295)', () => {
 
     await mfa.removeFactor(target.id);
 
-    expect(await startMfaLogin(deps, target)).toHaveProperty(
-      'mfaEnrollmentRequired',
-    );
+    expect(await startMfaLogin(deps, target)).toBeNull();
   });
 
   it('o Super Admin redefine o fator do Admin pela plataforma', async () => {

@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { apiPost } from "./support/api";
 import { MAIN_BASE_URL, SUPER_ADMIN_STORAGE_STATE_PATH } from "./support/constants";
-import { totpCode, totpStep } from "./support/totp";
 import { validCnpj } from "./support/cnpj";
 
 /**
@@ -60,13 +59,7 @@ test.describe("clínica suspensa", () => {
 
     await apiPost(page.request, `/api/platform/clinics/${clinic.id}/reactivate`, {});
     await login();
-    // Admin de Empresa sem segundo fator é levado ao cadastro do autenticador (#291).
-    await expect(memberPage.getByRole("heading", { name: "Cadastre o app autenticador" })).toBeVisible();
-    const secret = (await memberPage.getByTestId("mfa-secret").textContent())?.trim() ?? "";
-    await memberPage.getByLabel("Código do autenticador", { exact: true }).fill(totpCode(secret, totpStep()));
-    await memberPage.getByRole("button", { name: "Confirmar" }).click();
-    await expect(memberPage.getByRole("list", { name: "Códigos de recuperação" }).getByRole("listitem")).toHaveCount(10);
-    await memberPage.getByRole("button", { name: "Continuar" }).click();
+    // 2FA opcional (ADR-118): o Admin de Empresa sem fator entra só com a senha.
     await expect(memberPage.getByRole("heading", { name: "Hoje", exact: true })).toBeVisible();
     await member.close();
   });

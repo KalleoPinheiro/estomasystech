@@ -2,6 +2,7 @@
 
 import { Button, Card, Input } from '@still-void/ui/react';
 import { useState } from 'react';
+import { DisableOwnMfa, MfaRecommendation } from '@/components/disable-own-mfa';
 import { ErrorAlert, LoadingIndicator } from '@/components/feedback';
 import { IdentityImageField } from '@/components/identity-image-field';
 import { OtpauthQr } from '@/components/otpauth-qr';
@@ -15,7 +16,7 @@ interface OwnAccount {
   role: string;
   avatarUrl?: string | null;
   imageUploadAvailable?: boolean;
-  mfa: { policy: 'required' | 'optional' | 'none'; enrolled: boolean };
+  mfa: { policy: 'optional' | 'none'; enrolled: boolean };
 }
 
 interface Enrollment {
@@ -192,12 +193,18 @@ function MfaCard({
             Este tipo de conta não usa segundo fator.
           </p>
         ) : enrolled ? (
-          <p className="mt-1 text-ink-3 text-sm">
-            Ativo. Se perder o celular, entre com um código de recuperação ou
-            peça ao administrador da clínica para redefinir o segundo fator.
-          </p>
+          <>
+            <p className="mt-1 text-ink-3 text-sm">
+              Ativo. Se perder o celular, entre com um código de recuperação ou
+              peça ao administrador da clínica para redefinir o segundo fator.
+            </p>
+            <DisableOwnMfa role={account.role} onDone={onChanged} />
+          </>
         ) : (
-          <EnableMfa onDone={onChanged} />
+          <>
+            <MfaRecommendation role={account.role} />
+            <EnableMfa onDone={onChanged} />
+          </>
         )}
       </div>
     </Card>

@@ -94,6 +94,7 @@ const DETAIL_LABELS: Record<string, string> = {
   'resend-invite': 'Convite reenviado',
   'password-change': 'Troca de senha',
   'reset-mfa': 'Segundo fator redefinido',
+  mfa_disabled_self: 'Segundo fator desativado pela própria pessoa',
   'reset-link': 'Link de redefinição gerado',
 };
 

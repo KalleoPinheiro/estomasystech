@@ -139,12 +139,14 @@ async function sessionCookieFrom(
   data: unknown,
   who: string,
   clientIp?: string,
+  cookie?: string,
 ): Promise<string> {
   const response = await fetch(`${MAIN_BASE_URL}${url}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
+      ...(cookie ? { cookie, origin: MAIN_BASE_URL } : {}),
     },
     body: JSON.stringify(data),
   });
@@ -166,13 +168,14 @@ async function sessionCookieFrom(
   return pair;
 }
 
-/** POST sem sessão, de um IP próprio quando dado (balde do limite de login). */
-async function postFrom<T>(url: string, data: unknown, clientIp?: string): Promise<T> {
+/** POST de um IP próprio quando dado (balde do limite de login), com a sessão quando dada. */
+async function postFrom<T>(url: string, data: unknown, clientIp?: string, cookie?: string): Promise<T> {
   const response = await fetch(`${MAIN_BASE_URL}${url}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
+      ...(cookie ? { cookie, origin: MAIN_BASE_URL } : {}),
     },
     body: JSON.stringify(data),
   });
@@ -184,11 +187,11 @@ async function postFrom<T>(url: string, data: unknown, clientIp?: string): Promi
 }
 
 /**
- * Primeiro login de quem precisa do segundo fator — Super Admin (ADR-008) e
- * Admin de Empresa (#291, ADR-012): a senha rende só um token pendente, o
- * cadastro do autenticador devolve a chave e o código TOTP dela, calculado
- * aqui, emite a sessão. A chave fica em `totpFile` para os specs entrarem pela
- * tela com o código.
+ * Primeiro login do Super Admin e do Admin de Empresa: desde o ADR-118 o 2FA é
+ * opcional e a senha já emite a sessão; com ela o admin liga o autenticador em
+ * Minha conta (`/api/me/mfa/enroll` + `/confirm`, ACE-RN-53), e o código TOTP,
+ * calculado aqui, confirma e renova o cookie. A chave fica em `totpFile` para os
+ * specs entrarem pela tela com o código.
  */
 async function loginEnrollingFactor(
   email: string,
@@ -197,25 +200,20 @@ async function loginEnrollingFactor(
   totpFile: string,
   clientIp?: string,
 ): Promise<string> {
-  const started = await postFrom<{ mfaEnrollmentRequired?: boolean; pendingToken: string }>(
-    "/api/auth/login",
-    { email, password },
-    clientIp,
-  );
-  if (!started.mfaEnrollmentRequired) {
-    throw new Error(`Primeiro login de ${who} deveria exigir o cadastro do segundo fator`);
-  }
+  const passwordCookie = await login(email, password, who, clientIp);
   const enrolled = await postFrom<{ secret: string; pendingToken: string }>(
-    "/api/auth/mfa/enroll",
-    { pendingToken: started.pendingToken },
+    "/api/me/mfa/enroll",
+    { currentPassword: password },
     clientIp,
+    passwordCookie,
   );
   const step = totpStep();
   const cookie = await sessionCookieFrom(
-    "/api/auth/mfa/verify",
+    "/api/me/mfa/confirm",
     { pendingToken: enrolled.pendingToken, code: totpCode(enrolled.secret, step) },
     `${who} (segundo fator)`,
     clientIp,
+    passwordCookie,
   );
   await mkdir(path.dirname(totpFile), { recursive: true });
   await saveTotpState({ secret: enrolled.secret, lastUsedStep: step }, totpFile);
@@ -274,7 +272,7 @@ async function provisionRoleAccount(
     professionalId: role === "profissional" ? professionalId : null,
   });
   await consumeInvite(await waitForInviteUrl(email, logStart), E2E_ROLE_PASSWORD, role);
-  // Admin de Empresa cadastra o segundo fator no primeiro login (#291).
+  // Admin de Empresa liga o segundo fator (opcional, ADR-118) para os specs que entram com código.
   const cookie =
     role === "company_admin"
       ? await loginEnrollingFactor(email, E2E_ROLE_PASSWORD, role, totpStatePath(email), ROLE_LOGIN_IP)
