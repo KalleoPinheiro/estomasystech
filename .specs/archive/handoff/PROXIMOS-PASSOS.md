@@ -1,16 +1,18 @@
 # Próximos passos (fila única de passagem de bastão, ADR-109)
 
-Atualizada em 2026-11-30, depois da v0.14.1. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
+Atualizada em 2026-12-01, depois da v0.15.0. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
 PR (tira o que entregou, move o que mudou, acrescenta o que surgiu). Curto, em lista, sem nome de fornecedor.
 O remoto e as issues valem se divergirem; quem notar corrige aqui.
 
 ## Estado
 
-- **Produção:** v0.14.1, publicada em 2026-11-30 pelo *Release deploy* (PR #1073, staging verde em `6835679`, rollback =
-  backup: a migração `0096` apaga `birth_date`, então o redeploy da v0.13.0 não volta o esquema). A v0.14.0 (PR #1069) não foi
-  publicada: a `main` andou antes do deploy e virou v0.14.1. Antes: v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
-- **Na `main`, fora da produção (Homologação):** resumo da estomia na parte visível da tabela (#1071, PR #1074) e timbre da
-  clínica nos documentos (#965, PR #1075) e trava de versão do catálogo de diagnósticos (#1080, `0106`).
+- **Produção:** v0.15.0, publicada em 2026-12-01 pelo *Release deploy* (PR #1087, staging verde em `669b8f4`, rollback =
+  redeploy da v0.14.1: as migrações `0103` a `0106` são só aditivas). Antes: v0.14.1 (2026-11-30, rollback = backup por causa
+  da `0096`), v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
+- **Na `main`, fora da produção (Homologação):** nada.
+- **O que entrou na v0.15.0:** timbre da clínica nos documentos e nos PDFs (#965, #1077, `0103`), resumo da estomia na parte
+  visível da tabela (#1071), cuidados para a família e metas do plano (#966, #1082, `0104` e `0105`), botão + Novo plano no
+  celular (#1084) e trava de versão do catálogo de diagnósticos (#1080, `0106`). Issues fechadas à mão.
 - **O que entrou na v0.14.x:** 2ª etapa da contração do nascimento (#1036, migração `0096`), perfil e avaliação de ferida
   (#959, `0097` e `0098`), perfil e avaliação de estomia (#960, `0099` e `0100`, com #1056, #1057 e #1058), Braden e RESVECH 2.0
   (#962, `0101`, com #1060), trava de versão do insumo (#1016, `0102`), atendente sem documento clínico e sem emissão de
@@ -32,7 +34,7 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
 
 1. **Depois:** #967 (anamnese estruturada e exames em série), #958 e #976 (discovery). #966 entregue em duas partes: cuidados para a família (PRO-RN-55) e metas do plano (PRO-RN-56).
    #961 espera a #376. #968 precisa de print e depende do EST-16. #974 e #975 precisam de print.
-2. **Release seguinte:** quando houver mudança visível na `main` (hoje #1071, #965 e #966), `release:prepare` e *Release deploy*.
+2. **Release seguinte:** quando houver mudança visível na `main`, `release:prepare` e *Release deploy*.
    Antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que a staging está verde no HEAD.
 3. **Espera decisão do dono** (regra 5): RM-14 WhatsApp com template da Meta, RM-05 pagamento online (PSP) e RM-17 TISS.
 4. **Abertas sem urgência:** #933 (shard intermitente), #815, #651, #650, #862.
