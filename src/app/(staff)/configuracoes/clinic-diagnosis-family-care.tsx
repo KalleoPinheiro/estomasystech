@@ -21,6 +21,8 @@ export function ClinicDiagnosisFamilyCare({
   const fieldId = useId();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(diagnosis.familyCare ?? '');
+  // Versão de quando o editor abriu (#1080): outra edição no meio é recusada.
+  const [expectedVersion, setExpectedVersion] = useState(diagnosis.version);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -30,6 +32,7 @@ export function ClinicDiagnosisFamilyCare({
         setClinicDiagnosisFamilyCare({
           id: diagnosis.id,
           familyCare: text.trim() === '' ? null : text,
+          ...(expectedVersion === undefined ? {} : { expectedVersion }),
         }),
       );
       toast({ description: 'Cuidados salvos', variant: 'success' });
@@ -59,6 +62,7 @@ export function ClinicDiagnosisFamilyCare({
           size="sm"
           onClick={() => {
             setText(diagnosis.familyCare ?? '');
+            setExpectedVersion(diagnosis.version);
             setOpen(true);
           }}
           className="min-h-11 self-start"

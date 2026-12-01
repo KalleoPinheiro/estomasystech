@@ -10,7 +10,7 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
   backup: a migração `0096` apaga `birth_date`, então o redeploy da v0.13.0 não volta o esquema). A v0.14.0 (PR #1069) não foi
   publicada: a `main` andou antes do deploy e virou v0.14.1. Antes: v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
 - **Na `main`, fora da produção (Homologação):** resumo da estomia na parte visível da tabela (#1071, PR #1074) e timbre da
-  clínica nos documentos (#965, PR #1075).
+  clínica nos documentos (#965, PR #1075) e trava de versão do catálogo de diagnósticos (#1080, `0106`).
 - **O que entrou na v0.14.x:** 2ª etapa da contração do nascimento (#1036, migração `0096`), perfil e avaliação de ferida
   (#959, `0097` e `0098`), perfil e avaliação de estomia (#960, `0099` e `0100`, com #1056, #1057 e #1058), Braden e RESVECH 2.0
   (#962, `0101`, com #1060), trava de versão do insumo (#1016, `0102`), atendente sem documento clínico e sem emissão de

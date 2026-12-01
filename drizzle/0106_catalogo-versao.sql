@@ -1,0 +1,1 @@
+ALTER TABLE "clinic_nursing_diagnoses" ADD COLUMN "version" integer DEFAULT 0 NOT NULL;

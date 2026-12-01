@@ -1602,6 +1602,8 @@ export const clinicDiagnoses = pgTable(
     // de paciente: fica em claro como a definição.
     familyCare: text('family_care'),
     active: boolean('active').notNull().default(true),
+    // Versão da edição (#1080): sobe a cada edição gravada; trava otimista contra edição simultânea.
+    version: integer('version').notNull().default(0),
     createdAt: timestamp('created_at', {
       withTimezone: true,
       mode: 'date',

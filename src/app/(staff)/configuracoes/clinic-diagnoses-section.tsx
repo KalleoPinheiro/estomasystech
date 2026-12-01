@@ -255,6 +255,12 @@ function DiagnosisList({
   );
 }
 
+/** Versão que a tela mostra, quando veio do servidor (#1080). */
+const versionOf = (
+  diagnosis: ClinicNursingDiagnosisDto,
+): { expectedVersion?: number } =>
+  diagnosis.version === undefined ? {} : { expectedVersion: diagnosis.version };
+
 function DiagnosisItem({
   diagnosis,
 }: {
@@ -273,6 +279,8 @@ function DiagnosisItem({
         setClinicDiagnosisActive({
           id: diagnosis.id,
           active: !diagnosis.active,
+          // A versão que a tela mostra (#1080): outra edição no meio é recusada.
+          ...versionOf(diagnosis),
         }),
       );
     } catch (err) {

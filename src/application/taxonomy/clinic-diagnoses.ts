@@ -8,6 +8,7 @@ import {
   parseClinicDiagnosisCsv,
 } from '@/domain/taxonomy/clinic-diagnosis-csv';
 import {
+  CLINIC_DIAGNOSIS_EDIT_CONFLICT_MESSAGE,
   ClinicNursingDiagnosis,
   type ClinicNursingDiagnosisProps,
 } from '@/domain/taxonomy/clinic-nursing-diagnosis';
@@ -53,23 +54,52 @@ export class CreateClinicDiagnosis {
   }
 }
 
+/**
+ * Versão que a tela abriu (#1080). Diferente da gravada: outra pessoa editou no meio e a edição é
+ * recusada. Ausente: confere só contra a leitura.
+ */
+interface VersionedEdit {
+  id: string;
+  expectedVersion?: number;
+}
+
+/**
+ * Lê o item, aplica a mudança e grava só se ninguém gravou outra edição desde a versão esperada
+ * (#1080). Antes, duas edições simultâneas regravavam a linha inteira e uma desfazia a outra.
+ */
+async function editWithVersion(
+  diagnoses: ClinicNursingDiagnosisRepository,
+  input: VersionedEdit,
+  change: (diagnosis: ClinicNursingDiagnosis) => ClinicNursingDiagnosis,
+): Promise<ClinicNursingDiagnosis> {
+  const diagnosis = await diagnoses.findById(input.id);
+  if (!diagnosis) {
+    throw new NotFoundError('Diagnóstico da clínica', input.id);
+  }
+  const expectedVersion = input.expectedVersion ?? diagnosis.version;
+  if (diagnosis.version !== expectedVersion) {
+    throw new ConflictError(CLINIC_DIAGNOSIS_EDIT_CONFLICT_MESSAGE);
+  }
+  const saved = await diagnoses.updateIfVersion(
+    change(diagnosis),
+    expectedVersion,
+  );
+  if (!saved) {
+    throw new ConflictError(CLINIC_DIAGNOSIS_EDIT_CONFLICT_MESSAGE);
+  }
+  return saved;
+}
+
 /** Desativar tira o item da busca do plano; os planos que já o usam não mudam (o título fica no plano). */
 export class SetClinicDiagnosisActive {
   constructor(private readonly diagnoses: ClinicNursingDiagnosisRepository) {}
 
-  async execute(input: {
-    id: string;
-    active: boolean;
-  }): Promise<ClinicNursingDiagnosis> {
-    const diagnosis = await this.diagnoses.findById(input.id);
-    if (!diagnosis) {
-      throw new NotFoundError('Diagnóstico da clínica', input.id);
-    }
-    const updated = input.active
-      ? diagnosis.reactivate()
-      : diagnosis.deactivate();
-    await this.diagnoses.save(updated);
-    return updated;
+  execute(
+    input: VersionedEdit & { active: boolean },
+  ): Promise<ClinicNursingDiagnosis> {
+    return editWithVersion(this.diagnoses, input, (diagnosis) =>
+      input.active ? diagnosis.reactivate() : diagnosis.deactivate(),
+    );
   }
 }
 
@@ -77,17 +107,12 @@ export class SetClinicDiagnosisActive {
 export class SetClinicDiagnosisFamilyCare {
   constructor(private readonly diagnoses: ClinicNursingDiagnosisRepository) {}
 
-  async execute(input: {
-    id: string;
-    familyCare: string | null;
-  }): Promise<ClinicNursingDiagnosis> {
-    const diagnosis = await this.diagnoses.findById(input.id);
-    if (!diagnosis) {
-      throw new NotFoundError('Diagnóstico da clínica', input.id);
-    }
-    const updated = diagnosis.withFamilyCare(input.familyCare);
-    await this.diagnoses.save(updated);
-    return updated;
+  execute(
+    input: VersionedEdit & { familyCare: string | null },
+  ): Promise<ClinicNursingDiagnosis> {
+    return editWithVersion(this.diagnoses, input, (diagnosis) =>
+      diagnosis.withFamilyCare(input.familyCare),
+    );
   }
 }
 

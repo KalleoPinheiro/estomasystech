@@ -1,4 +1,4 @@
-import type { ClinicNursingDiagnosis } from '@/domain/taxonomy/clinic-nursing-diagnosis';
+import { ClinicNursingDiagnosis } from '@/domain/taxonomy/clinic-nursing-diagnosis';
 import type { NursingDiagnosis } from '@/domain/taxonomy/nursing-diagnosis';
 import type { NursingIntervention } from '@/domain/taxonomy/nursing-intervention';
 import type { NursingOutcome } from '@/domain/taxonomy/nursing-outcome';
@@ -143,6 +143,32 @@ export class InMemoryClinicDiagnosisRepository
 
   async findById(id: string): Promise<ClinicNursingDiagnosis | null> {
     return this.items.get(id) ?? null;
+  }
+
+  async updateIfVersion(
+    diagnosis: ClinicNursingDiagnosis,
+    expectedVersion: number,
+  ): Promise<ClinicNursingDiagnosis | null> {
+    const current = this.items.get(diagnosis.id);
+    if (!current || current.version !== expectedVersion) {
+      return null;
+    }
+    const saved = ClinicNursingDiagnosis.restore({
+      id: diagnosis.id,
+      clinicId: current.clinicId,
+      code: diagnosis.code,
+      label: diagnosis.label,
+      domain: diagnosis.domain,
+      class: diagnosis.class,
+      edition: diagnosis.edition,
+      definition: diagnosis.definition,
+      familyCare: diagnosis.familyCare,
+      active: diagnosis.isActive,
+      createdAt: current.createdAt,
+      version: expectedVersion + 1,
+    });
+    this.items.set(diagnosis.id, saved);
+    return saved;
   }
 
   async list(): Promise<ClinicNursingDiagnosis[]> {

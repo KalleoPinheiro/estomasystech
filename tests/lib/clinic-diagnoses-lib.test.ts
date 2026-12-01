@@ -41,6 +41,7 @@ describe('Feature: catálogo da clínica e diagnóstico sem código na camada li
       edition: 'NANDA-I 2024-2026',
       definition: null,
       active: true,
+      version: 0,
     });
   });
 
