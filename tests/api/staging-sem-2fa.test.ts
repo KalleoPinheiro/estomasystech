@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { generateTotpSecret } from '@/domain/auth/totp';
 import { UserAccount } from '@/domain/auth/user-account';
 import { Clinic } from '@/domain/clinic/clinic';
 import { getRepositories } from '@/infrastructure/container';
@@ -25,14 +26,27 @@ async function seedAdmin(email: string) {
     }),
   );
   const { userAccounts } = await getRepositories(systemScope());
-  await userAccounts.save(
-    UserAccount.create({
-      email,
-      passwordHash: await hashPassword(PASSWORD),
-      role: 'company_admin',
-      clinicId,
-    }),
-  );
+  const account = UserAccount.create({
+    email,
+    passwordHash: await hashPassword(PASSWORD),
+    role: 'company_admin',
+    clinicId,
+  });
+  await userAccounts.save(account);
+  return account;
+}
+
+/** Desde o ADR-118 o 2FA é opcional: só quem cadastrou é cobrado no login. */
+async function seedFactor(account: UserAccount) {
+  const { mfa } = await getRepositories(systemScope());
+  await mfa.completeEnrollment({
+    accountId: account.id,
+    secret: generateTotpSecret(),
+    step: 1,
+    recoveryCodeHashes: ['hash-irrelevante-para-o-teste'],
+    expectedSessionVersion: account.sessionVersion,
+    now: new Date(),
+  });
 }
 
 async function login(email: string) {
@@ -58,15 +72,15 @@ async function login(email: string) {
 
 describe('Feature: Login de admin na staging sem segundo fator (ADR-054)', () => {
   beforeAll(async () => {
-    await seedAdmin('admin-a@sem2fa.test');
-    await seedAdmin('admin-b@sem2fa.test');
+    await seedFactor(await seedAdmin('admin-a@sem2fa.test'));
+    await seedFactor(await seedAdmin('admin-b@sem2fa.test'));
   });
 
   afterEach(() => {
     process.env = { ...originalEnv };
   });
 
-  it('Dado staging com STAGING_DISABLE_MFA=true, Quando o admin entra com e-mail e senha, Então recebe a sessão sem cadastrar nem digitar código', async () => {
+  it('Dado staging com STAGING_DISABLE_MFA=true e admin com fator, Quando o admin entra com e-mail e senha, Então recebe a sessão sem cadastrar nem digitar código', async () => {
     process.env.APP_ENV = 'staging';
     process.env.STAGING_DISABLE_MFA = 'true';
 
@@ -79,7 +93,7 @@ describe('Feature: Login de admin na staging sem segundo fator (ADR-054)', () =>
   });
 
   it.each(['production', 'preview', 'development'])(
-    'Dado APP_ENV=%s com a variável ligada, Quando o admin entra, Então o segundo fator continua exigido e não há sessão',
+    'Dado APP_ENV=%s com a variável ligada e admin com fator, Quando o admin entra, Então o segundo fator continua exigido e não há sessão',
     async (appEnv) => {
       process.env.APP_ENV = appEnv;
       process.env.STAGING_DISABLE_MFA = 'true';
@@ -88,17 +102,17 @@ describe('Feature: Login de admin na staging sem segundo fator (ADR-054)', () =>
 
       expect(result.status).toBe(200);
       expect(result.hasSession).toBe(false);
-      expect(result.data.mfaEnrollmentRequired).toBe(true);
+      expect(result.data.mfaRequired).toBe(true);
     },
   );
 
-  it('Dado staging sem a variável, Quando o admin entra, Então o segundo fator continua exigido', async () => {
+  it('Dado staging sem a variável e admin com fator, Quando o admin entra, Então o segundo fator continua exigido', async () => {
     process.env.APP_ENV = 'staging';
     delete process.env.STAGING_DISABLE_MFA;
 
     const result = await login('admin-b@sem2fa.test');
 
     expect(result.hasSession).toBe(false);
-    expect(result.data.mfaEnrollmentRequired).toBe(true);
+    expect(result.data.mfaRequired).toBe(true);
   });
 });

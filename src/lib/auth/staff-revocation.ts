@@ -92,6 +92,17 @@ function systemAccountStatus(
   };
 }
 
+/**
+ * Token com `session_version` MAIOR que a do cache só existe se a versão subiu
+ * depois de o cache ser gravado (o servidor assina o token): o cache está velho.
+ * Acontece quando a rota que subiu a versão roda noutra instância de módulo que
+ * a do proxy e o `forgetSessionStatus` dela não alcança este cache (ex.: ligar
+ * ou desligar o 2FA em Minha conta, #1090). Versão menor continua revogada.
+ */
+const isStale = (cached: CacheEntry, session: Session): boolean =>
+  cached.status !== null &&
+  (session.sessionVersion ?? 0) > cached.status.sessionVersion;
+
 async function accountStatus(
   session: Session,
   lookup: AccountStatusLookup,
@@ -99,7 +110,7 @@ async function accountStatus(
 ): Promise<AccountSessionStatus | null> {
   const key = cacheKey(session.subject, session.clinicId);
   const cached = cache.get(key);
-  if (cached && nowMs < cached.expiresAtMs) {
+  if (cached && nowMs < cached.expiresAtMs && !isStale(cached, session)) {
     return cached.status;
   }
   const status = await lookup(session.subject, session.clinicId);

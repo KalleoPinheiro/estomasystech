@@ -58,7 +58,7 @@ async function post(
   return {
     status: response.status,
     body: (await response.json()) as {
-      data: { mfaEnrollmentRequired?: true; pendingToken?: string } | null;
+      data: { ok?: true; pendingToken?: string } | null;
     },
     cookie: response.headers.get('set-cookie'),
   };
@@ -141,7 +141,7 @@ beforeEach(async () => {
 });
 
 describe('Feature: jornada 12 — o super_admin perdeu tudo (B3)', () => {
-  it('Dado senha, e-mail e autenticador perdidos, Quando recuperar e definir a senha pelo link, Então perdeu tudo e o login exige recadastrar o fator', async () => {
+  it('Dado senha, e-mail e autenticador perdidos, Quando recuperar e definir a senha pelo link, Então perdeu tudo e entra só com a senha nova, sem o fator antigo (ADR-118)', async () => {
     const token = await recover(NEW_EMAIL);
 
     const defined = await post(
@@ -165,9 +165,8 @@ describe('Feature: jornada 12 — o super_admin perdeu tudo (B3)', () => {
       password: NEW_PASSWORD,
     });
     expect(login.status).toBe(200);
-    expect(login.body.data?.mfaEnrollmentRequired).toBe(true);
-    expect(login.body.data?.pendingToken).toMatch(/^mfa\./);
-    expect(login.cookie).toBeNull();
+    expect(login.body.data).toEqual({ ok: true });
+    expect(login.cookie).not.toBeNull();
   });
 
   it('Dado uma sessão aberta, Quando recuperar sem trocar o e-mail, Então a sessão anterior cai', async () => {

@@ -67,7 +67,7 @@ describe('Feature: Registro da decisão do B1 (ADR-007)', () => {
 
 /** B2 (#214): o segundo fator do super_admin fica no ADR-008 e nos docs de acesso. */
 describe('Feature: Registro da decisão do B2 (ADR-008)', () => {
-  it('Dado o ADR-008 e os documentos de acesso, Quando ler, Então registram o segundo fator obrigatório, os códigos de recuperação e o recadastro', () => {
+  it('Dado o ADR-008 e os documentos de acesso, Quando ler, Então registram o segundo fator (opcional desde o ADR-118), os códigos de recuperação e o recadastro', () => {
     const adr = read('docs/adr/008-segundo-fator-do-super-admin.md');
     const acesso = read('docs/domains/acesso/README.md');
     const context = read('CONTEXT.md');
@@ -79,8 +79,14 @@ describe('Feature: Registro da decisão do B2 (ADR-008)', () => {
     expect(adr).toContain('mfaEnrollmentRequired');
     expect(adr).toContain('10 códigos de uso único');
     expect(adr).toContain('recadastro obrigatório');
-    expect(acesso).toMatch(/\| ACE-RN-18 \| Super Admin entra em duas etapas/);
-    expect(acesso).toMatch(/\| ACE-RN-19 \| Sem fator cadastrado/);
+    // ADR-118 (#1090): o 2FA virou opcional; as regras falam de quem tem fator.
+    expect(acesso).toMatch(
+      /\| ACE-RN-18 \| Quem tem fator cadastrado entra em duas etapas/,
+    );
+    expect(acesso).toMatch(/\| ACE-RN-19 \| Cadastro do autenticador no login/);
+    expect(acesso).toContain(
+      '118-segundo-fator-opcional-para-todos-os-papeis.md',
+    );
     expect(acesso).toMatch(
       /\| ACE-RN-20 \| Código de recuperação válido não abre sessão/,
     );

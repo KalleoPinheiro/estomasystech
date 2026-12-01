@@ -138,27 +138,35 @@ afterAll(() => {
 });
 
 describe('Feature: Segundo fator por papel (#291, ADR-012)', () => {
-  describe('company_admin: obrigatório', () => {
-    it('Dado Admin sem fator, Quando entrar com a senha, Então é levado ao cadastro do autenticador, sem sessão', async () => {
+  describe('company_admin: opcional (ADR-118)', () => {
+    it('Dado Admin sem fator, Quando entrar com a senha, Então recebe a sessão direto, sem cadastro forçado', async () => {
       const admin = await seedAccount('company_admin');
 
       const { status, body, cookie } = await login(admin);
 
       expect(status).toBe(200);
-      expect(body.data).toEqual({
-        mfaEnrollmentRequired: true,
-        pendingToken: expect.stringMatching(/^mfa\./),
-      });
-      expect(cookie).toBeNull();
+      expect(body.data).toEqual({ ok: true });
+      const session = sessionOf(cookie);
+      expect(session?.role).toBe('company_admin');
+      expect(session?.clinicId).toBe(CLINIC_A_ID);
     });
 
-    it('Dado Admin sem fator, Quando cadastrar e confirmar o código, Então recebe 10 códigos e a sessão da própria clínica', async () => {
+    it('Dado Admin com token de cadastro, Quando cadastrar e confirmar o código, Então recebe 10 códigos e a sessão da própria clínica', async () => {
       const admin = await seedAccount('company_admin');
-      const started = await login(admin);
       const enrolled = await call<{ secret: string; pendingToken: string }>(
         enrollRoute.POST,
         '/api/auth/mfa/enroll',
-        { pendingToken: started.body.data.pendingToken },
+        {
+          pendingToken: createMfaPendingToken(
+            AUTH_SECRET,
+            {
+              accountId: admin.id,
+              sessionVersion: admin.sessionVersion,
+              stage: 'enroll',
+            },
+            clock,
+          ),
+        },
       );
       const confirmed = await call<{ recoveryCodes: string[] }>(
         verifyRoute.POST,

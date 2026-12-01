@@ -290,11 +290,9 @@ async function filterByValidPassword(
 }
 
 /**
- * Segundo fator (ADR-008, ADR-012): para super_admin e company_admin — e para
- * atendente/profissional que cadastraram um — a senha rende só um token
- * pendente de 5 min: `mfaRequired` com fator cadastrado, `mfaEnrollmentRequired`
- * sem ele. `null` quando a senha basta. Nunca existe sessão de quem precisa do
- * segundo fator sem ele.
+ * Segundo fator (ADR-008, ADR-012, ADR-118): opcional para toda a equipe. Quem
+ * cadastrou um recebe da senha só um token pendente de 5 min (`mfaRequired`);
+ * `null` quando a senha basta. Nunca existe sessão de quem tem fator sem ele.
  */
 async function pendingSecondFactor(authSecret: string, account: UserAccount) {
   // Portal nem monta o cifrador: login de paciente não depende da chave de dados.

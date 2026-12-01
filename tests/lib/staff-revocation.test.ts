@@ -148,6 +148,34 @@ describe('Feature: Revogação de sessão (SEC1-01..04, #194)', () => {
     ).toBe(true);
   });
 
+  it('Dado cache com versão menor que a do token, Quando checar, Então reconsulta a conta em vez de revogar (#1090)', async () => {
+    const lookup = vi
+      .fn()
+      .mockResolvedValueOnce({ isActive: true, sessionVersion: 1 })
+      .mockResolvedValueOnce({ isActive: true, sessionVersion: 2 });
+    const old = { ...adminSession('cache@clinica.com'), sessionVersion: 1 };
+    const renewed = { ...old, sessionVersion: 2 };
+
+    expect(await isSessionRevoked(old, lookup)).toBe(false);
+    expect(await isSessionRevoked(renewed, lookup)).toBe(false);
+    expect(lookup).toHaveBeenCalledTimes(2);
+    // O cache agora tem a versão nova: o cookie antigo cai sem nova consulta.
+    expect(await isSessionRevoked(old, lookup)).toBe(true);
+    expect(lookup).toHaveBeenCalledTimes(2);
+  });
+
+  it('Dado conta sem linha em cache, Quando o token tiver versão maior, Então usa o cache (deny-list)', async () => {
+    const lookup = vi.fn().mockResolvedValue(null);
+    const session = {
+      ...adminSession('sem-conta@clinica.com'),
+      sessionVersion: 5,
+    };
+
+    expect(await isSessionRevoked(session, lookup)).toBe(false);
+    expect(await isSessionRevoked(session, lookup)).toBe(false);
+    expect(lookup).toHaveBeenCalledTimes(1);
+  });
+
   it('Dado checagem repetida dentro de 60s, Quando checar de novo, Então usa cache (uma consulta só)', async () => {
     const lookup = vi
       .fn()

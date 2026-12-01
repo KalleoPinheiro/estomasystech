@@ -4,6 +4,7 @@ import { AuditEvent } from '@/domain/audit/audit-event';
 import { totpCode, totpStep } from '@/domain/auth/totp';
 import { UserAccount } from '@/domain/auth/user-account';
 import { Clinic } from '@/domain/clinic/clinic';
+import { createMfaPendingToken } from '@/lib/auth/mfa-pending-token';
 import { hashPassword } from '@/lib/auth/password';
 import {
   clinicScope,
@@ -170,13 +171,25 @@ describe('Feature: Trilha de plataforma e trilha da clínica (B6, #210)', () => 
   });
 
   it('Dado o super_admin, Quando errar o código do segundo fator, Então o evento fica só na trilha de plataforma', async () => {
-    const started = await login(OPERATOR, OPERATOR_PASSWORD);
-    expect(started.status).toBe(200);
+    // Desde o ADR-118 o login por senha sem fator já emite a sessão: o token
+    // da etapa de cadastro vem direto, como o que o código de recuperação rende.
+    const operator = await (await services(null)).userAccounts.findByEmail(
+      OPERATOR,
+    );
+    const enrollToken = createMfaPendingToken(
+      process.env.AUTH_SECRET as string,
+      {
+        accountId: operator?.id ?? '',
+        sessionVersion: operator?.sessionVersion ?? 0,
+        stage: 'enroll',
+      },
+      Date.now(),
+    );
     const enrollRoute = await import('@/app/api/auth/mfa/enroll/route');
     const enrolled = await enrollRoute.POST(
       new NextRequest('http://localhost/api/auth/mfa/enroll', {
         method: 'POST',
-        body: JSON.stringify({ pendingToken: started.body.data.pendingToken }),
+        body: JSON.stringify({ pendingToken: enrollToken }),
         headers: { 'Content-Type': 'application/json', ...fromNewIp() },
       }),
     );
