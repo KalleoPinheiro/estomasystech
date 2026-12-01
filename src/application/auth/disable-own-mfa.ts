@@ -27,11 +27,17 @@ export interface DisableOwnMfaInput {
   code: string;
 }
 
-async function proveSecondFactor(
+type Claim = () => Promise<boolean>;
+
+/**
+ * Confere o código sem gastá-lo: devolve a gravação atômica (passo TOTP ou
+ * código de recuperação) para rodar só depois da auditoria, ou `null`.
+ */
+async function matchSecondFactor(
   deps: DisableOwnMfaDeps,
   factor: MfaFactor,
   code: string,
-): Promise<boolean> {
+): Promise<Claim | null> {
   if (TOTP_FORMAT.test(code)) {
     const step = verifyTotp(
       factor.secret,
@@ -39,13 +45,15 @@ async function proveSecondFactor(
       deps.nowMs,
       factor.lastUsedStep,
     );
-    return step !== null && deps.mfa.claimStep(factor.accountId, step);
+    return step === null
+      ? null
+      : () => deps.mfa.claimStep(factor.accountId, step);
   }
   const records = await deps.mfa.listUnusedRecoveryCodes(factor.accountId);
   const match = await findMatchingRecoveryCode(code, records);
-  return (
-    match !== null && deps.mfa.claimRecoveryCode(match.id, new Date(deps.nowMs))
-  );
+  return match === null
+    ? null
+    : () => deps.mfa.claimRecoveryCode(match.id, new Date(deps.nowMs));
 }
 
 /**
@@ -53,7 +61,8 @@ async function proveSecondFactor(
  * Exige a senha atual e um código do autenticador ou de recuperação (step-up):
  * só a sessão aberta não basta. Erro genérico para qualquer das duas provas.
  *
- * `audit` roda antes de qualquer mudança (write-ahead, #184). As sessões caem
+ * `audit` roda antes de qualquer mudança, inclusive antes de gastar o código
+ * (write-ahead, #184). As sessões caem
  * antes de o fator sair, como no reset pelo Admin; devolve a `session_version`
  * nova para a rota renovar só o cookie de quem desligou.
  */
@@ -71,10 +80,18 @@ export async function disableOwnMfa(
     input.currentPassword,
     account.passwordHash,
   );
-  if (!passwordOk || !(await proveSecondFactor(deps, factor, input.code))) {
+  const claim = passwordOk
+    ? await matchSecondFactor(deps, factor, input.code)
+    : null;
+  if (!claim) {
     throw new ValidationError(DISABLE_MFA_REJECTED_MESSAGE);
   }
   await audit();
+  // Gasta o código só depois da auditoria: se ela falhar, o código segue válido.
+  // De dois usos simultâneos do mesmo código, um perde aqui.
+  if (!(await claim())) {
+    throw new ValidationError(DISABLE_MFA_REJECTED_MESSAGE);
+  }
   await deps.userAccounts.revokeSessions(account.id);
   await deps.mfa.removeFactor(account.id);
   const updated = await deps.userAccounts.findById(account.id);

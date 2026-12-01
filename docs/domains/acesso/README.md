@@ -14,7 +14,7 @@ domain: acesso
 Quem entra, em qual empresa (Clinic, o tenant) e o que pode ver. Todo acesso é por e-mail + senha
 própria; toda conta, exceto o Super Admin, pertence a exatamente uma empresa; toda mudança
 registra o ator. O Super Admin é o operador da plataforma: cuida das clínicas e dos admins delas,
-sem acesso a dado de clínica ([ADR-007](../../adr/007-super-admin-operador-da-plataforma.md)), e entra com senha **e** segundo fator ([ADR-008](../../adr/008-segundo-fator-do-super-admin.md)), como o Admin de Empresa ([ADR-012](../../adr/012-segundo-fator-e-senha-da-equipe.md)). Fronteira: começa no login/convite e termina na decisão de autorização — o que
+sem acesso a dado de clínica ([ADR-007](../../adr/007-super-admin-operador-da-plataforma.md)), e entra com a senha; o segundo fator é opcional para ele e para toda a equipe, e quem o ativou também digita o código ([ADR-118](../../adr/118-segundo-fator-opcional-para-todos-os-papeis.md), que substitui a obrigatoriedade do [ADR-008](../../adr/008-segundo-fator-do-super-admin.md) e do [ADR-012](../../adr/012-segundo-fator-e-senha-da-equipe.md)). Fronteira: começa no login/convite e termina na decisão de autorização — o que
 cada tela faz com o dado é dos outros domínios.
 
 **Termos ([`CONTEXT.md`](../../../CONTEXT.md) § Access Control):** `Clinic`, `Session`, `Role`, `Audit Event`, `Consent Record`.

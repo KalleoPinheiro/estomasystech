@@ -72,7 +72,7 @@ async function login(email: string) {
 
 describe('Feature: Login de admin na staging sem segundo fator (ADR-054)', () => {
   beforeAll(async () => {
-    await seedAdmin('admin-a@sem2fa.test');
+    await seedFactor(await seedAdmin('admin-a@sem2fa.test'));
     await seedFactor(await seedAdmin('admin-b@sem2fa.test'));
   });
 
@@ -80,7 +80,7 @@ describe('Feature: Login de admin na staging sem segundo fator (ADR-054)', () =>
     process.env = { ...originalEnv };
   });
 
-  it('Dado staging com STAGING_DISABLE_MFA=true, Quando o admin entra com e-mail e senha, Então recebe a sessão sem cadastrar nem digitar código', async () => {
+  it('Dado staging com STAGING_DISABLE_MFA=true e admin com fator, Quando o admin entra com e-mail e senha, Então recebe a sessão sem cadastrar nem digitar código', async () => {
     process.env.APP_ENV = 'staging';
     process.env.STAGING_DISABLE_MFA = 'true';
 

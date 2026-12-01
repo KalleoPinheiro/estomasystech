@@ -150,14 +150,7 @@ describe('Feature: desativar o próprio segundo fator (#1090, ADR-118)', () => {
   it.each<[string, Setup, () => string, string]>([
     ['senha errada', {}, codeNow, 'outra-senha'],
     ['código TOTP errado', {}, () => '000000', PASSWORD],
-    ['código TOTP já usado', { claimStep: false }, codeNow, PASSWORD],
     ['recuperação inexistente', {}, () => 'zzzzz-zzzzz', PASSWORD],
-    [
-      'recuperação já usada',
-      { claimRecovery: false },
-      () => RECOVERY,
-      PASSWORD,
-    ],
   ])(
     'Dado %s, Quando desativar, Então erro genérico e nada muda',
     async (_, setup, code, currentPassword) => {
@@ -173,6 +166,32 @@ describe('Feature: desativar o próprio segundo fator (#1090, ADR-118)', () => {
       await expect(result).rejects.toThrow(ValidationError);
       await expect(result).rejects.toThrow(DISABLE_MFA_REJECTED_MESSAGE);
       expect(audit).not.toHaveBeenCalled();
+      expect(userAccounts.revokeSessions).not.toHaveBeenCalled();
+      expect(mfa.removeFactor).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each<[string, Setup, () => string]>([
+    ['código TOTP usado no meio do caminho', { claimStep: false }, codeNow],
+    [
+      'recuperação usada no meio do caminho',
+      { claimRecovery: false },
+      () => RECOVERY,
+    ],
+  ])(
+    'Dado %s, Quando desativar, Então audita a tentativa, recusa e nada muda',
+    async (_, setup, code) => {
+      const { deps, mfa, userAccounts, audit } = build(setup);
+
+      await expect(
+        disableOwnMfa(
+          deps,
+          account(),
+          { currentPassword: PASSWORD, code: code() },
+          audit,
+        ),
+      ).rejects.toThrow(DISABLE_MFA_REJECTED_MESSAGE);
+      expect(audit).toHaveBeenCalledOnce();
       expect(userAccounts.revokeSessions).not.toHaveBeenCalled();
       expect(mfa.removeFactor).not.toHaveBeenCalled();
     },
@@ -228,5 +247,23 @@ describe('Feature: desativar o próprio segundo fator (#1090, ADR-118)', () => {
     ).rejects.toThrow('auditoria indisponível');
     expect(userAccounts.revokeSessions).not.toHaveBeenCalled();
     expect(mfa.removeFactor).not.toHaveBeenCalled();
+    // O código não é gasto: a pessoa repete com o mesmo código.
+    expect(mfa.claimStep).not.toHaveBeenCalled();
+  });
+
+  it('Dado falha na auditoria com código de recuperação, Quando desativar, Então o código continua válido', async () => {
+    const { deps, mfa } = build();
+
+    await expect(
+      disableOwnMfa(
+        deps,
+        account(),
+        { currentPassword: PASSWORD, code: RECOVERY },
+        async () => {
+          throw new Error('auditoria indisponível');
+        },
+      ),
+    ).rejects.toThrow('auditoria indisponível');
+    expect(mfa.claimRecoveryCode).not.toHaveBeenCalled();
   });
 });
