@@ -30,15 +30,9 @@ export { dayKey } from './calendar-days';
 
 const MAX_VISIBLE_PER_DAY = 3;
 
-function StatusLegend() {
+function PendingClosureNote() {
   return (
-    <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-ink-3 text-xs">
-      {Object.entries(STATUS_COLORS).map(([status, colorClass]) => (
-        <span key={status} className="inline-flex items-center gap-1.5">
-          <span className={`h-2.5 w-2.5 rounded-full border ${colorClass}`} />
-          {APPOINTMENT_STATUS_LABELS[status] ?? status}
-        </span>
-      ))}
+    <div className="mb-2 flex items-center justify-end text-ink-3 text-xs">
       <span className="inline-flex items-center gap-1.5">
         <span
           className={`h-2.5 w-2.5 rounded-full border border-border ${PENDING_CLOSURE_CLASS}`}
@@ -123,7 +117,7 @@ export function CalendarGrid({
   );
   const desktop = (
     <>
-      <StatusLegend />
+      <PendingClosureNote />
       <div className="overflow-x-auto">
         <Card className="min-w-[840px] overflow-hidden">
           <div className="grid grid-cols-7 border-border border-b bg-bg">

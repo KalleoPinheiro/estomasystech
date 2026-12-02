@@ -29,7 +29,7 @@ export function StatusFilter({
 }: StatusFilterProps) {
   return (
     <fieldset
-      className="m-0 mb-4 flex min-w-0 flex-wrap gap-2 border-0 p-0"
+      className="m-0 mb-3 flex min-w-0 flex-wrap gap-1.5 border-0 p-0"
       aria-label="Filtrar por status"
       data-status-filter
     >
@@ -46,13 +46,20 @@ export function StatusFilter({
             // Nome acessível com unidade; o texto visível («Agendada 3» ou traço) continua dentro dele.
             aria-label={`${APPOINTMENT_STATUS_LABELS[status]}, ${typeof count === 'number' ? `${count} ${count === 1 ? 'consulta' : 'consultas'}` : unavailable ? 'indisponível' : 'carregando'}`}
             onClick={() => onToggle(status)}
-            className={`h-9 gap-1.5 rounded-full px-2.5 font-medium text-xs ${active ? 'border-accent bg-accent-soft text-accent-ink' : 'text-ink-2'}`}
+            className={`gap-1.5 rounded-md font-medium text-xs md:h-7 md:px-2.5 ${
+              active
+                ? 'border-border-strong bg-surface-2 text-ink hover:bg-surface-2'
+                : 'border-transparent bg-transparent text-ink-3 opacity-75 hover:bg-surface-2/60 hover:text-ink-2'
+            }`}
           >
             <span
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${STATUS_DOT_COLORS[status]}`}
             />
-            <span>{`${APPOINTMENT_STATUS_LABELS[status]} ${typeof count === 'number' ? count : '—'}`}</span>
+            <span>{APPOINTMENT_STATUS_LABELS[status]}</span>{' '}
+            <span className="text-ink-3 tabular-nums">
+              {typeof count === 'number' ? count : '—'}
+            </span>
           </Button>
         );
       })}

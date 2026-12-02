@@ -88,7 +88,7 @@ function ProfessionalFilter({
       data-professional-filter
       // Celular: largura total abaixo da navegação de mês; desktop: largura
       // limitada (AGENDA-04). Por CSS, para o servidor já desenhar certo.
-      className="w-full md:max-w-56"
+      className="w-full md:h-8 md:max-w-56 md:py-1 md:text-xs"
     >
       <option value="">Todos os profissionais</option>
       {professionals.map((professional) => (
@@ -419,7 +419,7 @@ export function AgendaScreen({
         onDismissSeriesNotice={() => setSeriesNotice(null)}
       />
 
-      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
+      <div className="mb-3 flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
         <PeriodNav period={period} compact={compact} />
         <ProfessionalFilter
           professionals={professionals}

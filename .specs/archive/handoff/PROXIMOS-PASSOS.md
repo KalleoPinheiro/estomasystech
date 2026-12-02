@@ -11,7 +11,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 - **Produção:** v0.16.0, publicada em 2026-12-02: 2FA opcional para toda a equipe e desativação pela própria pessoa (#1090,
   ADR-118, sem migração) e título do diálogo no celular (#1092). Antes: v0.15.0 (2026-12-01), v0.14.1 (2026-11-30),
   v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
-- **Na `main`, fora da produção:** #933 (correção da corrida no teste do canal de e-mail), correção do portão para overrides de relaxamento do `biome.json` (`Refs #815`), correção do symlink de `.agents/skills/the-judge` no Stryker (#1104), e #815 domínios `financeiro` (3 arquivos), `equipe-parceiros` (4 arquivos) e `portal` (5 arquivos) pagos e removidos do `biome.json` (restam 44 arquivos). Última migração `0106`; a próxima livre é `0107` (reservar na issue).
+- **Na `main`, fora da produção:** #933 (correção da corrida no teste do canal de e-mail), #974 (filtros da agenda compactos, neutros e sem legenda duplicada — Opção 1), correção do portão para overrides de relaxamento do `biome.json` (`Refs #815`), correção do symlink de `.agents/skills/the-judge` no Stryker (#1104), e #815 domínios `financeiro` (3 arquivos), `equipe-parceiros` (4 arquivos) e `portal` (5 arquivos) pagos e removidos do `biome.json` (restam 44 arquivos). Última migração `0106`; a próxima livre é `0107` (reservar na issue).
 - **Release deploy** verifica a integridade (cifra, RLS e papéis) antes do backup: o dono não roda mais o script antes do clique.
 - **O que entrou na v0.15.0:** timbre da clínica nos documentos e nos PDFs (#965, #1077, `0103`), resumo da estomia na parte
   visível da tabela (#1071), cuidados para a família e metas do plano (#966, #1082, `0104` e `0105`), botão + Novo plano no
@@ -50,7 +50,7 @@ segurança e prontuário; B = agenda, CI instável e lint). A label `v0.17.0` no
 | 6 | **#958** discovery ICP-Brasil (levantamento, ADR e prova de conceito no receituário) | A, depois da #967 | P2, sem código na release. Se houver custo, a decisão vai ao dono antes de implementar. |
 | 7 | **Release v0.17.0:** validação em thread limpa (Playwright, 4 larguras) e `release:prepare` | A | Sai com pelo menos a parte 1 da #967 na `main` e validada; o ideal é com as quatro. |
 
-**Entram se o dono mandar o print:** #975 (edição da anotação, A, prontuário) e #974 (filtros, B, agenda). Ambas P2 e visíveis.
+**Entram se o dono mandar o print:** #975 (edição da anotação, A, prontuário; P2 visível). (#974 entregue na `main` em 2026-12-02.)
 
 Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que a staging está verde no HEAD.
 
