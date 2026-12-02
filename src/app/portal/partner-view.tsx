@@ -47,6 +47,118 @@ function partnerCredentials(partner: {
   return parts.length > 0 ? `${parts.join(' · ')} — ` : '';
 }
 
+type ReferredPatientEntry = PartnerPortalData['referredPatients'][number];
+
+function ReferredAppointments({
+  appointments,
+}: Pick<ReferredPatientEntry, 'appointments'>) {
+  return (
+    <div>
+      <h3 className="mb-2 font-semibold text-sm">Consultas</h3>
+      {appointments.length === 0 ? (
+        <EmptyState icon="pending" message="Nenhuma consulta." />
+      ) : (
+        <ul className="divide-y divide-border text-sm">
+          {appointments.map((appointment) => (
+            <li key={appointment.id} className="flex items-center gap-3 py-2">
+              <span className="flex-1">
+                {formatDateTime(appointment.startsAt)} — {appointment.procedure}
+              </span>
+              <StatusBadge
+                status={appointment.status}
+                label={
+                  APPOINTMENT_STATUS_LABELS[appointment.status] ??
+                  appointment.status
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ReferredConditions({
+  conditions,
+}: Pick<ReferredPatientEntry, 'conditions'>) {
+  return (
+    <div>
+      <h3 className="mb-2 font-semibold text-sm">Evolução clínica</h3>
+      {conditions.length === 0 ? (
+        <EmptyState icon="info" message="Nenhuma condição registrada." />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {conditions.map((entry) => (
+            <ConditionProgress key={entry.condition.id} {...entry} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReferredPatientDetails({
+  appointments,
+  conditions,
+}: Pick<ReferredPatientEntry, 'appointments' | 'conditions'>) {
+  return (
+    <div className="mt-4 flex flex-col gap-4 border-border border-t pt-4">
+      <ReferredAppointments appointments={appointments} />
+      <ReferredConditions conditions={conditions} />
+    </div>
+  );
+}
+
+function ReferredPatientCard({
+  entry,
+  isOpen,
+  onToggle,
+}: {
+  entry: ReferredPatientEntry;
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
+  const { patient, sharing, attended, appointments, conditions } = entry;
+  if (!sharing) {
+    return (
+      <NotSharedPatientCard fullName={patient.fullName} attended={attended} />
+    );
+  }
+
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <Button
+          type="button"
+          variant="ghost"
+          aria-expanded={isOpen}
+          onClick={onToggle}
+          className="flex h-auto w-full items-center justify-between whitespace-normal px-0 py-0 text-left"
+        >
+          <div>
+            <p className="font-medium">{patient.fullName}</p>
+            <p className="text-ink-3 text-xs">
+              {appointments.length} consulta(s) · {conditions.length}{' '}
+              condição(ões) em acompanhamento
+            </p>
+          </div>
+          <span className="font-medium text-accent-ink text-sm">
+            {isOpen ? 'Ocultar' : 'Ver evolução'}
+          </span>
+        </Button>
+
+        {isOpen && (
+          <ReferredPatientDetails
+            appointments={appointments}
+            conditions={conditions}
+          />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function PartnerPortalView({ data }: { data: PartnerPortalData }) {
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -66,102 +178,18 @@ export function PartnerPortalView({ data }: { data: PartnerPortalData }) {
         />
       ) : (
         <div className="flex flex-col gap-3">
-          {data.referredPatients.map(
-            ({ patient, sharing, attended, appointments, conditions }) => {
-              if (!sharing) {
-                return (
-                  <NotSharedPatientCard
-                    key={patient.id}
-                    fullName={patient.fullName}
-                    attended={attended}
-                  />
-                );
-              }
-              const isOpen = expanded === patient.id;
-              return (
-                <Card key={patient.id}>
-                  <CardContent className="p-4">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      aria-expanded={isOpen}
-                      onClick={() => setExpanded(isOpen ? null : patient.id)}
-                      className="flex h-auto w-full items-center justify-between whitespace-normal px-0 py-0 text-left"
-                    >
-                      <div>
-                        <p className="font-medium">{patient.fullName}</p>
-                        <p className="text-ink-3 text-xs">
-                          {appointments.length} consulta(s) ·{' '}
-                          {conditions.length} condição(ões) em acompanhamento
-                        </p>
-                      </div>
-                      <span className="font-medium text-accent-ink text-sm">
-                        {isOpen ? 'Ocultar' : 'Ver evolução'}
-                      </span>
-                    </Button>
-
-                    {isOpen && (
-                      <div className="mt-4 flex flex-col gap-4 border-border border-t pt-4">
-                        <div>
-                          <h3 className="mb-2 font-semibold text-sm">
-                            Consultas
-                          </h3>
-                          {appointments.length === 0 ? (
-                            <EmptyState
-                              icon="pending"
-                              message="Nenhuma consulta."
-                            />
-                          ) : (
-                            <ul className="divide-y divide-border text-sm">
-                              {appointments.map((appointment) => (
-                                <li
-                                  key={appointment.id}
-                                  className="flex items-center gap-3 py-2"
-                                >
-                                  <span className="flex-1">
-                                    {formatDateTime(appointment.startsAt)} —{' '}
-                                    {appointment.procedure}
-                                  </span>
-                                  <StatusBadge
-                                    status={appointment.status}
-                                    label={
-                                      APPOINTMENT_STATUS_LABELS[
-                                        appointment.status
-                                      ] ?? appointment.status
-                                    }
-                                  />
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                        <div>
-                          <h3 className="mb-2 font-semibold text-sm">
-                            Evolução clínica
-                          </h3>
-                          {conditions.length === 0 ? (
-                            <EmptyState
-                              icon="info"
-                              message="Nenhuma condição registrada."
-                            />
-                          ) : (
-                            <div className="flex flex-col gap-3">
-                              {conditions.map((entry) => (
-                                <ConditionProgress
-                                  key={entry.condition.id}
-                                  {...entry}
-                                />
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            },
-          )}
+          {data.referredPatients.map((entry) => {
+            const patientId = entry.patient.id;
+            const isOpen = expanded === patientId;
+            return (
+              <ReferredPatientCard
+                key={patientId}
+                entry={entry}
+                isOpen={isOpen}
+                onToggle={() => setExpanded(isOpen ? null : patientId)}
+              />
+            );
+          })}
         </div>
       )}
     </div>

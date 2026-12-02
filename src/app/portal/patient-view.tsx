@@ -64,6 +64,33 @@ export interface PatientPortalViewData {
   partnerConsent: PartnerShareConsentDto | null;
 }
 
+function partitionAppointments(
+  appointments: PortalAppointmentDto[],
+  nowMs: number,
+) {
+  const upcoming = appointments.filter(
+    (a) =>
+      new Date(a.startsAt).getTime() >= nowMs &&
+      (a.status === 'scheduled' || a.status === 'confirmed'),
+  );
+  // PORT-09: consulta cancelada pela clínica com data ainda futura fica
+  // separada — antes só aparecia enterrada em "Histórico", abaixo da
+  // evolução clínica, e o paciente podia aparecer presencialmente no dia
+  // errado.
+  // Cancelamento feito pelo próprio paciente no portal não é alerta: ele já
+  // sabe, e a consulta vai para o histórico como cancelada.
+  const cancelledUpcoming = appointments.filter(
+    (a) =>
+      new Date(a.startsAt).getTime() >= nowMs &&
+      a.status === 'cancelled' &&
+      a.cancelledBy !== 'patient',
+  );
+  const past = appointments.filter(
+    (a) => !upcoming.includes(a) && !cancelledUpcoming.includes(a),
+  );
+  return { upcoming, cancelledUpcoming, past };
+}
+
 /**
  * `onSwitchPatient` só existe para o responsável com mais de um paciente
  * (ADR-027): o aviso "acessando em nome de" fica sempre visível no topo.
@@ -83,51 +110,15 @@ export function PatientPortalView({
   nowMs: number;
   onSwitchPatient?: () => void;
 }) {
-  const { toast } = useToast();
   // Fonte única do consentimento na tela: o card de aceite e o envio de foto
   // (COMP3-01) leem o mesmo status, relido no servidor depois de cada aceite.
   // Autorização de imagem (#216): termo à parte; é ela que libera o envio de foto.
   const refresh = usePortalRefresh();
-  const [confirmError, setConfirmError] = useState<string | null>(null);
-
-  const confirmAppointment = async (appointment: PortalAppointmentDto) => {
-    try {
-      await apiFetch(
-        `/api/portal/patient/appointments/${appointment.id}/confirm`,
-        {
-          method: 'POST',
-        },
-      );
-      setConfirmError(null);
-      toast({ description: 'Presença confirmada', variant: 'success' });
-      refresh();
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro ao confirmar presença';
-      setConfirmError(message);
-      toast({ description: message, variant: 'danger' });
-    }
-  };
-
-  const upcoming = data.appointments.filter(
-    (a) =>
-      new Date(a.startsAt).getTime() >= nowMs &&
-      (a.status === 'scheduled' || a.status === 'confirmed'),
-  );
-  // PORT-09: consulta cancelada pela clínica com data ainda futura fica
-  // separada — antes só aparecia enterrada em "Histórico", abaixo da
-  // evolução clínica, e o paciente podia aparecer presencialmente no dia
-  // errado.
-  // Cancelamento feito pelo próprio paciente no portal não é alerta: ele já
-  // sabe, e a consulta vai para o histórico como cancelada.
-  const cancelledUpcoming = data.appointments.filter(
-    (a) =>
-      new Date(a.startsAt).getTime() >= nowMs &&
-      a.status === 'cancelled' &&
-      a.cancelledBy !== 'patient',
-  );
-  const past = data.appointments.filter(
-    (a) => !upcoming.includes(a) && !cancelledUpcoming.includes(a),
+  const actingFor = Boolean(data.actingFor);
+  const canDecide = !actingFor || Boolean(consent?.canSign);
+  const { upcoming, cancelledUpcoming, past } = partitionAppointments(
+    data.appointments,
+    nowMs,
   );
 
   return (
@@ -138,129 +129,39 @@ export function PatientPortalView({
           onSwitchPatient={onSwitchPatient}
         />
       )}
-      <Hero
-        className="pt-0 pb-2"
-        eyebrow={
-          data.actingFor ? 'Portal do responsável' : 'Portal do paciente'
-        }
-        title={
-          data.actingFor
-            ? data.patient.fullName
-            : `Olá, ${data.patient.fullName.split(' ')[0]}!`
-        }
-        description={
-          data.actingFor
-            ? 'Você acompanha as consultas e a evolução clínica deste paciente.'
-            : 'Acompanhe aqui suas consultas e sua evolução clínica.'
-        }
-      />
+      <PortalHero actingFor={actingFor} patientName={data.patient.fullName} />
 
       {data.guardianAccess && (
         <GuardianAccessNotice {...data.guardianAccess} onRevoked={refresh} />
       )}
 
-      {data.actingFor && !consent?.canSign ? (
-        <GuardianConsentNote status={consent} imageStatus={imageConsent} />
-      ) : (
-        <>
-          {data.actingFor ? (
-            <MinorRepresentativeNote patientName={data.patient.fullName} />
-          ) : (
-            <PrivacyNoticeCard />
-          )}
-          <ConsentCard
-            status={consent}
-            onAccepted={refresh}
-            asRepresentative={Boolean(data.actingFor)}
-          />
-          <ConsentCard
-            status={imageConsent}
-            onAccepted={refresh}
-            purpose="image"
-            asRepresentative={Boolean(data.actingFor)}
-          />
-        </>
-      )}
+      <ConsentSection
+        actingFor={actingFor}
+        patientName={data.patient.fullName}
+        consent={consent}
+        imageConsent={imageConsent}
+        onAccepted={refresh}
+      />
 
       <CancelledAppointmentsAlert appointments={cancelledUpcoming} />
 
-      <Section title="Próximas consultas">
-        {confirmError && <ErrorAlert message={confirmError} />}
-        {upcoming.length === 0 ? (
-          <EmptyState
-            icon="pending"
-            message="Nenhuma consulta agendada. Entre em contato com a clínica para agendar."
-          />
-        ) : (
-          <AppointmentList
-            appointments={upcoming}
-            onConfirm={(appointment) => void confirmAppointment(appointment)}
-            renderActions={(appointment) => (
-              <ChangeAppointment
-                appointment={appointment}
-                nowMs={nowMs}
-                noticeHours={data.changeNoticeHours}
-                onChanged={refresh}
-              />
-            )}
-          />
-        )}
-      </Section>
+      <UpcomingAppointmentsSection
+        upcoming={upcoming}
+        nowMs={nowMs}
+        changeNoticeHours={data.changeNoticeHours}
+        onRefresh={refresh}
+      />
 
-      {data.followUps.length > 0 && (
-        <Section title="Retornos recomendados">
-          <ul className="flex flex-col gap-2 text-sm">
-            {data.followUps.map((followUp) => (
-              <li
-                key={followUp.id}
-                className="rounded-lg border border-warning-soft bg-warning-soft px-3 py-2"
-              >
-                {followUp.reason} — até{' '}
-                <strong>{formatDate(followUp.dueDate)}</strong>
-                <ScheduleReturn
-                  followUpId={followUp.id}
-                  onScheduled={refresh}
-                  onWaitlistJoined={refresh}
-                />
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+      <FollowUpsSection followUps={data.followUps} onRefresh={refresh} />
 
       <MyWaitlist entries={waitlist} />
 
-      <Section title="Minha evolução clínica">
-        {data.conditions.length === 0 ? (
-          <EmptyState
-            icon="info"
-            message="Nenhuma condição em acompanhamento."
-          />
-        ) : (
-          <div className="flex flex-col gap-3">
-            {data.conditions.map((entry) => (
-              <div key={entry.condition.id}>
-                <ConditionProgress
-                  {...entry}
-                  photoUrlBase="/api/portal/patient/photos"
-                />
-                {entry.condition.status === 'active' && (
-                  <PatientPhotoUpload
-                    conditionId={entry.condition.id}
-                    consentPending={
-                      imageConsent !== null && !imageConsent.accepted
-                    }
-                    byGuardian={
-                      Boolean(data.actingFor) && !imageConsent?.canSign
-                    }
-                    onSent={refresh}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Section>
+      <ClinicalEvolutionSection
+        conditions={data.conditions}
+        imageConsent={imageConsent}
+        actingFor={actingFor}
+        onRefresh={refresh}
+      />
 
       <MyPrescriptions prescriptions={prescriptions} />
 
@@ -277,20 +178,210 @@ export function PatientPortalView({
       </Section>
 
       {/* O representante do menor também decide aqui (#375); o de adulto, não. */}
-      {(!data.actingFor || consent?.canSign) && (
+      {canDecide && (
         <>
           <PartnerConsentSection
             consent={partnerConsent}
-            asRepresentative={Boolean(data.actingFor)}
+            asRepresentative={actingFor}
           />
 
           <DataRights
             requests={dataRequests ?? []}
-            asRepresentative={Boolean(data.actingFor)}
+            asRepresentative={actingFor}
           />
         </>
       )}
     </div>
+  );
+}
+
+function PortalHero({
+  actingFor,
+  patientName,
+}: {
+  actingFor: boolean;
+  patientName: string;
+}) {
+  return (
+    <Hero
+      className="pt-0 pb-2"
+      eyebrow={actingFor ? 'Portal do responsável' : 'Portal do paciente'}
+      title={actingFor ? patientName : `Olá, ${patientName.split(' ')[0]}!`}
+      description={
+        actingFor
+          ? 'Você acompanha as consultas e a evolução clínica deste paciente.'
+          : 'Acompanhe aqui suas consultas e sua evolução clínica.'
+      }
+    />
+  );
+}
+
+function ConsentSection({
+  actingFor,
+  patientName,
+  consent,
+  imageConsent,
+  onAccepted,
+}: {
+  actingFor: boolean;
+  patientName: string;
+  consent: ConsentStatusDto | null;
+  imageConsent: ConsentStatusDto | null;
+  onAccepted: () => void;
+}) {
+  if (actingFor && !consent?.canSign) {
+    return <GuardianConsentNote status={consent} imageStatus={imageConsent} />;
+  }
+  return (
+    <>
+      {actingFor ? (
+        <MinorRepresentativeNote patientName={patientName} />
+      ) : (
+        <PrivacyNoticeCard />
+      )}
+      <ConsentCard
+        status={consent}
+        onAccepted={onAccepted}
+        asRepresentative={actingFor}
+      />
+      <ConsentCard
+        status={imageConsent}
+        onAccepted={onAccepted}
+        purpose="image"
+        asRepresentative={actingFor}
+      />
+    </>
+  );
+}
+
+function UpcomingAppointmentsSection({
+  upcoming,
+  nowMs,
+  changeNoticeHours,
+  onRefresh,
+}: {
+  upcoming: PortalAppointmentDto[];
+  nowMs: number;
+  changeNoticeHours: number;
+  onRefresh: () => void;
+}) {
+  const { toast } = useToast();
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  const confirmAppointment = async (appointment: PortalAppointmentDto) => {
+    try {
+      await apiFetch(
+        `/api/portal/patient/appointments/${appointment.id}/confirm`,
+        {
+          method: 'POST',
+        },
+      );
+      setConfirmError(null);
+      toast({ description: 'Presença confirmada', variant: 'success' });
+      onRefresh();
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Erro ao confirmar presença';
+      setConfirmError(message);
+      toast({ description: message, variant: 'danger' });
+    }
+  };
+
+  return (
+    <Section title="Próximas consultas">
+      {confirmError && <ErrorAlert message={confirmError} />}
+      {upcoming.length === 0 ? (
+        <EmptyState
+          icon="pending"
+          message="Nenhuma consulta agendada. Entre em contato com a clínica para agendar."
+        />
+      ) : (
+        <AppointmentList
+          appointments={upcoming}
+          onConfirm={(appointment) => void confirmAppointment(appointment)}
+          renderActions={(appointment) => (
+            <ChangeAppointment
+              appointment={appointment}
+              nowMs={nowMs}
+              noticeHours={changeNoticeHours}
+              onChanged={onRefresh}
+            />
+          )}
+        />
+      )}
+    </Section>
+  );
+}
+
+function FollowUpsSection({
+  followUps,
+  onRefresh,
+}: {
+  followUps: PatientPortalData['followUps'];
+  onRefresh: () => void;
+}) {
+  if (followUps.length === 0) return null;
+  return (
+    <Section title="Retornos recomendados">
+      <ul className="flex flex-col gap-2 text-sm">
+        {followUps.map((followUp) => (
+          <li
+            key={followUp.id}
+            className="rounded-lg border border-warning-soft bg-warning-soft px-3 py-2"
+          >
+            {followUp.reason} — até{' '}
+            <strong>{formatDate(followUp.dueDate)}</strong>
+            <ScheduleReturn
+              followUpId={followUp.id}
+              onScheduled={onRefresh}
+              onWaitlistJoined={onRefresh}
+            />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function ClinicalEvolutionSection({
+  conditions,
+  imageConsent,
+  actingFor,
+  onRefresh,
+}: {
+  conditions: PatientPortalData['conditions'];
+  imageConsent: ConsentStatusDto | null;
+  actingFor: boolean;
+  onRefresh: () => void;
+}) {
+  const consentPending = imageConsent !== null && !imageConsent.accepted;
+  const byGuardian = actingFor && !imageConsent?.canSign;
+
+  return (
+    <Section title="Minha evolução clínica">
+      {conditions.length === 0 ? (
+        <EmptyState icon="info" message="Nenhuma condição em acompanhamento." />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {conditions.map((entry) => (
+            <div key={entry.condition.id}>
+              <ConditionProgress
+                {...entry}
+                photoUrlBase="/api/portal/patient/photos"
+              />
+              {entry.condition.status === 'active' && (
+                <PatientPhotoUpload
+                  conditionId={entry.condition.id}
+                  consentPending={consentPending}
+                  byGuardian={byGuardian}
+                  onSent={onRefresh}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </Section>
   );
 }
 

@@ -31,6 +31,47 @@ function StaffNotice({ subject }: { subject: string }) {
   );
 }
 
+type SignedInSession = Awaited<ReturnType<typeof requireSignedInPage>>;
+
+async function renderPartnerPortal(session: SignedInSession) {
+  const partner = await loadBlock(() => loadPartnerPortal(session));
+  return partner.data ? (
+    <PartnerPortalView data={partner.data} />
+  ) : (
+    <ErrorAlert message={partner.error} />
+  );
+}
+
+async function renderPatientPortal(nowMs: number) {
+  const portalSession = await requirePatientPortalPage();
+  const view = await loadBlock(() => loadPatientPortalView(portalSession));
+  return view.data ? (
+    <PatientPortalView {...view.data} nowMs={nowMs} />
+  ) : (
+    <ErrorAlert message={view.error} />
+  );
+}
+
+async function renderGuardianPortal(nowMs: number) {
+  const portalSession = await requirePatientPortalPage();
+  const represented = await loadBlock(() =>
+    loadRepresentedPatients(portalSession),
+  );
+  if (!represented.data) return <ErrorAlert message={represented.error} />;
+  const chosen = represented.data.selectedPatientId;
+  const portal = chosen
+    ? await loadBlock(() => loadPatientPortalView(portalSession))
+    : null;
+  if (portal?.error) return <ErrorAlert message={portal.error} />;
+  return (
+    <GuardianPortalView
+      represented={represented.data}
+      portal={portal?.data ?? null}
+      nowMs={nowMs}
+    />
+  );
+}
+
 /**
  * Portal no servidor (#553, ADR-081): o papel vem da sessão, não de
  * `/api/portal/me`, e os dados do paciente, do responsável ou do parceiro
@@ -45,44 +86,9 @@ export default async function PortalPage() {
   // Instante da renderização: separa consultas futuras de passadas.
   const nowMs = Date.now();
 
-  if (session.role === 'partner') {
-    const partner = await loadBlock(() => loadPartnerPortal(session));
-    return partner.data ? (
-      <PartnerPortalView data={partner.data} />
-    ) : (
-      <ErrorAlert message={partner.error} />
-    );
-  }
-
-  if (session.role === 'patient') {
-    const portalSession = await requirePatientPortalPage();
-    const view = await loadBlock(() => loadPatientPortalView(portalSession));
-    return view.data ? (
-      <PatientPortalView {...view.data} nowMs={nowMs} />
-    ) : (
-      <ErrorAlert message={view.error} />
-    );
-  }
-
-  if (session.role === 'guardian') {
-    const portalSession = await requirePatientPortalPage();
-    const represented = await loadBlock(() =>
-      loadRepresentedPatients(portalSession),
-    );
-    if (!represented.data) return <ErrorAlert message={represented.error} />;
-    const chosen = represented.data.selectedPatientId;
-    const portal = chosen
-      ? await loadBlock(() => loadPatientPortalView(portalSession))
-      : null;
-    if (portal?.error) return <ErrorAlert message={portal.error} />;
-    return (
-      <GuardianPortalView
-        represented={represented.data}
-        portal={portal?.data ?? null}
-        nowMs={nowMs}
-      />
-    );
-  }
+  if (session.role === 'partner') return renderPartnerPortal(session);
+  if (session.role === 'patient') return renderPatientPortal(nowMs);
+  if (session.role === 'guardian') return renderGuardianPortal(nowMs);
 
   return <StaffNotice subject={session.subject} />;
 }
