@@ -16,6 +16,128 @@ export interface PayerValues {
 const toReais = (cents: number) => (cents / 100).toFixed(2);
 const toCents = (reais: string) => Math.round(Number(reais) * 100);
 
+function validatePayerCpf(payer: PayerValues): string | null {
+  try {
+    normalizeCpf(payer.cpf);
+    return null;
+  } catch (err) {
+    return err instanceof Error ? err.message : 'CPF inválido';
+  }
+}
+
+function OtherPayerFields({
+  payerError,
+  payerName,
+  payerCpf,
+  onNameChange,
+  onCpfChange,
+}: {
+  payerError: string | null;
+  payerName: string;
+  payerCpf: string;
+  onNameChange: (value: string) => void;
+  onCpfChange: (value: string) => void;
+}) {
+  return (
+    <>
+      {payerError && <ErrorAlert message={payerError} />}
+      <label className="font-medium text-sm">
+        Nome do pagador *
+        <Input
+          required
+          value={payerName}
+          onChange={(e) => onNameChange(e.target.value)}
+          className="mt-1"
+        />
+      </label>
+      <label className="font-medium text-sm">
+        CPF do pagador *
+        <Input
+          required
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="000.000.000-00"
+          value={payerCpf}
+          onChange={(e) => onCpfChange(e.target.value)}
+          className="mt-1"
+        />
+      </label>
+      <p className="text-ink-3 text-xs">
+        O recibo sai no nome do pagador, para ele usar no IRPF.
+      </p>
+    </>
+  );
+}
+
+function PaymentMethodButtons({
+  method,
+  disabled,
+  onSelect,
+}: {
+  method: string | null;
+  disabled: boolean;
+  onSelect: (key: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {Object.entries(PAYMENT_METHOD_LABELS).map(([key, label]) => (
+        <Button
+          key={key}
+          type="button"
+          disabled={disabled}
+          aria-pressed={method === key}
+          onClick={() => onSelect(key)}
+          variant={method === key ? 'accent' : 'outline'}
+          className="hover:bg-accent-soft"
+        >
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function PaymentConfirmation({
+  cents,
+  method,
+  otherPayer,
+  payerName,
+  patientName,
+  partial,
+  balanceCents,
+  busy,
+  onConfirm,
+}: {
+  cents: number;
+  method: string;
+  otherPayer: boolean;
+  payerName: string;
+  patientName?: string;
+  partial: boolean;
+  balanceCents: number;
+  busy: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <section
+      aria-label="Confirmar recebimento"
+      className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm"
+    >
+      <p>
+        Receber <strong>{formatCurrency(cents)}</strong> em{' '}
+        <strong>{PAYMENT_METHOD_LABELS[method] ?? method}</strong> de{' '}
+        {payerLabel(otherPayer, payerName, patientName ?? 'paciente')}
+        {partial
+          ? `; fica faltando ${formatCurrency(balanceCents - cents)}.`
+          : ' e quitar a fatura.'}
+      </p>
+      <Button type="button" disabled={busy} onClick={onConfirm}>
+        Confirmar recebimento
+      </Button>
+    </section>
+  );
+}
+
 /**
  * Recebimento: valor (padrão = saldo) e forma. Receber menos que o saldo é
  * pagamento parcial — a fatura continua pendente pelo restante.
@@ -46,13 +168,10 @@ export function PaymentForm({
   const pay = async () => {
     if (!method) return;
     const payer = otherPayer ? { name: payerName, cpf: payerCpf } : null;
-    if (payer) {
-      try {
-        normalizeCpf(payer.cpf);
-      } catch (err) {
-        setPayerError(err instanceof Error ? err.message : 'CPF inválido');
-        return;
-      }
+    const validationError = payer ? validatePayerCpf(payer) : null;
+    if (validationError) {
+      setPayerError(validationError);
+      return;
     }
     setPayerError(null);
     setBusy(true);
@@ -103,70 +222,31 @@ export function PaymentForm({
         Quem pagou não é o paciente
       </label>
       {otherPayer && (
-        <>
-          {payerError && <ErrorAlert message={payerError} />}
-          <label className="font-medium text-sm">
-            Nome do pagador *
-            <Input
-              required
-              value={payerName}
-              onChange={(e) => setPayerName(e.target.value)}
-              className="mt-1"
-            />
-          </label>
-          <label className="font-medium text-sm">
-            CPF do pagador *
-            <Input
-              required
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="000.000.000-00"
-              value={payerCpf}
-              onChange={(e) => setPayerCpf(e.target.value)}
-              className="mt-1"
-            />
-          </label>
-          <p className="text-ink-3 text-xs">
-            O recibo sai no nome do pagador, para ele usar no IRPF.
-          </p>
-        </>
+        <OtherPayerFields
+          payerError={payerError}
+          payerName={payerName}
+          payerCpf={payerCpf}
+          onNameChange={setPayerName}
+          onCpfChange={setPayerCpf}
+        />
       )}
-      <div className="grid grid-cols-2 gap-2">
-        {Object.entries(PAYMENT_METHOD_LABELS).map(([key, label]) => (
-          <Button
-            key={key}
-            type="button"
-            disabled={busy || invalidAmount}
-            aria-pressed={method === key}
-            onClick={() => setMethod(key)}
-            variant={method === key ? 'accent' : 'outline'}
-            className="hover:bg-accent-soft"
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      <PaymentMethodButtons
+        method={method}
+        disabled={busy || invalidAmount}
+        onSelect={setMethod}
+      />
       {method && !invalidAmount && (
-        <section
-          aria-label="Confirmar recebimento"
-          className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm"
-        >
-          <p>
-            Receber <strong>{formatCurrency(cents)}</strong> em{' '}
-            <strong>{PAYMENT_METHOD_LABELS[method] ?? method}</strong> de{' '}
-            {payerLabel(
-              otherPayer,
-              payerName,
-              invoice.patientName ?? 'paciente',
-            )}
-            {partial
-              ? `; fica faltando ${formatCurrency(invoice.balanceCents - cents)}.`
-              : ' e quitar a fatura.'}
-          </p>
-          <Button type="button" disabled={busy} onClick={() => void pay()}>
-            Confirmar recebimento
-          </Button>
-        </section>
+        <PaymentConfirmation
+          cents={cents}
+          method={method}
+          otherPayer={otherPayer}
+          payerName={payerName}
+          patientName={invoice.patientName}
+          partial={partial}
+          balanceCents={invoice.balanceCents}
+          busy={busy}
+          onConfirm={() => void pay()}
+        />
       )}
     </div>
   );

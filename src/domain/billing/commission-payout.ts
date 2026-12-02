@@ -88,6 +88,56 @@ const toItem = (
 const sum = (items: PayoutItem[]): number =>
   items.reduce((total, item) => total + item.commissionCents, 0);
 
+function indexPaidItems(paid: PaidItemRef[]): {
+  paidSessions: Map<string, number>;
+  reversed: Set<string>;
+} {
+  const paidSessions = new Map<string, number>();
+  const reversed = new Set<string>();
+  for (const item of paid) {
+    if (item.kind === 'session') {
+      paidSessions.set(item.appointmentId, item.commissionCents);
+    } else {
+      reversed.add(item.appointmentId);
+    }
+  }
+  return { paidSessions, reversed };
+}
+
+function classifySession(
+  session: ProducedSession,
+  paidSessions: Map<string, number>,
+  reversed: Set<string>,
+  rule: CommissionRule,
+  now: Date,
+): { bucket: 'payable' | 'pending'; item: PayoutItem } | null {
+  const valuation = valueSession(session, now);
+  const paidCents = paidSessions.get(session.appointmentId);
+  if (paidCents !== undefined) {
+    if (valuation.release === 'void' && !reversed.has(session.appointmentId)) {
+      return {
+        bucket: 'payable',
+        item: toItem(session, 'reversal', 0, -paidCents),
+      };
+    }
+    return null;
+  }
+  const commission = sessionCommission(rule, valuation);
+  const item = toItem(
+    session,
+    'session',
+    valuation.commissionBaseCents,
+    commission,
+  );
+  if (valuation.release === 'released' && commission > 0) {
+    return { bucket: 'payable', item };
+  }
+  if (valuation.release === 'pending') {
+    return { bucket: 'pending', item };
+  }
+  return null;
+}
+
 /**
  * Extrato de um profissional: `sessions` são as dele até o corte do mês;
  * `paid` são os itens já pagos (de qualquer fechamento).
@@ -98,42 +148,20 @@ export function buildStatement(
   rule: CommissionRule,
   now: Date,
 ): PayoutStatement {
-  const paidSessions = new Map<string, number>();
-  const reversed = new Set<string>();
-  for (const item of paid) {
-    if (item.kind === 'session') {
-      paidSessions.set(item.appointmentId, item.commissionCents);
-    } else {
-      reversed.add(item.appointmentId);
-    }
-  }
-
+  const { paidSessions, reversed } = indexPaidItems(paid);
   const payable: PayoutItem[] = [];
   const pending: PayoutItem[] = [];
   for (const session of sessions) {
-    const valuation = valueSession(session, now);
-    const paidCents = paidSessions.get(session.appointmentId);
-    if (paidCents !== undefined) {
-      if (
-        valuation.release === 'void' &&
-        !reversed.has(session.appointmentId)
-      ) {
-        payable.push(toItem(session, 'reversal', 0, -paidCents));
-      }
-      continue;
-    }
-    const commission = sessionCommission(rule, valuation);
-    const item = toItem(
+    const classified = classifySession(
       session,
-      'session',
-      valuation.commissionBaseCents,
-      commission,
+      paidSessions,
+      reversed,
+      rule,
+      now,
     );
-    if (valuation.release === 'released' && commission > 0) {
-      payable.push(item);
-    } else if (valuation.release === 'pending') {
-      pending.push(item);
-    }
+    if (!classified) continue;
+    const target = classified.bucket === 'payable' ? payable : pending;
+    target.push(classified.item);
   }
 
   const byDate = (a: PayoutItem, b: PayoutItem) =>

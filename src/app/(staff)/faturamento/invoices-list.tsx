@@ -218,6 +218,32 @@ interface LoadedPages {
   cursor: string | null;
 }
 
+function buildPaymentChange(
+  amountCents: number,
+  balanceCents: number,
+  method: PaymentMethod,
+  payer: PayerValues | null,
+) {
+  const payerFields = payer
+    ? { payerName: payer.name, payerCpf: payer.cpf }
+    : {};
+  // Saldo inteiro = quitar (fluxo histórico); qualquer outro valor vai como
+  // parcial e o servidor recusa o que passa do saldo (FIN-RN-02), nunca
+  // vira quitação silenciosa (#466).
+  const partial = amountCents !== balanceCents;
+  return {
+    partial,
+    change: partial
+      ? ({
+          action: 'pay_partial',
+          amountCents,
+          method,
+          ...payerFields,
+        } as const)
+      : ({ action: 'pay', method, ...payerFields } as const),
+  };
+}
+
 /**
  * Lista de faturas: a primeira página vem do servidor (o HTML já traz as
  * linhas) e «Carregar mais» busca as seguintes por cursor na API (única
@@ -281,31 +307,14 @@ export function InvoicesList({
     method: string,
     payer: PayerValues | null,
   ) => {
-    const payerFields = payer
-      ? { payerName: payer.name, payerCpf: payer.cpf }
-      : {};
-    // Saldo inteiro = quitar (fluxo histórico); qualquer outro valor vai como
-    // parcial e o servidor recusa o que passa do saldo (FIN-RN-02), nunca
-    // vira quitação silenciosa (#466).
-    const partial = amountCents !== invoice.balanceCents;
+    const { partial, change } = buildPaymentChange(
+      amountCents,
+      invoice.balanceCents,
+      method as PaymentMethod,
+      payer,
+    );
     try {
-      await unwrapAction(
-        updateInvoice({
-          id: invoice.id,
-          change: partial
-            ? {
-                action: 'pay_partial',
-                amountCents,
-                method: method as PaymentMethod,
-                ...payerFields,
-              }
-            : {
-                action: 'pay',
-                method: method as PaymentMethod,
-                ...payerFields,
-              },
-        }),
-      );
+      await unwrapAction(updateInvoice({ id: invoice.id, change }));
       toast({
         description: partial
           ? 'Pagamento parcial registrado'
