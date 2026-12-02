@@ -37,12 +37,11 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
 
 | Onde | O quê |
 | --- | --- |
-| Produção | **v0.15.0** (publicada em 2026-12-01). |
-| `main` | **v0.16.0 preparada** (PR #1094, `chore(release): v0.16.0`): 2FA opcional para toda a equipe e desativação pela própria pessoa (#1090, ADR-118, sem migração) e o título do diálogo no celular (#1092). Aguarda o deploy do dono. |
-| `main` congelada | Até o dono publicar a v0.16.0: **ninguém mergeia na `main`**. Pode abrir PR e deixar o CI rodar. |
+| Produção | **v0.16.0** (publicada em 2026-12-02): 2FA opcional para toda a equipe e desativação pela própria pessoa (#1090, ADR-118, sem migração) e o título do diálogo no celular (#1092). Antes: v0.15.0 (2026-12-01). |
+| `main` | Liberada. Nada na `main` fora da produção. |
 | Em andamento (Agente A) | Automação da verificação de integridade pré-release (scripts de produção e workflow). Domínio reservado: release/infra. |
 | Última migração | `drizzle/0106_catalogo-versao.sql`. A próxima livre é `0107`, a reservar (ver § 4). |
-| Depois do deploy | Fechar à mão #1090 e #1092 (o `Closes #N` do squash não fecha) e mover as EST para "Em produção". |
+| Pós-release da v0.16.0 | Fechar à mão #1090 e #1092 se ainda abertas (o `Closes #N` do squash não fecha) e mover as EST para "Em produção". |
 
 ## 3. Fluxo de entrega (ADR-109) em uma tela
 
@@ -77,7 +76,7 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
 | **Número de migração** | Próximo livre = maior arquivo em `drizzle/` + reservas abertas nas issues. Reserve o número no mesmo comentário. |
 | **Arquivos globais** | `AGENTS.md`, `CONTEXT.md`, `.specs/STATE.md`, `PROXIMOS-PASSOS.md`, `package.json`, `drizzle/meta/*` e workflows: edite só o trecho seu e faça merge da `main` antes do push. |
 | **Publicação em curso** | Enquanto um agente prepara ou publica release (PR `chore(release)` aberto ou dono avisou), o outro **não mexe no GitHub**: sem push, merge, comentário ou issue, até o aviso de fim. |
-| **`main` congelada** | Quando o dono congelar (como agora, até a v0.16.0), abra PR mas não mergeie. |
+| **`main` congelada** | Quando o dono congelar a `main` (ex.: entre preparar e publicar uma release), abra PR mas não mergeie. |
 | **Linear e issues em dia** | A cada entrega: issue com o que foi feito, EST no estado certo. Criar issue no GitHub gera a EST sozinha em Triage: mova para Backlog com prioridade (P1 Alta, P2 Média, P3 Baixa). |
 | **Homologação** | Estado da EST para "na `main`, ainda não em produção". A integração GitHub↔Linear joga para "Em produção" no merge: **mova à mão para Homologação**. Depois do deploy, para "Em produção". |
 | **Escopo de produto** | Decisão de produto não é do agente (regra 5): registre como pergunta aberta na issue. Escolha técnica dentro da issue você decide, documenta (ADR ou doc do domínio) e segue. |
