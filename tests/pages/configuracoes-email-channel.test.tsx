@@ -294,16 +294,19 @@ describe('Feature: seção "Canal de e-mail" em /configuracoes (C3, #266)', () =
   );
 
   it('carregando mostra LoadingIndicator; falha mostra ErrorAlert com a mensagem da API', async () => {
-    let release: (value: unknown) => void = () => undefined;
-    mockFetch({
-      [`GET ${ENDPOINT}`]: () =>
-        new Promise((resolve) => {
-          release = resolve;
-        }),
+    let release!: (value: unknown) => void;
+    const pending = new Promise((resolve) => {
+      release = resolve;
+    });
+    const calls = mockFetch({
+      [`GET ${ENDPOINT}`]: () => pending,
     });
     renderSection();
 
     expect(await screen.findByText('Carregando…')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(calls.some((c) => c.url === ENDPOINT)).toBe(true),
+    );
     release(failEnvelope(500, 'Erro interno do servidor'));
 
     const alert = await findAlertWithText('Erro interno do servidor');
