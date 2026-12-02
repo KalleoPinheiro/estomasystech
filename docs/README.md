@@ -227,6 +227,7 @@ Auditoria é **entrada** de planejamento, nunca pedido de trabalho por si só.
 | [`agents/coordenacao.md`](agents/coordenacao.md) | papel do coordenador, regras, fluxo de release, política do gate |
 | [`agents/estado-v0.4.0.md`](agents/estado-v0.4.0.md) | release aberta: mergeados, em andamento, fila, decisões PO |
 | [`agents/briefs-v0.4.0-leva2.md`](agents/briefs-v0.4.0-leva2.md) | briefs executáveis das issues da leva 2 |
+| [`agents/handoff-outra-llm.md`](agents/handoff-outra-llm.md) | dois agentes de LLM: fluxo, regras de divisão, armadilhas e fila por domínio |
 | [`agents/domain.md`](agents/domain.md) | glossário e ADRs |
 | [`agents/planning.md`](agents/planning.md) | onde vive cada tipo de plano; os dois logs de decisão |
 | [`agents/issue-tracker.md`](agents/issue-tracker.md) | issues no GitHub |
