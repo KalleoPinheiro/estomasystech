@@ -1,6 +1,6 @@
 # Próximos passos (fila única de passagem de bastão, ADR-109)
 
-Atualizada em 2026-12-01, depois da v0.15.0. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
+Atualizada em 2026-12-02, depois da v0.16.0, com o backlog da v0.17.0. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
 PR (tira o que entregou, move o que mudou, acrescenta o que surgiu). Curto, em lista, sem nome de fornecedor.
 O remoto e as issues valem se divergirem; quem notar corrige aqui.
 Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
@@ -8,11 +8,11 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 
 ## Estado
 
-- **Produção:** v0.15.0, publicada em 2026-12-01 pelo *Release deploy* (PR #1087, staging verde em `669b8f4`, rollback =
-  redeploy da v0.14.1: as migrações `0103` a `0106` são só aditivas). Antes: v0.14.1 (2026-11-30, rollback = backup por causa
-  da `0096`), v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
-- **Na `main`, fora da produção (Homologação):** 2FA opcional para toda a equipe e desativação pela própria pessoa em
-  Minha conta (#1090, ADR-118, classe 3, sem migração). Validar em thread limpa (Playwright, 4 larguras) antes do release.
+- **Produção:** v0.16.0, publicada em 2026-12-02: 2FA opcional para toda a equipe e desativação pela própria pessoa (#1090,
+  ADR-118, sem migração) e título do diálogo no celular (#1092). Antes: v0.15.0 (2026-12-01), v0.14.1 (2026-11-30),
+  v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
+- **Na `main`, fora da produção:** nada. Última migração `0106`; a próxima livre é `0107` (reservar na issue).
+- **Release deploy** verifica a integridade (cifra, RLS e papéis) antes do backup: o dono não roda mais o script antes do clique.
 - **O que entrou na v0.15.0:** timbre da clínica nos documentos e nos PDFs (#965, #1077, `0103`), resumo da estomia na parte
   visível da tabela (#1071), cuidados para a família e metas do plano (#966, #1082, `0104` e `0105`), botão + Novo plano no
   celular (#1084) e trava de versão do catálogo de diagnósticos (#1080, `0106`). Issues fechadas à mão.
@@ -33,22 +33,41 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
   CI verde. Classe 3 espera o clique no Environment `aprovacao-classe-3`, com o link do job e só com o CI verde. Staging publica
   sozinha a cada merge na `main`. Produção sai pelo workflow *Release deploy*, com o clique no Environment `producao`.
 
-## Fila (ordem)
+## Fila da v0.17.0 (ordem)
 
-1. **Depois:** #967 (anamnese estruturada e exames em série), #958 e #976 (discovery). #966 entregue em duas partes: cuidados para a família (PRO-RN-55) e metas do plano (PRO-RN-56).
-   #961 espera a #376. #968 precisa de print e depende do EST-16. #974 e #975 precisam de print.
-2. **Release seguinte:** quando houver mudança visível na `main`, `release:prepare` e *Release deploy*.
-   Antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que a staging está verde no HEAD.
-   Desde o PR da integridade automática, o *Release deploy* verifica a integridade (cifra, RLS e papéis) antes do backup e
-   reprova sozinho: o dono não roda mais o script de integridade antes do clique. Depois do merge, o dono reinstala o
-   `ci-migrate.sh` no VPS **uma vez** (producao.md § 4.9, passo 2, só a linha do `install`); sem isso o passo reprova.
-3. **Espera decisão do dono** (regra 5): RM-14 WhatsApp com template da Meta, RM-05 pagamento online (PSP) e RM-17 TISS.
-4. **Abertas sem urgência:** #933 (shard intermitente), #815, #651, #650, #862.
+Triagem de 2026-12-02. Não há P1 de segurança aberto; se surgir, passa na frente de tudo. A release só sai com mudança
+visível para a clínica: aqui, a anamnese estruturada (#967), fatiada em quatro entregas pequenas, cada uma visível sozinha.
+Quem pega segue a divisão de [`handoff-outra-llm.md`](../../../docs/agents/handoff-outra-llm.md) § 5 (A = release, infra,
+segurança e prontuário; B = agenda, CI instável e lint). A label `v0.17.0` no Linear marca o que entra.
+
+| # | Item | Quem | Por quê |
+| --- | --- | --- | --- |
+| 1 | **#967 parte 1:** comorbidades (DM, HAS, DAP, IVC, neuropatia, renal, hepática, imunossupressão, câncer) e medicamentos que atrasam a cicatrização em lista fechada, texto livre preservado | A | Entrega visível da release e base das outras partes. Migração aditiva `0107`. Campo clínico cifrado na recifra = provável classe 3. |
+| 2 | **#933** shard de cobertura intermitente | B | P2 de CI: cada rerun custa minutos e mascara falha real. Corre em paralelo, em domínio separado. |
+| 3 | **#967 parte 2:** peso, altura, IMC e alerta de perda ponderal (5% ou mais em 3 meses) | A | Visível e traz o primeiro alerta automático da anamnese. Depende da parte 1. |
+| 4 | **#967 parte 3:** pulsos por artéria, TEC, ITB com faixa, edema em cruzes e sensibilidade (monofilamento, diapasão, térmica) | A | Visível; o ITB orienta a indicação de terapia compressiva na úlcera venosa. Depende da parte 1. |
+| 5 | **#967 parte 4:** tabela de exames laboratoriais por data (hemograma, PCR, HbA1c, albumina e outros), com valor de referência | A | Visível e fecha a #967. Tabela nova: conferir se entra na recifra (classe 3). |
+| 6 | **#815** passivo de complexidade, um PR por domínio fora do prontuário (estoque, financeiro, relatórios ou equipe-parceiros) | B | P3, mas é o que B faz sem colidir com A. Até dois domínios nesta release. |
+| 7 | **#958** discovery ICP-Brasil (levantamento, ADR e prova de conceito no receituário) | A, depois da #967 | P2, sem código na release. Se houver custo, a decisão vai ao dono antes de implementar. |
+| 8 | **Release v0.17.0:** validação em thread limpa (Playwright, 4 larguras) e `release:prepare` | A | Sai com pelo menos a parte 1 da #967 na `main` e validada; o ideal é com as quatro. |
+
+**Entram se o dono mandar o print:** #975 (edição da anotação, A, prontuário) e #974 (filtros, B, agenda). Ambas P2 e visíveis.
+
+Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que a staging está verde no HEAD.
+
+## Fora da v0.17.0
+
+- **#968** (Google Agenda na produção) e **EST-16** (credenciais): fora a pedido do dono; faltam o print e as credenciais.
+- **#376** (parecer jurídico) e **#961** (termos por procedimento, bloqueada pela #376): fora a pedido do dono.
+- **#976** discovery Cutimed Wound Navigator: P3, depois da #958.
+- **#862**, **#651** e **#650**: P3 de teste e desempenho sem falha nova; voltam se repetirem.
+- **RM-14** WhatsApp com template da Meta, **RM-05** pagamento online e **RM-17** TISS: esperam decisão do dono (regra 5).
 
 ## Espera o dono
 
-- **#376** (parecer jurídico, condição para paciente real), **#654** (rotina mensal de 2026-11)
+- **#376** (parecer jurídico, condição para paciente real), **#654** (rotina mensal de 2026-11, ainda aberta)
   e EST-16 (credenciais do Google Agenda em produção).
+- Prints da #975, #974 e #968.
 - Atualizar o Traefik (3.7.15 para 3.7.16) em horário calmo e endurecer o SSH do VPS, conforme combinado (a #867 foi fechada em
   2026-11-15; reabrir se o endurecimento ainda não foi feito).
 - P1 de segurança vem antes de tela, desempenho ou dívida. Mobile first. Cobertura: piso 90% global e 100% no
