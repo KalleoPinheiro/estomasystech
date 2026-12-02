@@ -136,12 +136,31 @@ const pickLimit = (k: string, v: unknown) => (LIMIT_OPTIONS.has(k) ? asNumber(v)
 const pickIncludes = (k: string, v: unknown) => (k === 'includes' && Array.isArray(v) ? strings(v) : undefined);
 const pickPreset = (k: string, v: unknown) => (k === 'preset' && typeof v === 'string' ? v : undefined);
 
+const OVERRIDE_PATH = /^\.overrides\[(\d+)\](?:\.|$)/;
+const overrideIndex = (path: string): number | null => {
+  const m = OVERRIDE_PATH.exec(path);
+  return m?.[1] ? Number(m[1]) : null;
+};
+const overrideAt = (root: unknown, index: number): unknown => {
+  const overrides = obj(root).overrides;
+  return Array.isArray(overrides) ? overrides[index] : undefined;
+};
+/** Override de relaxamento (`warn`, `off` ou `enabled: false`, sem nenhuma regra em `error`/`enabled: true`). */
+function isRelaxingOverride(node: unknown): boolean {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) return false;
+  const c = lintCounts(node, '', emptyCounts());
+  return (c.loose.size > 0 || c.off.size > 0) && c.error.size === 0 && c.on.size === 0;
+}
+
 function biomeOptionFindings(base: unknown, head: unknown, push: Push): void {
   const after = collect(head, '', pickLimit, new Map());
   for (const [path, before] of collect(base, '', pickLimit, new Map())) {
     const now = after.get(path);
-    if (now === undefined) push('limite-de-lint-removido', 'hard', path);
-    else if (now > before) push('limite-de-lint-aumentado', 'hard', `${path}: ${before} → ${now}`);
+    if (now === undefined) {
+      const idx = overrideIndex(path);
+      if (idx !== null && isRelaxingOverride(overrideAt(base, idx)) && overrideAt(head, idx) === undefined) continue;
+      push('limite-de-lint-removido', 'hard', path);
+    } else if (now > before) push('limite-de-lint-aumentado', 'hard', `${path}: ${before} → ${now}`);
   }
 }
 
@@ -156,13 +175,37 @@ function includesFindings(path: string, old: string[], after: string[], push: Pu
   if (sameSet && !sameOrder(old, after)) push('escopo-de-lint-reordenado', 'hard', path);
 }
 
-/** `includes` de override que some passa a valer para todos os arquivos (só o `files.includes` ausente alarga o lint). */
+/** Override de relaxamento (`warn`/`off`/`enabled: false`): entrada positiva nova ou `!` removido alarga a exceção; remover positiva endurece. */
+function relaxingIncludesFindings(path: string, old: string[], after: string[], push: Push): void {
+  const had = new Set(old);
+  const kept = new Set(after);
+  for (const e of after) if (!e.startsWith('!') && !had.has(e)) push('escopo-de-lint-reduzido', 'hard', e);
+  for (const e of old) if (e.startsWith('!') && !kept.has(e)) push('escopo-de-lint-reduzido', 'hard', e);
+  const sameSet = old.length === after.length && old.every((e) => kept.has(e));
+  if (sameSet && !sameOrder(old, after)) push('escopo-de-lint-reordenado', 'hard', path);
+}
+
+/** `includes` de override que some passa a valer para todos os arquivos (salvo `files.includes` ou override de relaxamento inteiro removido). */
 function biomeIncludesFindings(base: unknown, head: unknown, push: Push): void {
   const before = collect(base, '', pickIncludes, new Map());
   const after = collect(head, '', pickIncludes, new Map());
-  for (const [path, list] of after) includesFindings(path, before.get(path) ?? [], list, push);
-  for (const path of before.keys())
-    if (!after.has(path) && path !== '.files.includes') push('escopo-de-lint-reduzido', 'hard', path);
+  for (const [path, list] of after) {
+    const idx = overrideIndex(path);
+    const oldList = before.get(path);
+    if (idx !== null && isRelaxingOverride(overrideAt(base, idx))) {
+      if (oldList !== undefined) relaxingIncludesFindings(path, oldList, list, push);
+    } else if (idx !== null && isRelaxingOverride(overrideAt(head, idx)) && oldList === undefined) {
+      continue;
+    } else {
+      includesFindings(path, oldList ?? [], list, push);
+    }
+  }
+  for (const path of before.keys()) {
+    if (after.has(path) || path === '.files.includes') continue;
+    const idx = overrideIndex(path);
+    if (idx !== null && isRelaxingOverride(overrideAt(base, idx)) && overrideAt(head, idx) === undefined) continue;
+    push('escopo-de-lint-reduzido', 'hard', path);
+  }
 }
 
 /** `preset: none` desliga o conjunto; outro valor (ou preset que some) muda as regras ativas e pede `GATE-ALTERADO:`. */

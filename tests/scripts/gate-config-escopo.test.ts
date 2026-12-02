@@ -150,6 +150,126 @@ describe('Regra 8: biome.json, limites, escopo e preset (#832)', () => {
       rules('biome.json', biome({}), `\uFEFF${biome({ complexity: 15 })}`),
     ).toEqual(['hard:limite-de-lint-aumentado']);
   });
+  it('quando remove entrada positiva de override de relaxamento (passivo #815), passa', () => {
+    const warnOverride = (includes: string[]) =>
+      JSON.stringify({
+        overrides: [
+          {
+            includes,
+            linter: {
+              rules: {
+                complexity: {
+                  noExcessiveCognitiveComplexity: {
+                    level: 'warn',
+                    options: { maxAllowedComplexity: 10 },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      });
+    expect(
+      rules(
+        'biome.json',
+        warnOverride(['src/a.ts', 'src/b.ts']),
+        warnOverride(['src/a.ts']),
+      ),
+    ).toEqual([]);
+  });
+  it('quando esvazia/remove o override de relaxamento inteiro no final da #815, passa', () => {
+    const base = JSON.stringify({
+      overrides: [
+        {
+          includes: ['src/a.ts'],
+          linter: {
+            rules: {
+              complexity: {
+                noExcessiveCognitiveComplexity: {
+                  level: 'warn',
+                  options: { maxAllowedComplexity: 10 },
+                },
+              },
+            },
+          },
+        },
+      ],
+    });
+    const head = JSON.stringify({ overrides: [] });
+    expect(rules('biome.json', base, head)).toEqual([]);
+  });
+  it('quando adiciona entrada positiva ou remove exclusão "!" em override de relaxamento, é proibido', () => {
+    const warnOverride = (includes: string[]) =>
+      JSON.stringify({
+        overrides: [
+          {
+            includes,
+            linter: {
+              rules: {
+                complexity: {
+                  noExcessiveCognitiveComplexity: {
+                    level: 'warn',
+                    options: { maxAllowedComplexity: 10 },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      });
+    expect(
+      rules(
+        'biome.json',
+        warnOverride(['src/a.ts']),
+        warnOverride(['src/a.ts', 'src/c.ts']),
+      ),
+    ).toEqual(['hard:escopo-de-lint-reduzido']);
+    expect(
+      rules(
+        'biome.json',
+        warnOverride(['src/a.ts', '!src/b.ts']),
+        warnOverride(['src/a.ts']),
+      ),
+    ).toEqual(['hard:escopo-de-lint-reduzido']);
+  });
+  it('quando remove includes mantendo o override de relaxamento, continua proibido', () => {
+    const base = JSON.stringify({
+      overrides: [{ includes: ['src/a.ts'], linter: { enabled: false } }],
+    });
+    const head = JSON.stringify({
+      overrides: [{ linter: { enabled: false } }],
+    });
+    expect(rules('biome.json', base, head)).toEqual([
+      'hard:escopo-de-lint-reduzido',
+    ]);
+  });
+  it('quando remove entrada positiva de override em error, continua proibido', () => {
+    const errOverride = (includes: string[]) =>
+      JSON.stringify({
+        overrides: [
+          {
+            includes,
+            linter: {
+              rules: {
+                complexity: {
+                  noExcessiveLinesPerFunction: {
+                    level: 'error',
+                    options: { maxLines: 320 },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      });
+    expect(
+      rules(
+        'biome.json',
+        errOverride(['**/*.tsx', '**/*.ts']),
+        errOverride(['**/*.tsx']),
+      ),
+    ).toEqual(['hard:escopo-de-lint-reduzido']);
+  });
 });
 
 describe('Regra 8: stryker.config.json, ignores e mutantes excluídos (#832)', () => {
