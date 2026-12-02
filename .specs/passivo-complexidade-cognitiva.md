@@ -1,7 +1,7 @@
 # Passivo de complexidade cognitiva (#731)
 
 Medido em 2026-11-14 na `release/v0.7.0` (ae82b7c) com `complexity/noExcessiveCognitiveComplexity`
-(máximo 10). **71 funções em 56 arquivos de `src/`** passam de 10 (maior: 35). O `biome.json` liga a regra
+(máximo 10). Eram **71 funções em 56 arquivos de `src/`** acima de 10 (maior: 35); **3 arquivos do domínio `financeiro`** pagos em 2026-12-02 (restam **53 arquivos**). O `biome.json` liga a regra
 como `error` em todo `src/`; os arquivos abaixo ficam em `warn` numa lista de `overrides`, sem `biome-ignore`.
 `tests/**` fica fora da regra, como já está a regra de linhas.
 
@@ -29,12 +29,10 @@ Nunca acrescente arquivo à lista para fazer o lint passar: código novo nasce �
 | 16 | `src/app/(staff)/pacientes/[id]/care-plans-section.tsx` |
 | 16 | `src/app/(staff)/pacientes/patient-form.tsx` |
 | 16 | `src/app/api/patients/[id]/route.ts` |
-| 16 | `src/domain/billing/commission-payout.ts` |
 | 15 | `src/app/(staff)/pacientes/[id]/patient-record-client.tsx` |
 | 15 | `src/app/api/appointments/[id]/route.ts` |
 | 15 | `src/application/auth/create-account.ts` |
 | 15 | `src/lib/use-api-query.ts` |
-| 14 | `src/app/(staff)/faturamento/invoice-adjust-forms.tsx` |
 | 14 | `src/app/(staff)/parceiros/partners-board.tsx` |
 | 14 | `src/app/portal/page.tsx` |
 | 14 | `src/components/summary-card.tsx` |
@@ -62,7 +60,6 @@ Nunca acrescente arquivo à lista para fazer o lint passar: código novo nasce �
 | 11 | `src/app/(staff)/_hoje/follow-up-row-actions.tsx` |
 | 11 | `src/app/(staff)/agenda/waitlist-panel.tsx` |
 | 11 | `src/app/(staff)/auditoria/page.tsx` |
-| 11 | `src/app/(staff)/faturamento/invoices-list.tsx` |
 | 11 | `src/app/(staff)/majority-review-card.tsx` |
 | 11 | `src/app/(staff)/pacientes/[id]/guardian-panel.tsx` |
 | 11 | `src/app/api/patients/route.ts` |
