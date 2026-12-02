@@ -34,11 +34,11 @@ export function PeriodNav({
         onClick={() => period.shift(-1)}
         aria-label={unit.prev}
         variant="outline"
-        className="hover:bg-surface-2"
+        className="hover:bg-surface-2 md:h-8 md:w-8 md:p-0"
       >
         <Icon name="chevron-left" />
       </Button>
-      <span className="min-w-48 flex-1 text-center font-semibold text-lg md:flex-none">
+      <span className="min-w-48 flex-1 text-center font-semibold text-base md:flex-none md:text-lg">
         {period.label}
       </span>
       <Button
@@ -46,35 +46,43 @@ export function PeriodNav({
         onClick={() => period.shift(1)}
         aria-label={unit.next}
         variant="outline"
-        className="hover:bg-surface-2"
+        className="hover:bg-surface-2 md:h-8 md:w-8 md:p-0"
       >
         <Icon name="chevron-right" />
       </Button>
       <fieldset
-        className="m-0 flex min-w-0 gap-1 border-0 p-0"
+        className="m-0 inline-flex min-w-0 items-center gap-0.5 rounded-lg border border-border bg-surface-2 p-0.5"
         aria-label="Visão da agenda"
       >
         {VIEWS.filter((option) => !(compact && option.value === 'week')).map(
-          (option) => (
-            <span
-              key={option.value}
-              className={
-                option.value === 'week'
-                  ? 'hidden md:inline-flex'
-                  : 'inline-flex'
-              }
-            >
-              <Button
-                type="button"
-                size="sm"
-                variant={period.view === option.value ? 'accent' : 'outline'}
-                aria-pressed={period.view === option.value}
-                onClick={() => period.setView(option.value)}
+          (option) => {
+            const active = period.view === option.value;
+            return (
+              <span
+                key={option.value}
+                className={
+                  option.value === 'week'
+                    ? 'hidden md:inline-flex'
+                    : 'inline-flex'
+                }
               >
-                {option.label}
-              </Button>
-            </span>
-          ),
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  aria-pressed={active}
+                  onClick={() => period.setView(option.value)}
+                  className={`rounded-md md:h-7 md:px-2.5 ${
+                    active
+                      ? 'bg-surface text-ink shadow-xs hover:bg-surface'
+                      : 'bg-transparent text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  {option.label}
+                </Button>
+              </span>
+            );
+          },
         )}
       </fieldset>
     </div>
