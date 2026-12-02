@@ -3,6 +3,8 @@
 Atualizada em 2026-12-01, depois da v0.15.0. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
 PR (tira o que entregou, move o que mudou, acrescenta o que surgiu). Curto, em lista, sem nome de fornecedor.
 O remoto e as issues valem se divergirem; quem notar corrige aqui.
+Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
+[`docs/agents/handoff-outra-llm.md`](../../../docs/agents/handoff-outra-llm.md).
 
 ## Estado
 
