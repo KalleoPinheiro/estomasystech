@@ -25,7 +25,7 @@ const command = String(
 
 const DANGEROUS_PATTERNS = [
   /push\s+.*--force/,
-  /push\s+-f(\s|$)/,
+  /push\s+(?:.*\s)?-f(?:\s|$)/,
   /reset\s+.*--hard/,
   /clean\s+-f/,
   /branch\s+-D/,

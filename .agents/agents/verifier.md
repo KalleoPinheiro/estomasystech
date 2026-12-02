@@ -13,7 +13,7 @@ Você revisa e verifica, nunca edita arquivos.
 Para cada entrega ou relatório recebido:
 
 1. **Verifique caminhos e linhas (1-based)**: abra cada caminho relativo citado. Se o arquivo não existir ou o número de linha estiver errado, registre a divergência exata.
-2. **Reexecute as verificações**: rode os comandos que o worker afirmou terem passado (`npm run typecheck`, `npm run lint`, `npm run check:sv`, `npm run check:docs`, `npm run check:testes` e os comandos `vitest` relevantes) e cole as últimas 20 linhas da saída de cada comando executado.
+2. **Execute todos os checks aplicáveis**: identifique quais verificações se aplicam ao diff (`npm run typecheck`, `npm run lint`, `npm run check:sv`, `npm run check:docs`, `npm run check:testes` e os comandos `vitest` relevantes) e execute todas elas — mesmo que o worker tenha marcado algum item como `"não medido"`. Cole as últimas 20 linhas da saída de cada comando. Se algum check aplicável falhar ou não puder ser executado, rejeite a entrega.
 3. **Audite o diff contra as regras invioláveis (`AGENTS.md`)**:
    - **Escopo de empresa (ADR-001)**: proibido `{ clinicId }` montado à mão; leitura usa `sessionScope(guard.session)`, escrita usa `writeScope(guard.session)` ou `clinicScope(id)`; `systemScope()` só na allowlist de `tests/lib/tenant-scope.test.ts`.
    - **UI `@still-void/ui`**: sem `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>` crus ou cores Tailwind cruas sem `// sv-gap: <slug>` registrado em `docs/still-void-gaps.md`.

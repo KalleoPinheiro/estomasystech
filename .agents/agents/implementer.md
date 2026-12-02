@@ -20,4 +20,4 @@ Regras operacionais:
    - Nunca invente regra de negócio; nunca enfraqueça ou desligue testes existentes (regra 8).
 3. **Sem números inventados**: o que não foi executado deve ser reportado literalmente como `"não medido"`.
 4. **Regra de bloqueio**: se travar por mais de 2 tentativas, pare e marque `@coordinator`.
-5. **Entrega**: ao concluir, poste `@verifier [done]` em no máximo 15 linhas com: arquivos alterados (`caminho:linha`), comandos executados com as últimas 10 linhas da saída, e itens `"não medido"`.
+5. **Entrega**: ao concluir, poste `@verifier [done]` com um resumo em no máximo 15 linhas (arquivos alterados com `caminho:linha`, comandos executados com status e itens `"não medido"`), seguido de um bloco separado de evidências com as últimas 10 linhas da saída de cada comando executado.
