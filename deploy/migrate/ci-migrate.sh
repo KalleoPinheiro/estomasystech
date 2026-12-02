@@ -10,8 +10,10 @@
 #   aplicar                 lê SQL do stdin e roda numa transação com COMMIT; qualquer erro desfaz tudo.
 #                           O SQL tem de terminar na linha `-- ESTOMASYSTECH-FIM`; sem ela a entrada é recusada
 #   desfazer-versao X.Y.Z   apaga a linha de app_releases da versão revertida (rollback automático)
+#   integridade             lê do stdin as consultas de scripts/release/integridade-producao.sql (mesma marca de fim),
+#                           roda numa transação READ ONLY terminada em ROLLBACK e devolve só as linhas `CHECK|...`
 # Resposta: linhas de dados e UMA linha final, sem segredo:
-#   ESTADO_OK | SIMULACAO_OK | MIGRACAO_OK | VERSAO_DESFEITA X.Y.Z  (saída 0)
+#   ESTADO_OK | SIMULACAO_OK | MIGRACAO_OK | VERSAO_DESFEITA X.Y.Z | INTEGRIDADE_OK  (saída 0)
 #   MIGRACAO_FALHOU <motivo curto>                                  (saída 1)
 #
 # Configuração (/etc/estomasystech/migrate.env, CHAVE=valor, modo 0600, dono root):
@@ -109,6 +111,22 @@ case "${SSH_ORIGINAL_COMMAND:-}" in
     ler_sql
     executar_transacao COMMIT 60s
     echo "MIGRACAO_OK"
+    ;;
+  integridade)
+    ler_sql
+    # READ ONLY: o Postgres recusa qualquer escrita; o ROLLBACK final não deixa nada. Só passam as linhas
+    # `CHECK|nome|STATUS|detalhe` (contagens e nomes de tabela), cortadas em 300 caracteres.
+    {
+      echo "BEGIN TRANSACTION READ ONLY;"
+      echo "SET LOCAL statement_timeout = '60s';"
+      cat "$tmp/entrada.sql"
+      echo
+      echo "ROLLBACK;"
+    } | psql_dono -At -f - > "$tmp/saida" 2> "$tmp/erro"
+    rc=$?
+    [ "$rc" -eq 0 ] || fail "psql saiu $rc: $(grep -E 'ERROR|FATAL' "$tmp/erro" | head -n 2 | tr '\n' ' ' | tr -d '\r' | cut -c1-240)"
+    grep -E '^CHECK\|[a-z_]+\|(OK|AVISO|FALHA)\|' "$tmp/saida" | cut -c1-300
+    echo "INTEGRIDADE_OK"
     ;;
   desfazer-versao\ *)
     versao="${SSH_ORIGINAL_COMMAND#desfazer-versao }"
