@@ -33,6 +33,42 @@ export interface ProfessionalState extends ProfessionalProps {
 const pick = <T>(next: T | undefined, current: T): T =>
   next !== undefined ? next : current;
 
+const isIntegerInRange = (value: number, max: number): boolean =>
+  Number.isInteger(value) && value >= 0 && value <= max;
+
+function validateCommission(props: ProfessionalProps): {
+  commissionType: CommissionType;
+  commissionPct: number | null;
+  commissionFixedCents: number | null;
+} {
+  const commissionType = props.commissionType ?? 'percentage';
+  if (!COMMISSION_TYPES.includes(commissionType)) {
+    throw new ValidationError('Tipo de repasse inválido');
+  }
+  const pct = props.commissionPct ?? null;
+  if (pct != null && !isIntegerInRange(pct, 100)) {
+    throw new ValidationError(
+      'Repasse deve ser um percentual inteiro de 0 a 100',
+    );
+  }
+  const fixed = props.commissionFixedCents ?? null;
+  if (fixed != null && !isIntegerInRange(fixed, MAX_FIXED_CENTS)) {
+    throw new ValidationError(
+      'Valor fixo de repasse deve ser em centavos, de 0 a R$ 100.000,00',
+    );
+  }
+  if (commissionType === 'fixed' && fixed == null) {
+    throw new ValidationError(
+      'Informe o valor fixo por sessão para o repasse do tipo valor fixo',
+    );
+  }
+  return {
+    commissionType,
+    commissionPct: pct,
+    commissionFixedCents: fixed,
+  };
+}
+
 /** Profissional da equipe que atende e assina evoluções. */
 export class Professional {
   private constructor(private readonly state: ProfessionalState) {}
@@ -55,36 +91,10 @@ export class Professional {
     if (fullName.length === 0) {
       throw new ValidationError('Nome do profissional é obrigatório');
     }
-    const commissionType = props.commissionType ?? 'percentage';
-    if (!COMMISSION_TYPES.includes(commissionType)) {
-      throw new ValidationError('Tipo de repasse inválido');
-    }
-    const pct = props.commissionPct ?? null;
-    if (pct != null && (!Number.isInteger(pct) || pct < 0 || pct > 100)) {
-      throw new ValidationError(
-        'Repasse deve ser um percentual inteiro de 0 a 100',
-      );
-    }
-    const fixed = props.commissionFixedCents ?? null;
-    const fixedInvalid =
-      fixed != null &&
-      (!Number.isInteger(fixed) || fixed < 0 || fixed > MAX_FIXED_CENTS);
-    if (fixedInvalid) {
-      throw new ValidationError(
-        'Valor fixo de repasse deve ser em centavos, de 0 a R$ 100.000,00',
-      );
-    }
-    if (commissionType === 'fixed' && fixed == null) {
-      throw new ValidationError(
-        'Informe o valor fixo por sessão para o repasse do tipo valor fixo',
-      );
-    }
     return {
       fullName,
       registry: props.registry?.trim() || null,
-      commissionType,
-      commissionPct: pct,
-      commissionFixedCents: fixed,
+      ...validateCommission(props),
     };
   }
 

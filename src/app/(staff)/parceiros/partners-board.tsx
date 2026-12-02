@@ -22,6 +22,76 @@ import type { PartnerDto } from '@/lib/dto';
 import { updatePartner } from './partner-actions';
 import { PartnerForm } from './partner-form';
 
+function PartnerRow({
+  partner,
+  onEdit,
+  onToggleActive,
+}: {
+  partner: PartnerDto;
+  onEdit: () => void;
+  onToggleActive: () => Promise<void>;
+}) {
+  return (
+    <TableRow className={partner.active ? '' : 'bg-surface-2/60'}>
+      <TableCell label="Nome" className="px-4 py-3 font-medium">
+        {partner.fullName}
+      </TableCell>
+      <TableCell label="Contato" className="px-4 py-3 text-ink-2">
+        <div>
+          <a href={`mailto:${partner.email}`} className="hover:underline">
+            {partner.email}
+          </a>
+        </div>
+        <div className="text-ink-3 text-xs">
+          <a href={`tel:${partner.phone}`} className="hover:underline">
+            {displayBrazilianPhone(partner.phone)}
+          </a>
+        </div>
+      </TableCell>
+      <TableCell label="CRM" className="px-4 py-3 text-ink-2">
+        {partner.crm ?? '—'}
+      </TableCell>
+      <TableCell label="Especialidade" className="px-4 py-3 text-ink-2">
+        {partner.specialty ?? '—'}
+      </TableCell>
+      <TableCell label="Situação" className="px-4 py-3">
+        <StatusBadge
+          status={partner.active ? 'confirmed' : 'cancelled'}
+          label={partner.active ? 'Ativo' : 'Inativo'}
+        />
+      </TableCell>
+      <TableCell label="Ações" className="px-4 py-3 text-right">
+        <Button type="button" onClick={onEdit} variant="ghost" size="sm">
+          Editar
+        </Button>
+        {partner.active ? (
+          <ConfirmAction
+            trigger={
+              <Button type="button" variant="ghost" size="sm">
+                Desativar
+              </Button>
+            }
+            title="Desativar parceiro?"
+            description="O parceiro para de aparecer nos fluxos ativos. Pacientes indicados por ele podem perder a referência na próxima edição do cadastro."
+            confirmLabel="Confirmar"
+            variant="danger"
+            onConfirm={onToggleActive}
+          />
+        ) : (
+          <Button
+            type="button"
+            onClick={() => void onToggleActive()}
+            variant="ghost"
+            size="sm"
+          >
+            Reativar
+          </Button>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
+
 /**
  * Lista de parceiros com ficha ao lado e ativar/desativar. Os dados chegam por
  * props (a página os lê no servidor); gravar é Server Action e a tela se
@@ -82,83 +152,12 @@ export function PartnersBoard({ partners }: { partners: PartnerDto[] }) {
                 </TableHeader>
                 <TableBody>
                   {partners.map((partner) => (
-                    <TableRow
+                    <PartnerRow
                       key={partner.id}
-                      className={partner.active ? '' : 'bg-surface-2/60'}
-                    >
-                      <TableCell label="Nome" className="px-4 py-3 font-medium">
-                        {partner.fullName}
-                      </TableCell>
-                      <TableCell
-                        label="Contato"
-                        className="px-4 py-3 text-ink-2"
-                      >
-                        <div>
-                          <a
-                            href={`mailto:${partner.email}`}
-                            className="hover:underline"
-                          >
-                            {partner.email}
-                          </a>
-                        </div>
-                        <div className="text-ink-3 text-xs">
-                          <a
-                            href={`tel:${partner.phone}`}
-                            className="hover:underline"
-                          >
-                            {displayBrazilianPhone(partner.phone)}
-                          </a>
-                        </div>
-                      </TableCell>
-                      <TableCell label="CRM" className="px-4 py-3 text-ink-2">
-                        {partner.crm ?? '—'}
-                      </TableCell>
-                      <TableCell
-                        label="Especialidade"
-                        className="px-4 py-3 text-ink-2"
-                      >
-                        {partner.specialty ?? '—'}
-                      </TableCell>
-                      <TableCell label="Situação" className="px-4 py-3">
-                        <StatusBadge
-                          status={partner.active ? 'confirmed' : 'cancelled'}
-                          label={partner.active ? 'Ativo' : 'Inativo'}
-                        />
-                      </TableCell>
-                      <TableCell label="Ações" className="px-4 py-3 text-right">
-                        <Button
-                          type="button"
-                          onClick={() => setEditing(partner)}
-                          variant="ghost"
-                          size="sm"
-                        >
-                          Editar
-                        </Button>
-                        {partner.active ? (
-                          <ConfirmAction
-                            trigger={
-                              <Button type="button" variant="ghost" size="sm">
-                                Desativar
-                              </Button>
-                            }
-                            title="Desativar parceiro?"
-                            description="O parceiro para de aparecer nos fluxos ativos. Pacientes indicados por ele podem perder a referência na próxima edição do cadastro."
-                            confirmLabel="Confirmar"
-                            variant="danger"
-                            onConfirm={() => toggleActive(partner)}
-                          />
-                        ) : (
-                          <Button
-                            type="button"
-                            onClick={() => void toggleActive(partner)}
-                            variant="ghost"
-                            size="sm"
-                          >
-                            Reativar
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
+                      partner={partner}
+                      onEdit={() => setEditing(partner)}
+                      onToggleActive={() => toggleActive(partner)}
+                    />
                   ))}
                 </TableBody>
               </Table>

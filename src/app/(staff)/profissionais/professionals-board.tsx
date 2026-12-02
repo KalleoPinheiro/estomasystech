@@ -39,6 +39,69 @@ function ruleOf(professional: ProfessionalDto) {
     : null;
 }
 
+function ProfessionalRow({
+  professional,
+  onEdit,
+  onEditHours,
+  onToggleActive,
+}: {
+  professional: ProfessionalDto;
+  onEdit: () => void;
+  onEditHours: () => void;
+  onToggleActive: () => Promise<void>;
+}) {
+  return (
+    <TableRow className={professional.active ? '' : 'bg-surface-2/60'}>
+      <TableCell label="Nome" className="px-4 py-3 font-medium">
+        {professional.fullName}
+      </TableCell>
+      <TableCell label="Registro" className="px-4 py-3 text-ink-2">
+        {professional.registry ?? '—'}
+      </TableCell>
+      <TableCell label="Repasse" className="px-4 py-3 text-ink-2">
+        {formatCommissionRule(ruleOf(professional))}
+      </TableCell>
+      <TableCell label="Situação" className="px-4 py-3">
+        <StatusBadge
+          status={professional.active ? 'confirmed' : 'cancelled'}
+          label={professional.active ? 'Ativo' : 'Inativo'}
+        />
+      </TableCell>
+      <TableCell label="Ações" className="px-4 py-3 text-right">
+        <Button type="button" onClick={onEdit} variant="ghost" size="sm">
+          Editar
+        </Button>
+        <Button type="button" onClick={onEditHours} variant="ghost" size="sm">
+          Horários
+        </Button>
+        {professional.active ? (
+          <ConfirmAction
+            trigger={
+              <Button type="button" variant="ghost" size="sm">
+                Desativar
+              </Button>
+            }
+            title="Desativar profissional?"
+            description="O profissional para de estar disponível pra agendar."
+            confirmLabel="Confirmar"
+            variant="danger"
+            onConfirm={onToggleActive}
+          />
+        ) : (
+          <Button
+            type="button"
+            onClick={() => void onToggleActive()}
+            variant="ghost"
+            size="sm"
+          >
+            Reativar
+          </Button>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
+
 /**
  * Lista de profissionais com ficha ao lado, horários e ativar/desativar. Os
  * dados chegam por props (a página os lê no servidor); gravar é Server Action
@@ -108,75 +171,13 @@ export function ProfessionalsBoard({
                 </TableHeader>
                 <TableBody>
                   {professionals.map((professional) => (
-                    <TableRow
+                    <ProfessionalRow
                       key={professional.id}
-                      className={professional.active ? '' : 'bg-surface-2/60'}
-                    >
-                      <TableCell label="Nome" className="px-4 py-3 font-medium">
-                        {professional.fullName}
-                      </TableCell>
-                      <TableCell
-                        label="Registro"
-                        className="px-4 py-3 text-ink-2"
-                      >
-                        {professional.registry ?? '—'}
-                      </TableCell>
-                      <TableCell
-                        label="Repasse"
-                        className="px-4 py-3 text-ink-2"
-                      >
-                        {formatCommissionRule(ruleOf(professional))}
-                      </TableCell>
-                      <TableCell label="Situação" className="px-4 py-3">
-                        <StatusBadge
-                          status={
-                            professional.active ? 'confirmed' : 'cancelled'
-                          }
-                          label={professional.active ? 'Ativo' : 'Inativo'}
-                        />
-                      </TableCell>
-                      <TableCell label="Ações" className="px-4 py-3 text-right">
-                        <Button
-                          type="button"
-                          onClick={() => setEditing(professional)}
-                          variant="ghost"
-                          size="sm"
-                        >
-                          Editar
-                        </Button>
-                        <Button
-                          type="button"
-                          onClick={() => setEditingHours(professional)}
-                          variant="ghost"
-                          size="sm"
-                        >
-                          Horários
-                        </Button>
-                        {professional.active ? (
-                          <ConfirmAction
-                            trigger={
-                              <Button type="button" variant="ghost" size="sm">
-                                Desativar
-                              </Button>
-                            }
-                            title="Desativar profissional?"
-                            description="O profissional para de estar disponível pra agendar."
-                            confirmLabel="Confirmar"
-                            variant="danger"
-                            onConfirm={() => toggleActive(professional)}
-                          />
-                        ) : (
-                          <Button
-                            type="button"
-                            onClick={() => void toggleActive(professional)}
-                            variant="ghost"
-                            size="sm"
-                          >
-                            Reativar
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
+                      professional={professional}
+                      onEdit={() => setEditing(professional)}
+                      onEditHours={() => setEditingHours(professional)}
+                      onToggleActive={() => toggleActive(professional)}
+                    />
                   ))}
                 </TableBody>
               </Table>
