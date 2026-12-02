@@ -253,7 +253,8 @@ proposital enquanto as migrações não têm `down`
    qualquer segredo. Em seguida o run espera o **clique do dono** no *Environment* `producao`; aprovado, o job
    `producao` confere que a `main` não avançou e, nesta ordem ([ADR-113](../adr/113-release-deploy-migra-antes-e-reverte-a-imagem.md)):
    registra a versão que está no ar (alvo do rollback) e prova que o token do Coolify consegue reverter;
-   **detecta** as migrações pendentes (só leitura); faz o **backup** no VPS (só segue com `BACKUP_OK`);
+   **detecta** as migrações pendentes (só leitura); **verifica a integridade da produção** (cifra, RLS e papéis, só
+   leitura; qualquer `FALHA` para o job antes de escrever, veja abaixo); faz o **backup** no VPS (só segue com `BACKUP_OK`);
    **migra o banco com o dono** (§ 4.9; se falhar, o job para **antes** do deploy); **deploya** pela API do Coolify
    (`POST /api/v1/deploy`, espera `finished` e confere que o commit implantado é o SHA validado); roda a **fumaça**
    do § 9.6 com a versão; e só com a fumaça verde publica a **tag** e a Release (`release:publish`, idempotente).
@@ -267,6 +268,16 @@ proposital enquanto as migrações não têm `down`
    (backup), `VPS_MIGRATE_SSH_KEY` (migração, § 4.9), `VPS_KNOWN_HOSTS`, `VPS_HOST`, `COOLIFY_URL`,
    `COOLIFY_TOKEN` (**read, write e deploy**) e `COOLIFY_APP_UUID`; `RELEASE_CUT_TOKEN` segue do repositório
    (rotação: § 6).
+   **Verificação de integridade automática (passo *Verificar a integridade da produção*).** Antes do backup, o job
+   manda as consultas de `scripts/release/integridade-producao.sql` ao comando `integridade` da chave de migração
+   (`deploy/migrate/ci-migrate.sh`), que as roda como o dono numa transação `READ ONLY` terminada em `ROLLBACK`. São as
+   linhas `sessao`, `cifra_email_login`, `cifra_paciente`, `cifra_responsavel`, `indice_cego_paciente`, `rls_*` e
+   `papel_*` do script de verificação de integridade do dono. Qualquer `FALHA` (por exemplo `sem indice cego` ou
+   `nascimento` diferente de `0`) **reprova o run antes de qualquer escrita**; `AVISO` só aparece. O resumo do job traz a
+   tabela, só com contagens. Por isso **não é mais preciso rodar o script de integridade à mão antes do clique**: as
+   conferências "antes do clique" abaixo agora são feitas pelo workflow, depois do clique e antes do backup. O `dry_run`
+   não a roda (o job `validar` não tem segredo de produção, por desenho). O script manual segue útil para o que o
+   workflow não cobre: hashes das migrações contra a imagem, isolamento como `estomasystech_login` e `pg_dump` completo.
    **Release que leva a cifra (v0.8.0 em diante):** antes do clique, confira no Coolify que
    `DATA_ENCRYPTION_KEY` e `BLIND_INDEX_PEPPER` estão no runtime (o app não sobe sem elas). Depois do deploy
    e do backup, `npm run data:reencrypt` pelo dono, repetido até "Nada pendente: tudo na chave atual."
@@ -590,6 +601,9 @@ fumaça reprovar. **Preparo único do dono, antes do próximo disparo** (sem ele
 2. 🖥️ No VPS, instale o comando forçado e o sudoers, a partir de um checkout da `main`:
    - `sudo install -d -m 0755 /opt/estomasystech-migrate`
    - `sudo install -m 0755 -o root -g root deploy/migrate/ci-migrate.sh /opt/estomasystech-migrate/ci-migrate.sh`
+   - Toda mudança em `deploy/migrate/ci-migrate.sh` exige repetir **só** esta linha do `install` (o sudoers e a chave não
+     mudam). Desde o comando `integridade`, sem a reinstalação o passo *Verificar a integridade da produção* reprova com
+     "o VPS ainda tem o ci-migrate.sh antigo".
    - `sudo visudo -cf deploy/migrate/estomasystech-ci-migrate.sudoers`
    - `sudo install -m 0440 -o root -g root deploy/migrate/estomasystech-ci-migrate.sudoers /etc/sudoers.d/estomasystech-ci-migrate`
 3. 🖥️ Diga ao script qual é o container do Postgres (`sudo docker ps --format {{.Names}}`; é o do banco do app, § 3):
@@ -624,6 +638,7 @@ fumaça reprovar. **Preparo único do dono, antes do próximo disparo** (sem ele
 | Sintoma no run | O que significa | O que fazer |
 | --- | --- | --- |
 | Falha em *Exigir a chave de migração* ou *Detectar migrações pendentes* | O preparo acima não foi feito, ou o ssh não entrou | Nada foi alterado em produção. Refaça o preparo e dispare de novo |
+| Falha em *Verificar a integridade da produção* | Uma conferência deu `FALHA` (a anotação diz qual e a contagem), **ou** o VPS tem o `ci-migrate.sh` antigo | Nada foi alterado. Cifra pendente (`sem indice cego`, `nascimento`, `em claro`): `npm run data:reencrypt` pelo dono (§ 3) e dispare de novo. `ci-migrate.sh` antigo: reinstale (passo 2, linha do `install`). RLS ou papel: não publique; abra incidente |
 | Falha em *Conferir que o rollback é possível* | Token do Coolify sem `write`, **ou** Auto Deploy ligado no app (a anotação diz qual) | Nada foi alterado. Sem `write`: dê a habilidade ao token. Com Auto Deploy ligado: desligue no app do Coolify (passo 8). Depois dispare de novo |
 | Falha em *Migrar o banco com o dono* | Uma migração deu erro, **ou** a resposta do VPS se perdeu depois do commit, **ou** a conferência final falhou | Erro dentro do SQL desfaz a transação; já a falha depois do `COMMIT` (ssh caiu, leitura final) deixa migrações aplicadas sem o deploy. Antes de corrigir ou repetir, rode `bash scripts/release/migrar-producao.sh detectar` (só lê). Com pendências, nada foi gravado: corrija num PR novo. Sem pendências, o esquema novo já está no ar sob o código antigo: siga por PR novo e confira login e busca. O backup já existe |
 | `ROLLBACK AUTOMÁTICO EXECUTADO` | Fumaça reprovou; a imagem voltou, o banco ficou com as migrações novas | Veja o erro da fumaça, corrija e dispare de novo (a migração não repete: já está aplicada). Se o aviso de migração não aditiva aparecer, confira login e busca; se falhar, restaure o backup (§ 3.1, passo 6) |

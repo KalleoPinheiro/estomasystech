@@ -37,6 +37,9 @@ O remoto e as issues valem se divergirem; quem notar corrige aqui.
    #961 espera a #376. #968 precisa de print e depende do EST-16. #974 e #975 precisam de print.
 2. **Release seguinte:** quando houver mudança visível na `main`, `release:prepare` e *Release deploy*.
    Antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que a staging está verde no HEAD.
+   Desde o PR da integridade automática, o *Release deploy* verifica a integridade (cifra, RLS e papéis) antes do backup e
+   reprova sozinho: o dono não roda mais o script de integridade antes do clique. Depois do merge, o dono reinstala o
+   `ci-migrate.sh` no VPS **uma vez** (producao.md § 4.9, passo 2, só a linha do `install`); sem isso o passo reprova.
 3. **Espera decisão do dono** (regra 5): RM-14 WhatsApp com template da Meta, RM-05 pagamento online (PSP) e RM-17 TISS.
 4. **Abertas sem urgência:** #933 (shard intermitente), #815, #651, #650, #862.
 

@@ -242,3 +242,37 @@ describe('Feature: desfazer a versão registrada (rollback automático)', () => 
     expect(r.chamadas).toBe('');
   });
 });
+
+describe('Feature: integridade (verificação somente leitura antes do Release deploy)', () => {
+  const consultas = "SELECT 'CHECK|x|OK|n=0';\n-- ESTOMASYSTECH-FIM\n";
+
+  it('Dado as consultas, Então roda numa transação READ ONLY que termina em ROLLBACK e responde INTEGRIDADE_OK', () => {
+    const r = rodar({ comando: 'integridade', stdin: consultas });
+    expect(r.codigo).toBe(0);
+    expect(r.ultima).toBe('INTEGRIDADE_OK');
+    expect(r.sql).toMatch(/^BEGIN TRANSACTION READ ONLY;\n/);
+    expect(r.sql.trim().endsWith('ROLLBACK;')).toBe(true);
+    expect(r.sql).not.toContain('COMMIT');
+  });
+
+  it('Dado entrada sem a marca de fim, Então recusa antes de tocar o banco', () => {
+    const r = rodar({
+      comando: 'integridade',
+      stdin: "SELECT 'CHECK|x|OK|';\n",
+    });
+    expect(r.codigo).toBe(1);
+    expect(r.ultima).toMatch(/sem a marca de fim/);
+    expect(r.chamadas).toBe('');
+  });
+
+  it('Dado erro do psql, Então falha com o motivo e nunca diz INTEGRIDADE_OK', () => {
+    const r = rodar({
+      comando: 'integridade',
+      stdin: consultas,
+      falhaNoSql: { codigo: 3, erro: 'ERROR:  column "x" does not exist' },
+    });
+    expect(r.codigo).toBe(1);
+    expect(r.ultima).toMatch(/^MIGRACAO_FALHOU psql saiu 3: ERROR:/);
+    expect(r.saida).not.toContain('INTEGRIDADE_OK');
+  });
+});

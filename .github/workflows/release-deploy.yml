@@ -11,7 +11,7 @@ name: Release deploy
 #   novo, com os hashes conferidos contra o migrador do drizzle-orm. Sem isso nada é publicado.
 # - `producao` (Environment `producao`: revisor único, só `main`): o clique de aprovação é o único ato humano.
 #   Confere que a main não avançou; confere o canal de migração e que o token do Coolify consegue reverter;
-#   faz o backup no VPS (só segue com `BACKUP_OK`); MIGRA O BANCO COM O DONO antes de trocar o container (se
+#   verifica a integridade da produção (cifra, RLS e papéis, só leitura; FALHA para antes de escrever); faz o backup no VPS (só segue com `BACKUP_OK`); MIGRA O BANCO COM O DONO antes de trocar o container (se
 #   a migração falha, para ali, sem deploy); deploya pela API do Coolify conferindo o SHA; roda a fumaça com
 #   a versão; se a fumaça reprova, REVERTE a imagem para a versão anterior (banco intocado) e deixa o run
 #   vermelho; só com a fumaça verde publica a tag e a Release (`release:publish`, idempotente).
@@ -275,6 +275,16 @@ jobs:
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
         run: bash scripts/release/migrar-producao.sh detectar
+
+      # Substitui a verificação manual do dono antes de cada publicação: cifra (sem indice cego=0, nascimento=0),
+      # RLS e papéis, como o dono, numa transação READ ONLY. Uma FALHA para aqui, antes de qualquer escrita.
+      # Só contagens no log e no resumo do job, nenhum dado pessoal.
+      - name: Verificar a integridade da produção (somente leitura)
+        env:
+          VPS_MIGRATE_SSH_KEY: ${{ secrets.VPS_MIGRATE_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: bash scripts/release/integridade-producao.sh
 
       # ADR-039: sem backup confirmado, nada é migrado nem deployado.
       - name: Backup no VPS (BACKUP_OK)

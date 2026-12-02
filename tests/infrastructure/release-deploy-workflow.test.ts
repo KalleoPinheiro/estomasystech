@@ -334,3 +334,30 @@ describe('Feature: o banco nunca fica atrás do código (ADR-113, postmortem da 
     }
   });
 });
+
+describe('Feature: integridade da produção verificada pelo workflow, não à mão', () => {
+  const job = bloco('producao');
+  const posicao = (nome: string) => job.indexOf(`name: ${nome}`);
+
+  it('Dado o job de produção, Então verifica a integridade depois de detectar as migrações e ANTES do backup e de qualquer escrita', () => {
+    const integridade = posicao('Verificar a integridade da produção');
+    expect(integridade).toBeGreaterThan(
+      posicao('Detectar migrações pendentes'),
+    );
+    expect(integridade).toBeLessThan(posicao('Backup no VPS'));
+    expect(integridade).toBeLessThan(posicao('Migrar o banco com o dono'));
+    expect(integridade).toBeLessThan(posicao('Deploy pela API do Coolify'));
+    expect(job).toContain('bash scripts/release/integridade-producao.sh');
+  });
+
+  it('Dado o passo de integridade, Então usa a chave de migração só por env do passo', () => {
+    const trecho = job.slice(
+      posicao('Verificar a integridade da produção'),
+      posicao('Backup no VPS'),
+    );
+    expect(trecho).toContain(
+      'VPS_MIGRATE_SSH_KEY: ${{ secrets.VPS_MIGRATE_SSH_KEY }}',
+    );
+    expect(trecho).not.toMatch(/run:[^\n]*secrets\./);
+  });
+});
