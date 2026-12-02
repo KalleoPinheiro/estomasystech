@@ -71,7 +71,8 @@ uploads/
 /e2e/support/seed-data.json
 
 # IA
-.agents
+# .agents/ é versionado (assim como .claude/agents e .cursor/rules) para que
+# worktrees do /swarm e outros devs compartilhem agentes, hooks e skills.
 # .cursor/ fica local, exceto as regras versionadas (pontes para AGENTS.md — docs/governance.md)
 # e o symlink `.cursor/skills` → `../.claude/skills` (mesmas skills do Claude Code).
 .cursor/*
