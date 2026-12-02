@@ -90,6 +90,8 @@ Vale para qualquer agente e para o dono. Uma mudança, uma sessão, um PR. Detal
 
 Sem branch de release, sem `release:cut`, sem marca de homologação, sem labels de posse, sem handoff por issue.
 
+Orquestração e `/swarm` (Antigravity): [`.agents/agents/`](.agents/agents/), [`.agents/rules/swarm.md`](.agents/rules/swarm.md) e [`.agents/hooks.json`](.agents/hooks.json).
+
 ## Imports dinâmicos
 
 `import()` só com caminho literal ou mapa estático `as const`; **nunca** com template literal (`${}`).
