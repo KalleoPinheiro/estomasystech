@@ -11,7 +11,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 - **Produção:** v0.16.0, publicada em 2026-12-02: 2FA opcional para toda a equipe e desativação pela própria pessoa (#1090,
   ADR-118, sem migração) e título do diálogo no celular (#1092). Antes: v0.15.0 (2026-12-01), v0.14.1 (2026-11-30),
   v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
-- **Na `main`, fora da produção:** nada. Última migração `0106`; a próxima livre é `0107` (reservar na issue).
+- **Na `main`, fora da produção:** #933 (correção da corrida no teste do canal de e-mail que derrubava o shard de cobertura). Última migração `0106`; a próxima livre é `0107` (reservar na issue).
 - **Release deploy** verifica a integridade (cifra, RLS e papéis) antes do backup: o dono não roda mais o script antes do clique.
 - **O que entrou na v0.15.0:** timbre da clínica nos documentos e nos PDFs (#965, #1077, `0103`), resumo da estomia na parte
   visível da tabela (#1071), cuidados para a família e metas do plano (#966, #1082, `0104` e `0105`), botão + Novo plano no
@@ -43,13 +43,12 @@ segurança e prontuário; B = agenda, CI instável e lint). A label `v0.17.0` no
 | # | Item | Quem | Por quê |
 | --- | --- | --- | --- |
 | 1 | **#967 parte 1:** comorbidades (DM, HAS, DAP, IVC, neuropatia, renal, hepática, imunossupressão, câncer) e medicamentos que atrasam a cicatrização em lista fechada, texto livre preservado | A | Entrega visível da release e base das outras partes. Migração aditiva `0107`. Campo clínico cifrado na recifra = provável classe 3. |
-| 2 | **#933** shard de cobertura intermitente | B | P2 de CI: cada rerun custa minutos e mascara falha real. Corre em paralelo, em domínio separado. |
-| 3 | **#967 parte 2:** peso, altura, IMC e alerta de perda ponderal (5% ou mais em 3 meses) | A | Visível e traz o primeiro alerta automático da anamnese. Depende da parte 1. |
-| 4 | **#967 parte 3:** pulsos por artéria, TEC, ITB com faixa, edema em cruzes e sensibilidade (monofilamento, diapasão, térmica) | A | Visível; o ITB orienta a indicação de terapia compressiva na úlcera venosa. Depende da parte 1. |
-| 5 | **#967 parte 4:** tabela de exames laboratoriais por data (hemograma, PCR, HbA1c, albumina e outros), com valor de referência | A | Visível e fecha a #967. Tabela nova: conferir se entra na recifra (classe 3). |
-| 6 | **#815** passivo de complexidade, um PR por domínio fora do prontuário (estoque, financeiro, relatórios ou equipe-parceiros) | B | P3, mas é o que B faz sem colidir com A. Até dois domínios nesta release. |
-| 7 | **#958** discovery ICP-Brasil (levantamento, ADR e prova de conceito no receituário) | A, depois da #967 | P2, sem código na release. Se houver custo, a decisão vai ao dono antes de implementar. |
-| 8 | **Release v0.17.0:** validação em thread limpa (Playwright, 4 larguras) e `release:prepare` | A | Sai com pelo menos a parte 1 da #967 na `main` e validada; o ideal é com as quatro. |
+| 2 | **#967 parte 2:** peso, altura, IMC e alerta de perda ponderal (5% ou mais em 3 meses) | A | Visível e traz o primeiro alerta automático da anamnese. Depende da parte 1. |
+| 3 | **#967 parte 3:** pulsos por artéria, TEC, ITB com faixa, edema em cruzes e sensibilidade (monofilamento, diapasão, térmica) | A | Visível; o ITB orienta a indicação de terapia compressiva na úlcera venosa. Depende da parte 1. |
+| 4 | **#967 parte 4:** tabela de exames laboratoriais por data (hemograma, PCR, HbA1c, albumina e outros), com valor de referência | A | Visível e fecha a #967. Tabela nova: conferir se entra na recifra (classe 3). |
+| 5 | **#815** passivo de complexidade, um PR por domínio fora do prontuário (estoque, financeiro, relatórios ou equipe-parceiros) | B | P3, mas é o que B faz sem colidir com A. Até dois domínios nesta release. |
+| 6 | **#958** discovery ICP-Brasil (levantamento, ADR e prova de conceito no receituário) | A, depois da #967 | P2, sem código na release. Se houver custo, a decisão vai ao dono antes de implementar. |
+| 7 | **Release v0.17.0:** validação em thread limpa (Playwright, 4 larguras) e `release:prepare` | A | Sai com pelo menos a parte 1 da #967 na `main` e validada; o ideal é com as quatro. |
 
 **Entram se o dono mandar o print:** #975 (edição da anotação, A, prontuário) e #974 (filtros, B, agenda). Ambas P2 e visíveis.
 
