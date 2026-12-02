@@ -10,6 +10,24 @@ import { unwrapAction } from '@/lib/action-result';
 import type { ProfessionalDto } from '@/lib/dto';
 import { createProfessional, updateProfessional } from './professional-actions';
 
+function buildProfessionalPayload(fields: {
+  fullName: string;
+  registry: string;
+  commissionType: CommissionType;
+  commissionPct: string;
+  commissionFixed: string;
+}) {
+  return {
+    fullName: fields.fullName,
+    registry: fields.registry || null,
+    commissionType: fields.commissionType,
+    commissionPct: fields.commissionPct ? Number(fields.commissionPct) : null,
+    commissionFixedCents: fields.commissionFixed
+      ? Math.round(Number(fields.commissionFixed) * 100)
+      : null,
+  };
+}
+
 export function ProfessionalForm({
   initial,
   onSaved,
@@ -39,15 +57,13 @@ export function ProfessionalForm({
     setSaving(true);
     setError(null);
     try {
-      const payload = {
+      const payload = buildProfessionalPayload({
         fullName,
-        registry: registry || null,
+        registry,
         commissionType,
-        commissionPct: commissionPct ? Number(commissionPct) : null,
-        commissionFixedCents: commissionFixed
-          ? Math.round(Number(commissionFixed) * 100)
-          : null,
-      };
+        commissionPct,
+        commissionFixed,
+      });
       await unwrapAction(
         initial
           ? updateProfessional({ id: initial.id, ...payload })
