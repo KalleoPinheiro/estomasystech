@@ -49,7 +49,7 @@ export function StatusFilter({
             className={`gap-1.5 rounded-md font-medium text-xs md:h-7 md:px-2.5 ${
               active
                 ? 'border-border-strong bg-surface-2 text-ink hover:bg-surface-2'
-                : 'border-transparent bg-transparent text-ink-3 opacity-75 hover:bg-surface-2/60 hover:text-ink-2'
+                : 'border-transparent bg-transparent text-ink-3 hover:bg-surface-2/60 hover:text-ink-2'
             }`}
           >
             <span
@@ -57,7 +57,7 @@ export function StatusFilter({
               className={`h-2 w-2 rounded-full ${STATUS_DOT_COLORS[status]}`}
             />
             <span>{APPOINTMENT_STATUS_LABELS[status]}</span>{' '}
-            <span className="text-ink-3 tabular-nums">
+            <span className="text-ink-2 tabular-nums">
               {typeof count === 'number' ? count : '—'}
             </span>
           </Button>
