@@ -4,6 +4,11 @@ import {
   type AnamnesisNutritionInput,
   normalizeAnamnesisNutrition,
 } from './anamnesis-nutrition';
+import {
+  type AnamnesisVascular,
+  type AnamnesisVascularInput,
+  normalizeAnamnesisVascular,
+} from './anamnesis-vascular';
 
 export const ANAMNESIS_COMORBIDITIES = [
   'dm',
@@ -35,6 +40,7 @@ export interface AnamnesisStructured {
   cancerTreatment?: string | null;
   healingDelayMedications: HealingDelayMedication[];
   nutrition?: AnamnesisNutrition;
+  vascular?: AnamnesisVascular;
 }
 
 export interface AnamnesisStructuredInput {
@@ -43,6 +49,7 @@ export interface AnamnesisStructuredInput {
   cancerTreatment?: string | null;
   healingDelayMedications?: readonly string[];
   nutrition?: AnamnesisNutritionInput | null;
+  vascular?: AnamnesisVascularInput | null;
 }
 
 function normalizeCodeList<T extends string>(
@@ -104,11 +111,13 @@ export function normalizeAnamnesisStructured(
     input.cancerTreatment,
   );
   const nutrition = normalizeAnamnesisNutrition(input.nutrition);
+  const vascular = normalizeAnamnesisVascular(input.vascular);
 
   if (
     comorbidities.length === 0 &&
     healingDelayMedications.length === 0 &&
-    nutrition === undefined
+    nutrition === undefined &&
+    vascular === undefined
   ) {
     return null;
   }
@@ -126,6 +135,9 @@ export function normalizeAnamnesisStructured(
   }
   if (nutrition !== undefined) {
     result.nutrition = nutrition;
+  }
+  if (vascular !== undefined) {
+    result.vascular = vascular;
   }
 
   return result;
