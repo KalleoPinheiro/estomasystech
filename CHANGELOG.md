@@ -1,5 +1,18 @@
 # estomasystech
 
+## 0.17.0
+
+### Minor Changes
+
+- 4b4d727: Anamnese ganha checklists estruturados de comorbidades (com indicador de diálise e tratamento oncológico opcional) e de medicamentos que atrasam a cicatrização (com aviso visual não bloqueante), preservando todos os campos de texto livre (#967 parte 1).
+- 52a8926: Anamnese estruturada passa a registrar peso, altura e perda ponderal em 3 meses com cálculo automático de IMC e alerta visual não bloqueante quando a perda ponderal for de 5% ou mais (#967 parte 2).
+- bb165e6: Anamnese estruturada passa a registrar exame vascular e sensitivo (pulsos por artéria, temperatura comparada, TEC, ITB com leitura de faixa e alerta não bloqueante para terapia compressiva, edema em cruzes e sensibilidade por monofilamento 10 g, diapasão 128 Hz e térmica) (#967 parte 3).
+- c791821: Aba Anamnese da ficha passa a registrar e comparar exames laboratoriais em série por data com valor de referência sugerido (#967 parte 4).
+
+### Patch Changes
+
+- 2cdf6d5: Refina os filtros de status, o seletor de visão e a barra da agenda para uma apresentação mais limpa e sem legenda duplicada (#974).
+
 ## 0.16.0
 
 ### Minor Changes
