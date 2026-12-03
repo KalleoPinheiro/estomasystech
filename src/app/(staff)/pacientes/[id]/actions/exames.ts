@@ -14,14 +14,14 @@ import { canRoleAccess } from '@/lib/staff-pages';
  * vão na mesma transação (ADR-075), com R4 do Profissional (sem vínculo = 404).
  */
 
-const PATIENT_ROLES = CLINIC_STAFF_ROLES.filter((role) =>
-  canRoleAccess('/api/patients', role),
+const CLINICAL_ROLES = CLINIC_STAFF_ROLES.filter((role) =>
+  canRoleAccess('/api/patients/_/anamnesis', role),
 );
 
 const idSchema = z.string().min(1).max(100);
 
 export const addLabExam = defineAction({
-  access: { kind: 'staff', roles: PATIENT_ROLES },
+  access: { kind: 'staff', roles: CLINICAL_ROLES },
   input: z.object({ patientId: idSchema, body: labExamSchema }),
   authorize: (context) =>
     authorizePatientAccess(context, context.input.patientId),
@@ -41,7 +41,7 @@ export const addLabExam = defineAction({
 });
 
 export const deleteLabExam = defineAction({
-  access: { kind: 'staff', roles: PATIENT_ROLES },
+  access: { kind: 'staff', roles: CLINICAL_ROLES },
   input: z.object({ patientId: idSchema, examId: idSchema }),
   authorize: (context) =>
     authorizePatientAccess(context, context.input.patientId),

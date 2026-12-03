@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@still-void/ui/react';
 import { useToast } from '@still-void/ui/react/client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { EmptyState, ErrorAlert } from '@/components/feedback';
 import { SafeForm } from '@/components/safe-form';
 import { TABLE_VISIBLE_WIDTH_CONTAINER } from '@/components/table-visible-width';
@@ -37,6 +37,7 @@ export interface LabExamsSectionProps {
   error?: string | null;
   onChanged: () => void;
   onRetry?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const todayDateKey = (): string => zonedDateKey(new Date());
@@ -65,9 +66,11 @@ function buildLabExamBody(fields: {
 function LabExamForm({
   patientId,
   onSaved,
+  onDirtyChange,
 }: {
   patientId: string;
   onSaved: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { toast } = useToast();
   const [examCode, setExamCode] = useState<LabExamCode>(LAB_EXAM_CODES[0]);
@@ -80,6 +83,12 @@ function LabExamForm({
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const isDirty =
+    result.trim() !== '' || customName.trim() !== '' || notes.trim() !== '';
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const handleExamCodeChange = (nextCode: LabExamCode) => {
     const prevDefault = LAB_EXAM_CATALOG[examCode].defaultReference;
@@ -128,7 +137,7 @@ function LabExamForm({
       className="mb-4 rounded-lg border border-border p-4"
     >
       {formError && <ErrorAlert message={formError} />}
-      <div className="grid gap-3 md:grid-cols-2">
+      <fieldset disabled={saving} className="grid gap-3 md:grid-cols-2">
         <label className="block font-medium text-sm">
           Exame
           <NativeSelect
@@ -196,7 +205,7 @@ function LabExamForm({
             className="mt-1"
           />
         </label>
-      </div>
+      </fieldset>
       <div className="mt-3">
         <Button type="submit" disabled={saving} variant="accent">
           {saving ? 'Salvando…' : 'Registrar exame'}
@@ -314,7 +323,6 @@ function LabExamEntriesList({
               type="button"
               variant="ghost"
               disabled={deletingId === exam.id}
-              className="min-h-11 lg:min-h-0"
               onClick={() => onDelete(exam.id)}
             >
               Remover
@@ -333,6 +341,7 @@ export function LabExamsSection({
   error = null,
   onChanged,
   onRetry,
+  onDirtyChange,
 }: LabExamsSectionProps) {
   const { toast } = useToast();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -367,7 +376,11 @@ export function LabExamsSection({
       ) : (
         <>
           {actionError && <ErrorAlert message={actionError} />}
-          <LabExamForm patientId={patientId} onSaved={onChanged} />
+          <LabExamForm
+            patientId={patientId}
+            onSaved={onChanged}
+            onDirtyChange={onDirtyChange}
+          />
           {exams.length === 0 ? (
             <EmptyState message="Nenhum exame laboratorial registrado." />
           ) : (

@@ -283,12 +283,13 @@ function NoRecordSections({ loading }: { loading: boolean }) {
 function useDirtyTabGuard(tab: TabKey) {
   const [evolutionsDirty, setEvolutionsDirty] = useState(false);
   const [anamnesisDirty, setAnamnesisDirty] = useState(false);
+  const [labExamsDirty, setLabExamsDirty] = useState(false);
   const [dressingsDirty, setDressingsDirty] = useState(false);
   const [pendingTab, setPendingTab] = useState<TabKey | null>(null);
 
   const isCurrentTabDirty =
     (tab === 'evolucoes' && (evolutionsDirty || dressingsDirty)) ||
-    (tab === 'anamnese' && anamnesisDirty);
+    (tab === 'anamnese' && (anamnesisDirty || labExamsDirty));
 
   const requestTabChange = (
     nextTab: TabKey,
@@ -313,6 +314,7 @@ function useDirtyTabGuard(tab: TabKey) {
     pendingTab,
     setEvolutionsDirty,
     setAnamnesisDirty,
+    setLabExamsDirty,
     setDressingsDirty,
     requestTabChange,
     confirmDiscardAndSwitch,
@@ -386,6 +388,7 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
     pendingTab,
     setEvolutionsDirty,
     setAnamnesisDirty,
+    setLabExamsDirty,
     setDressingsDirty,
     requestTabChange,
     confirmDiscardAndSwitch,
@@ -457,6 +460,7 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
                 blocks={props}
                 onChanged={refresh}
                 onAnamnesisDirtyChange={setAnamnesisDirty}
+                onLabExamsDirtyChange={setLabExamsDirty}
                 onEvolutionsDirtyChange={setEvolutionsDirty}
                 onDressingsDirtyChange={setDressingsDirty}
               />
@@ -495,6 +499,7 @@ interface RecordTabPanelProps {
   blocks: PatientRecordClientProps;
   onChanged: () => void;
   onAnamnesisDirtyChange: (dirty: boolean) => void;
+  onLabExamsDirtyChange: (dirty: boolean) => void;
   onEvolutionsDirtyChange: (dirty: boolean) => void;
   onDressingsDirtyChange: (dirty: boolean) => void;
 }
@@ -505,6 +510,7 @@ function RecordTabPanel({
   blocks,
   onChanged,
   onAnamnesisDirtyChange,
+  onLabExamsDirtyChange,
   onEvolutionsDirtyChange,
   onDressingsDirtyChange,
 }: RecordTabPanelProps) {
@@ -581,8 +587,9 @@ function RecordTabPanel({
       />
       <LabExamsPanel
         patientId={patientId}
-        block={blocks.labExams ?? null}
+        block={blocks.labExams}
         onChanged={onChanged}
+        onDirtyChange={onLabExamsDirtyChange}
       />
     </>
   );
@@ -593,10 +600,12 @@ function LabExamsPanel({
   patientId,
   block,
   onChanged,
+  onDirtyChange,
 }: {
   patientId: string;
-  block: Block<LabExamDto[]>;
+  block?: Block<LabExamDto[]>;
   onChanged: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   if (!block) return null;
   return (
@@ -606,6 +615,7 @@ function LabExamsPanel({
       error={block.error}
       onChanged={onChanged}
       onRetry={onChanged}
+      onDirtyChange={onDirtyChange}
     />
   );
 }
