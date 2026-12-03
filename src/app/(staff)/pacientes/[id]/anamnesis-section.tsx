@@ -27,6 +27,13 @@ import { isSessionExpiredError } from '@/lib/client';
 import type { AnamnesisDto } from '@/lib/dto';
 import { useSessionDraft } from '@/lib/use-session-draft';
 import { saveAnamnesis } from './actions/cadastro';
+import {
+  AnamnesisNutritionFields,
+  EMPTY_NUTRITION,
+  type NutritionFormValues,
+  parseNutritionFormValues,
+  toNutritionFormValues,
+} from './anamnesis-nutrition-fields';
 
 interface AnamnesisSectionProps {
   patientId: string;
@@ -71,6 +78,7 @@ interface StructuredValues {
   renalDialysis: boolean;
   cancerTreatment: string;
   healingDelayMedications: HealingDelayMedication[];
+  nutrition: NutritionFormValues;
 }
 
 type AnamnesisFormValues = Record<FieldKey, string> & {
@@ -82,6 +90,7 @@ const EMPTY_STRUCTURED: StructuredValues = {
   renalDialysis: false,
   cancerTreatment: '',
   healingDelayMedications: [],
+  nutrition: EMPTY_NUTRITION,
 };
 
 const toStructuredValues = (
@@ -91,6 +100,7 @@ const toStructuredValues = (
   renalDialysis: structured?.renalDialysis ?? false,
   cancerTreatment: structured?.cancerTreatment ?? '',
   healingDelayMedications: structured?.healingDelayMedications ?? [],
+  nutrition: toNutritionFormValues(structured?.nutrition),
 });
 
 const toFormValues = (anamnesis: AnamnesisDto | null): AnamnesisFormValues => {
@@ -125,11 +135,18 @@ function structuredKey(s: StructuredValues): string {
     d: s.comorbidities.includes('renal') && s.renalDialysis,
     t: s.comorbidities.includes('cancer') ? s.cancerTreatment.trim() : '',
     m: s.healingDelayMedications,
+    n: parseNutritionFormValues(s.nutrition) ?? null,
   });
 }
 
 function toSaveBody(values: AnamnesisFormValues, hadStructured: boolean) {
-  const normalized = normalizeAnamnesisStructured(values.structured);
+  const normalized = normalizeAnamnesisStructured({
+    comorbidities: values.structured.comorbidities,
+    renalDialysis: values.structured.renalDialysis,
+    cancerTreatment: values.structured.cancerTreatment,
+    healingDelayMedications: values.structured.healingDelayMedications,
+    nutrition: parseNutritionFormValues(values.structured.nutrition),
+  });
   const textEntries = FIELDS.map((field) => [field.key, values[field.key]]);
   const base = Object.fromEntries(textEntries) as Record<FieldKey, string>;
   return normalized !== null || hadStructured
@@ -284,7 +301,16 @@ export function AnamnesisSection({
       setValues((prev) => ({
         ...prev,
         ...restored,
-        structured: { ...EMPTY_STRUCTURED, ...restored.structured },
+        structured: restored.structured
+          ? {
+              ...EMPTY_STRUCTURED,
+              ...restored.structured,
+              nutrition: {
+                ...EMPTY_NUTRITION,
+                ...restored.structured.nutrition,
+              },
+            }
+          : prev.structured,
       })),
     !isLoading && !error,
   );
@@ -335,6 +361,12 @@ export function AnamnesisSection({
       <HealingMedicationsChecklist
         structured={values.structured}
         onChange={handleStructuredChange}
+      />
+      <AnamnesisNutritionFields
+        nutrition={values.structured.nutrition}
+        onChange={(nutrition) =>
+          handleStructuredChange({ ...values.structured, nutrition })
+        }
       />
       {FIELDS.map((field) => (
         <label key={field.key} className="font-medium text-sm">

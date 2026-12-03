@@ -1,5 +1,13 @@
 import { z } from 'zod';
 import {
+  MAX_HEIGHT_CM,
+  MAX_WEIGHT_KG,
+  MAX_WEIGHT_LOSS_PERCENT,
+  MIN_HEIGHT_CM,
+  MIN_WEIGHT_KG,
+  MIN_WEIGHT_LOSS_PERCENT,
+} from '@/domain/clinical/anamnesis-nutrition';
+import {
   ANAMNESIS_COMORBIDITIES,
   HEALING_DELAY_MEDICATIONS,
 } from '@/domain/clinical/anamnesis-structured';
@@ -59,6 +67,16 @@ export const setActiveSchema = z.object({
   active: z.boolean(),
 });
 
+export const anamnesisNutritionSchema = z.object({
+  weightKg: z.number().min(MIN_WEIGHT_KG).max(MAX_WEIGHT_KG).nullish(),
+  heightCm: z.number().min(MIN_HEIGHT_CM).max(MAX_HEIGHT_CM).nullish(),
+  weightLossPercent3m: z
+    .number()
+    .min(MIN_WEIGHT_LOSS_PERCENT)
+    .max(MAX_WEIGHT_LOSS_PERCENT)
+    .nullish(),
+});
+
 export const anamnesisStructuredSchema = z.object({
   comorbidities: z.array(z.enum(ANAMNESIS_COMORBIDITIES)).max(20).optional(),
   renalDialysis: z.boolean().optional(),
@@ -67,6 +85,7 @@ export const anamnesisStructuredSchema = z.object({
     .array(z.enum(HEALING_DELAY_MEDICATIONS))
     .max(10)
     .optional(),
+  nutrition: anamnesisNutritionSchema.nullish(),
 });
 
 export const anamnesisSchema = z.object({
