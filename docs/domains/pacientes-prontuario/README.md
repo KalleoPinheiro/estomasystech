@@ -131,4 +131,5 @@ Specs de execução: `.specs/features/{fase-3-compliance-ux-clinico,fase-b-clini
 - [ADR-024](../../adr/024-responsavel-do-paciente.md) — responsável do paciente: entidade própria, só de contato
 - [ADR-006](../../adr/006-chave-de-dados-clinicos.md) — chave dedicada e versionada para o dado clínico
 - [ADR-096](../../adr/096-pii-cifrada-em-repouso-com-indice-cego-e-busca-por-nome-em-memoria.md) — cadastro (nome, e-mail, telefone, nascimento) cifrado, índice cego para CPF/telefone/e-mail e busca por nome em memória; **decisão aceita; cadastro do paciente cifrado e busca em memória entregues (PRO-RN-32)**; CPF único entregue (PRO-RN-33); responsável cifrado entregue (PRO-RN-34); medição com 5 mil entregue (ADR-074, p95 abaixo de 200 ms); falta a validação (#741)
+- [ADR-119](../../adr/119-assinatura-digital-icp-brasil.md) — **proposto**: discovery de assinatura digital ICP-Brasil em nuvem (A3 / PAdES) nos documentos clínicos, com PoC prevista para o receituário após decisão do dono (#958)
 - Integração: [armazenamento de fotos](../../engineering/integrations/s3-storage.md)
