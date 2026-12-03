@@ -707,6 +707,32 @@ export const anamneses = pgTable(
   (table) => [index('idx_anamneses_clinic').on(table.clinicId)],
 );
 
+export const patientLabExams = pgTable(
+  'patient_lab_exams',
+  {
+    id: text('id').primaryKey(),
+    clinicId: text('clinic_id')
+      .notNull()
+      .references(() => clinics.id),
+    patientId: text('patient_id')
+      .notNull()
+      .references(() => patients.id),
+    examDate: text('exam_date').notNull(),
+    content: text('content'),
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+  },
+  (table) => [
+    index('idx_patient_lab_exams_patient').on(
+      table.clinicId,
+      table.patientId,
+      table.examDate,
+    ),
+  ],
+);
+
 export const evolutionNotes = pgTable(
   'evolution_notes',
   {

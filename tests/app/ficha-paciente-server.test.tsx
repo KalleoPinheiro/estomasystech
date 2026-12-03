@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   listPatientPackageBalances: vi.fn(),
   listPatientPackagesWithPrice: vi.fn(),
   listProfessionalOptions: vi.fn(),
+  listPatientLabExams: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -44,6 +45,9 @@ vi.mock('@/lib/server/data/patient-record', () => ({
 }));
 vi.mock('@/lib/server/data/professionals', () => ({
   listProfessionalOptions: mocks.listProfessionalOptions,
+}));
+vi.mock('@/lib/server/data/lab-exams', () => ({
+  listPatientLabExams: mocks.listPatientLabExams,
 }));
 
 const patient: PatientDto = {
@@ -85,6 +89,7 @@ function serve(role: UserRole) {
   mocks.listPatientPackageBalances.mockResolvedValue([]);
   mocks.listPatientPackagesWithPrice.mockResolvedValue([]);
   mocks.listProfessionalOptions.mockResolvedValue([]);
+  mocks.listPatientLabExams.mockResolvedValue([]);
 }
 
 const page = (aba?: string) => () =>

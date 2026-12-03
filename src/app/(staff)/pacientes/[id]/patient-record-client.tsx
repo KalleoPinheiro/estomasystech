@@ -39,6 +39,7 @@ import type {
   CarePlanDto,
   ConditionDto,
   EvolutionNoteDto,
+  LabExamDto,
   PartnerShareConsentDto,
   PatientDressingsDto,
   PatientDto,
@@ -49,6 +50,7 @@ import type { Loaded } from '@/lib/server/data/load-block';
 import { useStaffAccess, useStaffIdentity } from '@/lib/staff-access';
 import { AnamnesisSection } from './anamnesis-section';
 import { GuardianPanel } from './guardian-panel';
+import { LabExamsSection } from './lab-exams-section';
 import { type PackageDto, PackagesSection } from './packages-section';
 import { PartnerConsentPanel } from './partner-consent-panel';
 import { QuickRegistrationBanner } from './quick-registration-banner';
@@ -281,12 +283,13 @@ function NoRecordSections({ loading }: { loading: boolean }) {
 function useDirtyTabGuard(tab: TabKey) {
   const [evolutionsDirty, setEvolutionsDirty] = useState(false);
   const [anamnesisDirty, setAnamnesisDirty] = useState(false);
+  const [labExamsDirty, setLabExamsDirty] = useState(false);
   const [dressingsDirty, setDressingsDirty] = useState(false);
   const [pendingTab, setPendingTab] = useState<TabKey | null>(null);
 
   const isCurrentTabDirty =
     (tab === 'evolucoes' && (evolutionsDirty || dressingsDirty)) ||
-    (tab === 'anamnese' && anamnesisDirty);
+    (tab === 'anamnese' && (anamnesisDirty || labExamsDirty));
 
   const requestTabChange = (
     nextTab: TabKey,
@@ -311,6 +314,7 @@ function useDirtyTabGuard(tab: TabKey) {
     pendingTab,
     setEvolutionsDirty,
     setAnamnesisDirty,
+    setLabExamsDirty,
     setDressingsDirty,
     requestTabChange,
     confirmDiscardAndSwitch,
@@ -338,6 +342,8 @@ export interface PatientRecordClientProps {
   professionals: Block<ProfessionalOptionDto[]>;
   /** Curativo em etapas (#963): registros, consultas e insumos para o formulário. */
   dressings?: Block<PatientDressingsDto>;
+  /** Exames laboratoriais seriados (#967) na aba Anamnese. */
+  labExams?: Block<LabExamDto[]>;
 }
 
 /**
@@ -382,6 +388,7 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
     pendingTab,
     setEvolutionsDirty,
     setAnamnesisDirty,
+    setLabExamsDirty,
     setDressingsDirty,
     requestTabChange,
     confirmDiscardAndSwitch,
@@ -453,6 +460,7 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
                 blocks={props}
                 onChanged={refresh}
                 onAnamnesisDirtyChange={setAnamnesisDirty}
+                onLabExamsDirtyChange={setLabExamsDirty}
                 onEvolutionsDirtyChange={setEvolutionsDirty}
                 onDressingsDirtyChange={setDressingsDirty}
               />
@@ -491,6 +499,7 @@ interface RecordTabPanelProps {
   blocks: PatientRecordClientProps;
   onChanged: () => void;
   onAnamnesisDirtyChange: (dirty: boolean) => void;
+  onLabExamsDirtyChange: (dirty: boolean) => void;
   onEvolutionsDirtyChange: (dirty: boolean) => void;
   onDressingsDirtyChange: (dirty: boolean) => void;
 }
@@ -501,6 +510,7 @@ function RecordTabPanel({
   blocks,
   onChanged,
   onAnamnesisDirtyChange,
+  onLabExamsDirtyChange,
   onEvolutionsDirtyChange,
   onDressingsDirtyChange,
 }: RecordTabPanelProps) {
@@ -564,15 +574,48 @@ function RecordTabPanel({
   }
   const anamnesis = blocks.anamnesis?.data ?? null;
   return (
-    <AnamnesisSection
-      key={anamnesis ? anamnesis.updatedAt : 'empty'}
+    <>
+      <AnamnesisSection
+        key={anamnesis ? anamnesis.updatedAt : 'empty'}
+        patientId={patientId}
+        anamnesis={anamnesis}
+        error={blocks.anamnesis?.error ?? null}
+        isLoading={false}
+        onSaved={onChanged}
+        onRetry={onChanged}
+        onDirtyChange={onAnamnesisDirtyChange}
+      />
+      <LabExamsPanel
+        patientId={patientId}
+        block={blocks.labExams}
+        onChanged={onChanged}
+        onDirtyChange={onLabExamsDirtyChange}
+      />
+    </>
+  );
+}
+
+/** Exames laboratoriais seriados (#967) na aba Anamnese, só quando lidos. */
+function LabExamsPanel({
+  patientId,
+  block,
+  onChanged,
+  onDirtyChange,
+}: {
+  patientId: string;
+  block?: Block<LabExamDto[]>;
+  onChanged: () => void;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
+  if (!block) return null;
+  return (
+    <LabExamsSection
       patientId={patientId}
-      anamnesis={anamnesis}
-      error={blocks.anamnesis?.error ?? null}
-      isLoading={false}
-      onSaved={onChanged}
+      exams={block.data ?? []}
+      error={block.error}
+      onChanged={onChanged}
       onRetry={onChanged}
-      onDirtyChange={onAnamnesisDirtyChange}
+      onDirtyChange={onDirtyChange}
     />
   );
 }

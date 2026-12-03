@@ -13,11 +13,13 @@ import type {
   ConditionPhotoRepository,
   DressingRecordRepository,
   EvolutionNoteRepository,
+  LabExamRepository,
 } from '@/domain/clinical/clinical-repositories';
 import type { ConditionAssessment } from '@/domain/clinical/condition-assessment';
 import type { ConditionPhoto } from '@/domain/clinical/condition-photo';
 import type { DressingRecord } from '@/domain/clinical/dressing-record';
 import type { EvolutionNote } from '@/domain/clinical/evolution-note';
+import type { LabExam } from '@/domain/clinical/lab-exam';
 import type {
   ConsentRecord,
   ConsentRecordRepository,
@@ -32,6 +34,7 @@ export interface PatientDataExportRepos {
   anamneses: AnamnesisRepository;
   evolutions: EvolutionNoteRepository;
   dressingRecords: DressingRecordRepository;
+  labExams?: LabExamRepository;
   conditions: ClinicalConditionRepository;
   assessments: ConditionAssessmentRepository;
   conditionPhotos: ConditionPhotoRepository;
@@ -50,6 +53,8 @@ export interface PatientDataExport {
   evolutions: EvolutionNote[];
   /** Curativos em etapas (#963); ausente equivale a nenhum. */
   dressingRecords?: DressingRecord[];
+  /** Exames laboratoriais seriados (#967); presente quando o repositório é informado. */
+  labExams?: LabExam[];
   conditions: ClinicalCondition[];
   assessments: ConditionAssessment[];
   photos: ConditionPhoto[];
@@ -80,12 +85,16 @@ export async function loadPatientDataExport(
       repos.consentRecords.findByPatientId(id),
     ]);
   const conditionIds = conditions.map((condition) => condition.id);
-  const [assessments, photos, packages, dressingRecords] = await Promise.all([
-    repos.assessments.findByConditionIds(conditionIds),
-    repos.conditionPhotos.findByConditionIds(conditionIds),
-    repos.sessionPackages.findByPatientId(id),
-    repos.dressingRecords.findByPatientId(id),
-  ]);
+  const [assessments, photos, packages, dressingRecords, labExams] =
+    await Promise.all([
+      repos.assessments.findByConditionIds(conditionIds),
+      repos.conditionPhotos.findByConditionIds(conditionIds),
+      repos.sessionPackages.findByPatientId(id),
+      repos.dressingRecords.findByPatientId(id),
+      repos.labExams
+        ? repos.labExams.findByPatientId(id)
+        : Promise.resolve(undefined),
+    ]);
   const guardian = patient.guardianId
     ? await repos.guardians.findById(patient.guardianId)
     : null;
@@ -95,6 +104,7 @@ export async function loadPatientDataExport(
     anamnesis,
     evolutions,
     dressingRecords,
+    ...(labExams !== undefined ? { labExams } : {}),
     conditions,
     assessments,
     photos,

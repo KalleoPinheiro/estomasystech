@@ -53,6 +53,7 @@ import {
   nursingPrescriptions,
   outcomeEvaluations,
   partnerShareConsents,
+  patientLabExams,
   patients,
   userAccounts,
   userMfa,
@@ -428,6 +429,11 @@ function activitySince(db: Db, cutoff: Date): SQL {
       dressingRecords.createdAt,
     ),
     since(
+      patientLabExams,
+      patientLabExams.patientId,
+      patientLabExams.createdAt,
+    ),
+    since(
       clinicalConditions,
       clinicalConditions.patientId,
       clinicalConditions.createdAt,
@@ -485,6 +491,11 @@ async function clearClinicalText(tx: Tx, clinicId: string, patientId: string) {
     .update(dressingRecords)
     .set({ content: null })
     .where(ofPatient(dressingRecords));
+  // Exames laboratoriais (#967): a data fica, o conteúdo sai.
+  await tx
+    .update(patientLabExams)
+    .set({ content: null })
+    .where(ofPatient(patientLabExams));
   await tx
     .update(clinicalConditions)
     .set({ title: ANONYMIZED_CONDITION_TITLE, notes: null })

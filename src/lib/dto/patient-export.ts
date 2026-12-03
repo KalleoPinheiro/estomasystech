@@ -9,6 +9,7 @@ import {
 } from './clinical-condition';
 import { toDressingRecordDto } from './dressing-record';
 import { toEvolutionNoteDto } from './evolution-note';
+import { toLabExamDto } from './lab-exam';
 import { toPatientDto } from './patient';
 
 /**
@@ -25,6 +26,9 @@ export const toPatientExportDto = (data: PatientDataExport) => ({
   anamnesis: data.anamnesis ? toAnamnesisDto(data.anamnesis) : null,
   evolutions: data.evolutions.map(toEvolutionNoteDto),
   dressingRecords: (data.dressingRecords ?? []).map(toDressingRecordDto),
+  ...(data.labExams !== undefined
+    ? { labExams: data.labExams.map(toLabExamDto) }
+    : {}),
   conditions: data.conditions.map(toConditionDto),
   assessments: data.assessments.map(toAssessmentDto),
   photos: data.photos.map(toConditionPhotoDto),

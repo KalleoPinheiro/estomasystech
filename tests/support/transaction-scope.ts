@@ -134,6 +134,7 @@ export function inMemoryScope(
     anamneses: new InMemoryAnamnesisRepository(),
     evolutions: new InMemoryEvolutionNoteRepository(),
     dressingRecords: notInMemory('dressingRecords'),
+    labExams: notInMemory('labExams'),
     assessments: new InMemoryConditionAssessmentRepository(),
     partnerShareConsents: new InMemoryPartnerShareConsentRepository(),
     carePlans: new InMemoryCarePlanRepository(),

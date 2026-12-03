@@ -41,6 +41,7 @@ import type {
   DressingRecordRepository,
   EvolutionNoteRepository,
   InterventionRecordRepository,
+  LabExamRepository,
   NursingPrescriptionRepository,
   OutcomeEvaluationRepository,
 } from '@/domain/clinical/clinical-repositories';
@@ -135,6 +136,7 @@ import {
 } from './persistence/drizzle/drizzle-inventory-repositories';
 import { DrizzleInvoiceRepository } from './persistence/drizzle/drizzle-invoice-repository';
 import { DrizzleJobRunRepository } from './persistence/drizzle/drizzle-job-run-repository';
+import { DrizzleLabExamRepository } from './persistence/drizzle/drizzle-lab-exam-repository';
 import { DrizzleMfaRepository } from './persistence/drizzle/drizzle-mfa-repository';
 import { DrizzleNursingPrescriptionRepository } from './persistence/drizzle/drizzle-nursing-prescription-repository';
 import { DrizzleSessionPackageRepository } from './persistence/drizzle/drizzle-package-repository';
@@ -192,6 +194,7 @@ export interface Services {
   anamneses: AnamnesisRepository;
   evolutions: EvolutionNoteRepository;
   dressingRecords: DressingRecordRepository;
+  labExams: LabExamRepository;
   conditions: ClinicalConditionRepository;
   assessments: ConditionAssessmentRepository;
   conditionPhotos: ConditionPhotoRepository;
@@ -544,6 +547,7 @@ export async function getRepositories(tenant: TenantScope): Promise<Services> {
       tenant.clinicId,
       cipher,
     ),
+    labExams: new DrizzleLabExamRepository(db, tenant.clinicId, cipher),
     conditions: new DrizzleClinicalConditionRepository(
       db,
       tenant.clinicId,

@@ -17,6 +17,7 @@ import {
   invoicePayments,
   nursingPrescriptions,
   outcomeEvaluations,
+  patientLabExams,
   patients,
   waitlistEntries,
 } from './schema';
@@ -149,6 +150,12 @@ export const CIPHERED_TABLES: readonly CipheredTable[] = [
     table: invoicePayments,
     key: invoicePayments.id,
     columns: { payerCpf: invoicePayments.payerCpf },
+  },
+  {
+    name: 'patient_lab_exams',
+    table: patientLabExams,
+    key: patientLabExams.id,
+    columns: { content: patientLabExams.content },
   },
 ];
 

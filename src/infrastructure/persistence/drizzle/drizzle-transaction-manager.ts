@@ -45,6 +45,7 @@ import {
   DrizzleSupplyRepository,
 } from './drizzle-inventory-repositories';
 import { DrizzleInvoiceRepository } from './drizzle-invoice-repository';
+import { DrizzleLabExamRepository } from './drizzle-lab-exam-repository';
 import { DrizzleNursingPrescriptionRepository } from './drizzle-nursing-prescription-repository';
 import { DrizzleSessionPackageRepository } from './drizzle-package-repository';
 import { DrizzlePartnerRepository } from './drizzle-partner-repository';
@@ -196,6 +197,7 @@ export class DrizzleTransactionManager implements TransactionManager {
         this.clinicId,
         this.cipher,
       ),
+      labExams: new DrizzleLabExamRepository(tx, this.clinicId, this.cipher),
       assessments: new DrizzleConditionAssessmentRepository(
         tx,
         this.clinicId,

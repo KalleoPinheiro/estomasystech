@@ -10,6 +10,7 @@ import type { ConditionPhoto } from './condition-photo';
 import type { DressingRecord } from './dressing-record';
 import type { EvolutionNote } from './evolution-note';
 import type { InterventionRecord } from './intervention-record';
+import type { LabExam } from './lab-exam';
 import type { NursingPrescription } from './nursing-prescription';
 import type { OutcomeEvaluation } from './outcome-evaluation';
 
@@ -122,4 +123,11 @@ export interface InterventionRecordRepository {
   findByInterventionIds(
     interventionIds: string[],
   ): Promise<InterventionRecord[]>;
+}
+
+/** Exames laboratoriais seriados (#967). */
+export interface LabExamRepository {
+  save(exam: LabExam): Promise<void>;
+  findByPatientId(patientId: string): Promise<LabExam[]>;
+  deleteById(id: string, patientId: string): Promise<boolean>;
 }

@@ -20,6 +20,7 @@ import type {
   DressingRecordRepository,
   EvolutionNoteRepository,
   InterventionRecordRepository,
+  LabExamRepository,
   NursingPrescriptionRepository,
   OutcomeEvaluationRepository,
 } from '@/domain/clinical/clinical-repositories';
@@ -105,6 +106,7 @@ export interface TransactionScope {
   anamneses: AnamnesisRepository;
   evolutions: EvolutionNoteRepository;
   dressingRecords: DressingRecordRepository;
+  labExams: LabExamRepository;
   assessments: ConditionAssessmentRepository;
   partnerShareConsents: PartnerShareConsentRepository;
   carePlans: CarePlanRepository;
