@@ -1,4 +1,5 @@
 import { Anamnesis } from '@/domain/clinical/anamnesis';
+import type { AnamnesisStructuredInput } from '@/domain/clinical/anamnesis-structured';
 import type { AnamnesisRepository } from '@/domain/clinical/clinical-repositories';
 import type { PatientRepository } from '@/domain/patient/patient-repository';
 import { NotFoundError } from '@/domain/shared/errors';
@@ -10,6 +11,7 @@ export interface UpsertAnamnesisInput {
   medications?: string;
   surgicalHistory?: string;
   notes?: string;
+  structured?: AnamnesisStructuredInput | null;
 }
 
 export class UpsertAnamnesis {

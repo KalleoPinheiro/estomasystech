@@ -1,6 +1,10 @@
 import { and, count, desc, eq, gte, inArray, isNotNull } from 'drizzle-orm';
 import { Anamnesis } from '@/domain/clinical/anamnesis';
 import {
+  parseAnamnesisStructured,
+  serializeAnamnesisStructured,
+} from '@/domain/clinical/anamnesis-structured';
+import {
   ClinicalCondition,
   type ConditionKind,
   type ConditionStatus,
@@ -59,6 +63,9 @@ export class DrizzleAnamnesisRepository implements AnamnesisRepository {
         'Papel de sistema não pode salvar anamnese (somente leitura cross-empresa)',
       );
     }
+    const serializedStructured = serializeAnamnesisStructured(
+      anamnesis.structured,
+    );
     const values = {
       clinicId: this.clinicId,
       patientId: anamnesis.patientId,
@@ -67,6 +74,9 @@ export class DrizzleAnamnesisRepository implements AnamnesisRepository {
       medications: this.cipher.encryptNullable(anamnesis.medications),
       surgicalHistory: this.cipher.encryptNullable(anamnesis.surgicalHistory),
       notes: this.cipher.encryptNullable(anamnesis.notes),
+      structured: serializedStructured
+        ? this.cipher.encrypt(serializedStructured)
+        : null,
       updatedAt: anamnesis.updatedAt,
     };
     await this.db
@@ -90,6 +100,9 @@ export class DrizzleAnamnesisRepository implements AnamnesisRepository {
     const row = rows[0];
     if (!row) return null;
     // Anamnese cifrada em repouso (#195); "" segue "" (nada a proteger).
+    const decryptedStructured = row.structured
+      ? this.cipher.decrypt(row.structured)
+      : null;
     return Anamnesis.restore({
       ...row,
       comorbidities: this.cipher.decryptNullable(row.comorbidities),
@@ -97,6 +110,7 @@ export class DrizzleAnamnesisRepository implements AnamnesisRepository {
       medications: this.cipher.decryptNullable(row.medications),
       surgicalHistory: this.cipher.decryptNullable(row.surgicalHistory),
       notes: this.cipher.decryptNullable(row.notes),
+      structured: parseAnamnesisStructured(decryptedStructured),
     });
   }
 }

@@ -1,4 +1,9 @@
 import { ValidationError } from '../shared/errors';
+import {
+  type AnamnesisStructured,
+  type AnamnesisStructuredInput,
+  normalizeAnamnesisStructured,
+} from './anamnesis-structured';
 
 export interface AnamnesisProps {
   patientId: string;
@@ -7,6 +12,7 @@ export interface AnamnesisProps {
   medications?: string;
   surgicalHistory?: string;
   notes?: string;
+  structured?: AnamnesisStructuredInput | null;
 }
 
 export interface AnamnesisState {
@@ -16,6 +22,7 @@ export interface AnamnesisState {
   medications: string;
   surgicalHistory: string;
   notes: string;
+  structured?: AnamnesisStructured | null;
   updatedAt: Date;
 }
 
@@ -55,18 +62,27 @@ export class Anamnesis {
     return new Anamnesis({
       patientId: props.patientId,
       ...mergeTextFields(EMPTY_FIELDS, props),
+      structured: normalizeAnamnesisStructured(props.structured),
       updatedAt: new Date(),
     });
   }
 
   static restore(state: AnamnesisState): Anamnesis {
-    return new Anamnesis({ ...state });
+    return new Anamnesis({
+      ...state,
+      structured: state.structured ?? null,
+    });
   }
 
   update(changes: Omit<Partial<AnamnesisProps>, 'patientId'>): Anamnesis {
+    const structured =
+      changes.structured !== undefined
+        ? normalizeAnamnesisStructured(changes.structured)
+        : (this.state.structured ?? null);
     return new Anamnesis({
       ...this.state,
       ...mergeTextFields(this.state, changes),
+      structured,
       updatedAt: new Date(),
     });
   }
@@ -93,6 +109,10 @@ export class Anamnesis {
 
   get notes(): string {
     return this.state.notes;
+  }
+
+  get structured(): AnamnesisStructured | null {
+    return this.state.structured ?? null;
   }
 
   get updatedAt(): Date {

@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  ANAMNESIS_COMORBIDITIES,
+  HEALING_DELAY_MEDICATIONS,
+} from '@/domain/clinical/anamnesis-structured';
 import { CARE_PLAN_DIAGNOSIS_TYPES } from '@/domain/clinical/care-plan-diagnosis';
 import {
   CARE_PLAN_GOAL_KINDS,
@@ -55,12 +59,23 @@ export const setActiveSchema = z.object({
   active: z.boolean(),
 });
 
+export const anamnesisStructuredSchema = z.object({
+  comorbidities: z.array(z.enum(ANAMNESIS_COMORBIDITIES)).max(20).optional(),
+  renalDialysis: z.boolean().optional(),
+  cancerTreatment: z.string().max(200).nullish(),
+  healingDelayMedications: z
+    .array(z.enum(HEALING_DELAY_MEDICATIONS))
+    .max(10)
+    .optional(),
+});
+
 export const anamnesisSchema = z.object({
   comorbidities: z.string().max(5000).optional(),
   allergies: z.string().max(5000).optional(),
   medications: z.string().max(5000).optional(),
   surgicalHistory: z.string().max(5000).optional(),
   notes: z.string().max(5000).optional(),
+  structured: anamnesisStructuredSchema.nullish(),
 });
 
 export const evolutionSchema = z.object({

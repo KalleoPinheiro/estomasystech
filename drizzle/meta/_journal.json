@@ -750,6 +750,13 @@
       "when": 1796123353462,
       "tag": "0106_catalogo-versao",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796253510853,
+      "tag": "0107_anamnese-estruturada",
+      "breakpoints": true
     }
   ]
 }
