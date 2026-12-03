@@ -11,6 +11,15 @@ import {
   ANAMNESIS_COMORBIDITIES,
   HEALING_DELAY_MEDICATIONS,
 } from '@/domain/clinical/anamnesis-structured';
+import {
+  CAPILLARY_REFILL_OPTIONS,
+  COMPARED_TEMPERATURES,
+  EDEMA_GRADES,
+  MAX_ABI,
+  MIN_ABI,
+  PULSE_STATUSES,
+  SENSITIVITY_RESULTS,
+} from '@/domain/clinical/anamnesis-vascular';
 import { CARE_PLAN_DIAGNOSIS_TYPES } from '@/domain/clinical/care-plan-diagnosis';
 import {
   CARE_PLAN_GOAL_KINDS,
@@ -77,6 +86,28 @@ export const anamnesisNutritionSchema = z.object({
     .nullish(),
 });
 
+export const anamnesisVascularSchema = z.object({
+  pulses: z
+    .object({
+      femoral: z.enum(PULSE_STATUSES).nullish(),
+      popliteal: z.enum(PULSE_STATUSES).nullish(),
+      posterior_tibial: z.enum(PULSE_STATUSES).nullish(),
+      dorsalis_pedis: z.enum(PULSE_STATUSES).nullish(),
+    })
+    .nullish(),
+  comparedTemperature: z.enum(COMPARED_TEMPERATURES).nullish(),
+  capillaryRefill: z.enum(CAPILLARY_REFILL_OPTIONS).nullish(),
+  abi: z.number().min(MIN_ABI).max(MAX_ABI).nullish(),
+  edema: z.enum(EDEMA_GRADES).nullish(),
+  sensitivity: z
+    .object({
+      monofilament10g: z.enum(SENSITIVITY_RESULTS).nullish(),
+      tuningFork128Hz: z.enum(SENSITIVITY_RESULTS).nullish(),
+      thermal: z.enum(SENSITIVITY_RESULTS).nullish(),
+    })
+    .nullish(),
+});
+
 export const anamnesisStructuredSchema = z.object({
   comorbidities: z.array(z.enum(ANAMNESIS_COMORBIDITIES)).max(20).optional(),
   renalDialysis: z.boolean().optional(),
@@ -86,6 +117,7 @@ export const anamnesisStructuredSchema = z.object({
     .max(10)
     .optional(),
   nutrition: anamnesisNutritionSchema.nullish(),
+  vascular: anamnesisVascularSchema.nullish(),
 });
 
 export const anamnesisSchema = z.object({

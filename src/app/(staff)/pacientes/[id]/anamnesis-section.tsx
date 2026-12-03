@@ -34,6 +34,13 @@ import {
   parseNutritionFormValues,
   toNutritionFormValues,
 } from './anamnesis-nutrition-fields';
+import {
+  AnamnesisVascularFields,
+  EMPTY_VASCULAR,
+  parseVascularFormValues,
+  toVascularFormValues,
+  type VascularFormValues,
+} from './anamnesis-vascular-fields';
 
 interface AnamnesisSectionProps {
   patientId: string;
@@ -79,6 +86,7 @@ interface StructuredValues {
   cancerTreatment: string;
   healingDelayMedications: HealingDelayMedication[];
   nutrition: NutritionFormValues;
+  vascular: VascularFormValues;
 }
 
 type AnamnesisFormValues = Record<FieldKey, string> & {
@@ -91,6 +99,7 @@ const EMPTY_STRUCTURED: StructuredValues = {
   cancerTreatment: '',
   healingDelayMedications: [],
   nutrition: EMPTY_NUTRITION,
+  vascular: EMPTY_VASCULAR,
 };
 
 const toStructuredValues = (
@@ -101,6 +110,7 @@ const toStructuredValues = (
   cancerTreatment: structured?.cancerTreatment ?? '',
   healingDelayMedications: structured?.healingDelayMedications ?? [],
   nutrition: toNutritionFormValues(structured?.nutrition),
+  vascular: toVascularFormValues(structured?.vascular),
 });
 
 const toFormValues = (anamnesis: AnamnesisDto | null): AnamnesisFormValues => {
@@ -136,6 +146,7 @@ function structuredKey(s: StructuredValues): string {
     t: s.comorbidities.includes('cancer') ? s.cancerTreatment.trim() : '',
     m: s.healingDelayMedications,
     n: parseNutritionFormValues(s.nutrition) ?? null,
+    v: parseVascularFormValues(s.vascular) ?? null,
   });
 }
 
@@ -146,12 +157,50 @@ function toSaveBody(values: AnamnesisFormValues, hadStructured: boolean) {
     cancerTreatment: values.structured.cancerTreatment,
     healingDelayMedications: values.structured.healingDelayMedications,
     nutrition: parseNutritionFormValues(values.structured.nutrition),
+    vascular: parseVascularFormValues(values.structured.vascular),
   });
   const textEntries = FIELDS.map((field) => [field.key, values[field.key]]);
   const base = Object.fromEntries(textEntries) as Record<FieldKey, string>;
   return normalized !== null || hadStructured
     ? { ...base, structured: normalized }
     : base;
+}
+
+function mergeRestoredVascular(
+  vascular: Partial<VascularFormValues> | undefined,
+): VascularFormValues {
+  return {
+    pulses: {
+      ...EMPTY_VASCULAR.pulses,
+      ...vascular?.pulses,
+    },
+    comparedTemperature: vascular?.comparedTemperature ?? '',
+    capillaryRefill: vascular?.capillaryRefill ?? '',
+    abi: vascular?.abi ?? '',
+    edema: vascular?.edema ?? '',
+    sensitivity: {
+      ...EMPTY_VASCULAR.sensitivity,
+      ...vascular?.sensitivity,
+    },
+  };
+}
+
+function mergeRestoredStructured(
+  restored: Partial<AnamnesisFormValues>,
+  fallback: StructuredValues,
+): StructuredValues {
+  if (!restored.structured) {
+    return fallback;
+  }
+  return {
+    ...EMPTY_STRUCTURED,
+    ...restored.structured,
+    nutrition: {
+      ...EMPTY_NUTRITION,
+      ...restored.structured.nutrition,
+    },
+    vascular: mergeRestoredVascular(restored.structured.vascular),
+  };
 }
 
 interface StructuredChecklistProps {
@@ -301,16 +350,7 @@ export function AnamnesisSection({
       setValues((prev) => ({
         ...prev,
         ...restored,
-        structured: restored.structured
-          ? {
-              ...EMPTY_STRUCTURED,
-              ...restored.structured,
-              nutrition: {
-                ...EMPTY_NUTRITION,
-                ...restored.structured.nutrition,
-              },
-            }
-          : prev.structured,
+        structured: mergeRestoredStructured(restored, prev.structured),
       })),
     !isLoading && !error,
   );
@@ -366,6 +406,12 @@ export function AnamnesisSection({
         nutrition={values.structured.nutrition}
         onChange={(nutrition) =>
           handleStructuredChange({ ...values.structured, nutrition })
+        }
+      />
+      <AnamnesisVascularFields
+        vascular={values.structured.vascular}
+        onChange={(vascular) =>
+          handleStructuredChange({ ...values.structured, vascular })
         }
       />
       {FIELDS.map((field) => (
