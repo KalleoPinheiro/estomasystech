@@ -4,6 +4,7 @@ import { NotFoundError } from '@/domain/shared/errors';
 import { describeFailure } from '@/lib/api-response';
 import { classifyRoute, isFamilyAllowedForRole } from '@/lib/auth/route-family';
 import { listPatientDressings } from '@/lib/server/data/dressings';
+import { listPatientLabExams } from '@/lib/server/data/lab-exams';
 import { loadBlock } from '@/lib/server/data/load-block';
 import {
   getPatientAnamnesis,
@@ -57,6 +58,7 @@ export default async function PatientRecordPage({
     partnerConsent,
     professionals,
     dressings,
+    labExams,
   ] = await Promise.all([
     patientRead,
     onlyIf('/api/patients/_/anamnesis', () => getPatientAnamnesis(session, id)),
@@ -83,6 +85,7 @@ export default async function PatientRecordPage({
     onlyIf('/api/patients/_/evolutions', () =>
       listPatientDressings(session, id),
     ),
+    onlyIf('/api/patients/_/anamnesis', () => listPatientLabExams(session, id)),
   ]);
 
   if ('error' in patientResult) {
@@ -113,6 +116,7 @@ export default async function PatientRecordPage({
       partnerConsent={partnerConsent}
       professionals={professionals}
       dressings={dressings}
+      labExams={labExams}
     />
   );
 }

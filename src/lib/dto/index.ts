@@ -13,6 +13,7 @@ export * from './followup';
 export * from './guardian';
 export * from './identity';
 export * from './inventory';
+export * from './lab-exam';
 export * from './options';
 export * from './package';
 export * from './partner';

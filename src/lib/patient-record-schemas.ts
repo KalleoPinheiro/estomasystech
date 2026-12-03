@@ -39,6 +39,11 @@ import {
   PAIN_MIN,
 } from '@/domain/clinical/dressing-record';
 import {
+  LAB_EXAM_CODES,
+  MAX_LAB_EXAM_NOTES_LENGTH,
+  MAX_LAB_EXAM_TEXT_LENGTH,
+} from '@/domain/clinical/lab-exam';
+import {
   STOMA_CONSTRUCTIONS,
   STOMA_PERMANENCES,
   STOMA_QUADRANTS,
@@ -450,3 +455,15 @@ export const dressingRecordSchema = z.object({
 });
 
 export type DressingRecordBody = z.infer<typeof dressingRecordSchema>;
+
+/** Exame laboratorial seriado (#967); regras de data e "outro" ficam no domínio. */
+export const labExamSchema = z.object({
+  examDate: z.iso.date(),
+  examCode: z.enum(LAB_EXAM_CODES),
+  customName: z.string().max(MAX_LAB_EXAM_TEXT_LENGTH).nullish(),
+  result: z.string().trim().min(1).max(MAX_LAB_EXAM_TEXT_LENGTH),
+  referenceRange: z.string().max(MAX_LAB_EXAM_TEXT_LENGTH).nullish(),
+  notes: z.string().max(MAX_LAB_EXAM_NOTES_LENGTH).nullish(),
+});
+
+export type LabExamBody = z.infer<typeof labExamSchema>;

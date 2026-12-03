@@ -39,6 +39,7 @@ import type {
   CarePlanDto,
   ConditionDto,
   EvolutionNoteDto,
+  LabExamDto,
   PartnerShareConsentDto,
   PatientDressingsDto,
   PatientDto,
@@ -49,6 +50,7 @@ import type { Loaded } from '@/lib/server/data/load-block';
 import { useStaffAccess, useStaffIdentity } from '@/lib/staff-access';
 import { AnamnesisSection } from './anamnesis-section';
 import { GuardianPanel } from './guardian-panel';
+import { LabExamsSection } from './lab-exams-section';
 import { type PackageDto, PackagesSection } from './packages-section';
 import { PartnerConsentPanel } from './partner-consent-panel';
 import { QuickRegistrationBanner } from './quick-registration-banner';
@@ -338,6 +340,8 @@ export interface PatientRecordClientProps {
   professionals: Block<ProfessionalOptionDto[]>;
   /** Curativo em etapas (#963): registros, consultas e insumos para o formulário. */
   dressings?: Block<PatientDressingsDto>;
+  /** Exames laboratoriais seriados (#967) na aba Anamnese. */
+  labExams?: Block<LabExamDto[]>;
 }
 
 /**
@@ -564,15 +568,44 @@ function RecordTabPanel({
   }
   const anamnesis = blocks.anamnesis?.data ?? null;
   return (
-    <AnamnesisSection
-      key={anamnesis ? anamnesis.updatedAt : 'empty'}
+    <>
+      <AnamnesisSection
+        key={anamnesis ? anamnesis.updatedAt : 'empty'}
+        patientId={patientId}
+        anamnesis={anamnesis}
+        error={blocks.anamnesis?.error ?? null}
+        isLoading={false}
+        onSaved={onChanged}
+        onRetry={onChanged}
+        onDirtyChange={onAnamnesisDirtyChange}
+      />
+      <LabExamsPanel
+        patientId={patientId}
+        block={blocks.labExams ?? null}
+        onChanged={onChanged}
+      />
+    </>
+  );
+}
+
+/** Exames laboratoriais seriados (#967) na aba Anamnese, só quando lidos. */
+function LabExamsPanel({
+  patientId,
+  block,
+  onChanged,
+}: {
+  patientId: string;
+  block: Block<LabExamDto[]>;
+  onChanged: () => void;
+}) {
+  if (!block) return null;
+  return (
+    <LabExamsSection
       patientId={patientId}
-      anamnesis={anamnesis}
-      error={blocks.anamnesis?.error ?? null}
-      isLoading={false}
-      onSaved={onChanged}
+      exams={block.data ?? []}
+      error={block.error}
+      onChanged={onChanged}
       onRetry={onChanged}
-      onDirtyChange={onAnamnesisDirtyChange}
     />
   );
 }
