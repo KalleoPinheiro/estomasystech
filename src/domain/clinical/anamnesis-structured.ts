@@ -1,4 +1,9 @@
 import { ValidationError } from '../shared/errors';
+import {
+  type AnamnesisNutrition,
+  type AnamnesisNutritionInput,
+  normalizeAnamnesisNutrition,
+} from './anamnesis-nutrition';
 
 export const ANAMNESIS_COMORBIDITIES = [
   'dm',
@@ -29,6 +34,7 @@ export interface AnamnesisStructured {
   renalDialysis?: boolean;
   cancerTreatment?: string | null;
   healingDelayMedications: HealingDelayMedication[];
+  nutrition?: AnamnesisNutrition;
 }
 
 export interface AnamnesisStructuredInput {
@@ -36,6 +42,7 @@ export interface AnamnesisStructuredInput {
   renalDialysis?: boolean;
   cancerTreatment?: string | null;
   healingDelayMedications?: readonly string[];
+  nutrition?: AnamnesisNutritionInput | null;
 }
 
 function normalizeCodeList<T extends string>(
@@ -96,8 +103,13 @@ export function normalizeAnamnesisStructured(
     hasCancer,
     input.cancerTreatment,
   );
+  const nutrition = normalizeAnamnesisNutrition(input.nutrition);
 
-  if (comorbidities.length === 0 && healingDelayMedications.length === 0) {
+  if (
+    comorbidities.length === 0 &&
+    healingDelayMedications.length === 0 &&
+    nutrition === undefined
+  ) {
     return null;
   }
 
@@ -111,6 +123,9 @@ export function normalizeAnamnesisStructured(
   }
   if (cancerTreatment !== undefined) {
     result.cancerTreatment = cancerTreatment;
+  }
+  if (nutrition !== undefined) {
+    result.nutrition = nutrition;
   }
 
   return result;

@@ -1,3 +1,4 @@
+import type { BmiCategory } from '@/domain/clinical/anamnesis-nutrition';
 import type {
   AnamnesisComorbidity,
   HealingDelayMedication,
@@ -25,4 +26,11 @@ export const HEALING_DELAY_MEDICATION_LABELS: Record<
   corticosteroid: 'Corticoide',
   anticoagulant: 'Anticoagulante',
   immunosuppressant: 'Imunossupressor',
+};
+
+export const BMI_CATEGORY_LABELS: Record<BmiCategory, string> = {
+  underweight: 'Abaixo do peso',
+  normal: 'Peso adequado',
+  overweight: 'Sobrepeso',
+  obesity: 'Obesidade',
 };
