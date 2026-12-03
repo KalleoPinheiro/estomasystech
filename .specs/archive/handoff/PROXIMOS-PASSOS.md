@@ -11,7 +11,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 - **Produção:** v0.16.0, publicada em 2026-12-02: 2FA opcional para toda a equipe e desativação pela própria pessoa (#1090,
   ADR-118, sem migração) e título do diálogo no celular (#1092). Antes: v0.15.0 (2026-12-01), v0.14.1 (2026-11-30),
   v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
-- **Na `main`, fora da produção:** #933 (correção da corrida no teste do canal de e-mail), #974 (filtros da agenda compactos, neutros e sem legenda duplicada — Opção 1), correção do portão para overrides de relaxamento do `biome.json` (`Refs #815`), correção do symlink de `.agents/skills/the-judge` no Stryker (#1104), e #815 domínios `financeiro` (3 arquivos), `equipe-parceiros` (4 arquivos) e `portal` (5 arquivos) pagos e removidos do `biome.json` (restam 44 arquivos). Última migração `0106`; a próxima livre é `0107` (reservar na issue).
+- **Na `main`, fora da produção:** #933 (correção da corrida no teste do canal de e-mail), #974 (filtros da agenda compactos, neutros e sem legenda duplicada — Opção 1), #967 parte 1 (anamnese estruturada com checklists de comorbidades e medicamentos que atrasam a cicatrização, migração `0107`, PRO-RN-58), correção do portão para overrides de relaxamento do `biome.json` (`Refs #815`), correção do symlink de `.agents/skills/the-judge` no Stryker (#1104), e #815 domínios `financeiro` (3 arquivos), `equipe-parceiros` (4 arquivos) e `portal` (5 arquivos) pagos e removidos do `biome.json` (restam 44 arquivos). Última migração `0107`; a próxima livre é `0108` (reservar na issue).
 - **Release deploy** verifica a integridade (cifra, RLS e papéis) antes do backup: o dono não roda mais o script antes do clique.
 - **O que entrou na v0.15.0:** timbre da clínica nos documentos e nos PDFs (#965, #1077, `0103`), resumo da estomia na parte
   visível da tabela (#1071), cuidados para a família e metas do plano (#966, #1082, `0104` e `0105`), botão + Novo plano no
@@ -42,7 +42,7 @@ segurança e prontuário; B = agenda, CI instável e lint). A label `v0.17.0` no
 
 | # | Item | Quem | Por quê |
 | --- | --- | --- | --- |
-| 1 | **#967 parte 1:** comorbidades (DM, HAS, DAP, IVC, neuropatia, renal, hepática, imunossupressão, câncer) e medicamentos que atrasam a cicatrização em lista fechada, texto livre preservado | A | Entrega visível da release e base das outras partes. Migração aditiva `0107`. Campo clínico cifrado na recifra = provável classe 3. |
+| 1 | **#967 parte 1 (entregue na `main`, migração `0107`, PRO-RN-58):** comorbidades e medicamentos que atrasam a cicatrização em lista fechada, texto livre preservado | A | Base das partes 2, 3 e 4. |
 | 2 | **#967 parte 2:** peso, altura, IMC e alerta de perda ponderal (5% ou mais em 3 meses) | A | Visível e traz o primeiro alerta automático da anamnese. Depende da parte 1. |
 | 3 | **#967 parte 3:** pulsos por artéria, TEC, ITB com faixa, edema em cruzes e sensibilidade (monofilamento, diapasão, térmica) | A | Visível; o ITB orienta a indicação de terapia compressiva na úlcera venosa. Depende da parte 1. |
 | 4 | **#967 parte 4:** tabela de exames laboratoriais por data (hemograma, PCR, HbA1c, albumina e outros), com valor de referência | A | Visível e fecha a #967. Tabela nova: conferir se entra na recifra (classe 3). |
@@ -66,7 +66,7 @@ Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main
 
 - **#376** (parecer jurídico, condição para paciente real), **#654** (rotina mensal de 2026-11, ainda aberta)
   e EST-16 (credenciais do Google Agenda em produção).
-- Prints da #975, #974 e #968.
+- Prints da #975 e #968.
 - Atualizar o Traefik (3.7.15 para 3.7.16) em horário calmo e endurecer o SSH do VPS, conforme combinado (a #867 foi fechada em
   2026-11-15; reabrir se o endurecimento ainda não foi feito).
 - P1 de segurança vem antes de tela, desempenho ou dívida. Mobile first. Cobertura: piso 90% global e 100% no

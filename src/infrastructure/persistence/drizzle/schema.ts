@@ -698,6 +698,7 @@ export const anamneses = pgTable(
     medications: text('medications').notNull().default(''),
     surgicalHistory: text('surgical_history').notNull().default(''),
     notes: text('notes').notNull().default(''),
+    structured: text('structured'),
     updatedAt: timestamp('updated_at', {
       withTimezone: true,
       mode: 'date',

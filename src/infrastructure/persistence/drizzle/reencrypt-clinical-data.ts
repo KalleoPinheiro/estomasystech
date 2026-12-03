@@ -67,6 +67,7 @@ export const CIPHERED_TABLES: readonly CipheredTable[] = [
       medications: anamneses.medications,
       surgicalHistory: anamneses.surgicalHistory,
       notes: anamneses.notes,
+      structured: anamneses.structured,
     },
   },
   {

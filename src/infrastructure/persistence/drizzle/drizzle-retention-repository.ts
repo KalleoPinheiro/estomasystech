@@ -473,6 +473,7 @@ async function clearClinicalText(tx: Tx, clinicId: string, patientId: string) {
       medications: '',
       surgicalHistory: '',
       notes: '',
+      structured: null,
     })
     .where(ofPatient(anamneses));
   await tx

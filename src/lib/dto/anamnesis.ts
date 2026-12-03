@@ -1,4 +1,5 @@
 import type { Anamnesis } from '@/domain/clinical/anamnesis';
+import type { AnamnesisStructured } from '@/domain/clinical/anamnesis-structured';
 
 export interface AnamnesisDto {
   patientId: string;
@@ -7,6 +8,7 @@ export interface AnamnesisDto {
   medications: string;
   surgicalHistory: string;
   notes: string;
+  structured?: AnamnesisStructured | null;
   updatedAt: string;
 }
 
@@ -17,5 +19,6 @@ export const toAnamnesisDto = (anamnesis: Anamnesis): AnamnesisDto => ({
   medications: anamnesis.medications,
   surgicalHistory: anamnesis.surgicalHistory,
   notes: anamnesis.notes,
+  ...(anamnesis.structured ? { structured: anamnesis.structured } : {}),
   updatedAt: anamnesis.updatedAt.toISOString(),
 });
