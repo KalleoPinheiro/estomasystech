@@ -17,6 +17,57 @@ interface StatusFilterProps {
   onToggle: (status: AppointmentStatus) => void;
 }
 
+function statusCountLabel(
+  count: number | undefined,
+  unavailable: boolean,
+): string {
+  if (typeof count === 'number') {
+    return `${count} ${count === 1 ? 'consulta' : 'consultas'}`;
+  }
+  return unavailable ? 'indisponível' : 'carregando';
+}
+
+function StatusFilterChip({
+  status,
+  active,
+  count,
+  unavailable,
+  onToggle,
+}: {
+  status: AppointmentStatus;
+  active: boolean;
+  count: number | undefined;
+  unavailable: boolean;
+  onToggle: (status: AppointmentStatus) => void;
+}) {
+  const label = APPOINTMENT_STATUS_LABELS[status];
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      aria-pressed={active}
+      // Nome acessível com unidade; o texto visível («Agendada 3» ou traço) continua dentro dele.
+      aria-label={`${label}, ${statusCountLabel(count, unavailable)}`}
+      onClick={() => onToggle(status)}
+      className={`gap-1.5 rounded-md font-medium text-xs md:h-7 md:px-2.5 ${
+        active
+          ? 'border-border-strong bg-surface-2 text-ink hover:bg-surface-2'
+          : 'border-transparent bg-transparent text-ink-3 hover:bg-surface-2/60 hover:text-ink-2'
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`h-2 w-2 rounded-full ${STATUS_DOT_COLORS[status]}`}
+      />
+      <span>{label}</span>{' '}
+      <span className="text-ink-2 tabular-nums">
+        {typeof count === 'number' ? count : '—'}
+      </span>
+    </Button>
+  );
+}
+
 /**
  * Chips de status da agenda (AGE-FLT-01/05). Os chips quebram em linhas, para
  * os cinco ficarem à vista sem rolagem em 360 px; `aria-pressed` marca o ativo.
@@ -33,36 +84,16 @@ export function StatusFilter({
       aria-label="Filtrar por status"
       data-status-filter
     >
-      {APPOINTMENT_STATUSES.map((status) => {
-        const active = selected.includes(status);
-        const count = counts?.[status];
-        return (
-          <Button
-            key={status}
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-pressed={active}
-            // Nome acessível com unidade; o texto visível («Agendada 3» ou traço) continua dentro dele.
-            aria-label={`${APPOINTMENT_STATUS_LABELS[status]}, ${typeof count === 'number' ? `${count} ${count === 1 ? 'consulta' : 'consultas'}` : unavailable ? 'indisponível' : 'carregando'}`}
-            onClick={() => onToggle(status)}
-            className={`gap-1.5 rounded-md font-medium text-xs md:h-7 md:px-2.5 ${
-              active
-                ? 'border-border-strong bg-surface-2 text-ink hover:bg-surface-2'
-                : 'border-transparent bg-transparent text-ink-3 hover:bg-surface-2/60 hover:text-ink-2'
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${STATUS_DOT_COLORS[status]}`}
-            />
-            <span>{APPOINTMENT_STATUS_LABELS[status]}</span>{' '}
-            <span className="text-ink-2 tabular-nums">
-              {typeof count === 'number' ? count : '—'}
-            </span>
-          </Button>
-        );
-      })}
+      {APPOINTMENT_STATUSES.map((status) => (
+        <StatusFilterChip
+          key={status}
+          status={status}
+          active={selected.includes(status)}
+          count={counts?.[status]}
+          unavailable={unavailable}
+          onToggle={onToggle}
+        />
+      ))}
     </fieldset>
   );
 }

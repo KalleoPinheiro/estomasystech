@@ -30,6 +30,37 @@ export class AddToWaitlist {
   ) {}
 
   async execute(input: AddToWaitlistInput): Promise<WaitlistEntry> {
+    const patientId = await this.assertReferencesExist(input);
+    const now = input.now ?? new Date();
+    assertValidPeriod(input, now);
+
+    // Mesmo pedido ainda na fila (duplo clique, nova aba): não duplica.
+    const existing = (await this.waitlist.findByPatient(patientId)).find(
+      (entry) => isSameWaitingRequest(entry, input),
+    );
+    if (existing) {
+      return existing;
+    }
+
+    const entry = WaitlistEntry.create(
+      {
+        patientId,
+        procedureId: input.procedureId ?? null,
+        professionalId: input.professionalId ?? null,
+        fromDate: input.fromDate,
+        toDate: input.toDate,
+        notes: input.notes,
+        source: input.source,
+      },
+      now,
+    );
+    await this.waitlist.save(entry);
+    return entry;
+  }
+
+  private async assertReferencesExist(
+    input: AddToWaitlistInput,
+  ): Promise<string> {
     const patient = await this.patients.findById(input.patientId);
     if (!patient?.isActive) {
       throw new NotFoundError('Paciente', input.patientId);
@@ -46,45 +77,33 @@ export class AddToWaitlist {
     ) {
       throw new NotFoundError('Profissional', input.professionalId);
     }
-    const now = input.now ?? new Date();
-    const today = localDateKey(now);
-    if (input.toDate < today) {
-      throw new ValidationError('O período desejado já passou');
-    }
-    // O paciente só pede datas a partir de hoje; a recepção pode registrar um
-    // pedido que já estava em andamento.
-    if (input.source === 'patient' && input.fromDate < today) {
-      throw new ValidationError('Escolha um período a partir de hoje');
-    }
-
-    // Mesmo pedido ainda na fila (duplo clique, nova aba): não duplica.
-    const existing = (await this.waitlist.findByPatient(patient.id)).find(
-      (entry) =>
-        entry.status === 'waiting' &&
-        entry.procedureId === (input.procedureId ?? null) &&
-        entry.professionalId === (input.professionalId ?? null) &&
-        entry.fromDate === input.fromDate &&
-        entry.toDate === input.toDate,
-    );
-    if (existing) {
-      return existing;
-    }
-
-    const entry = WaitlistEntry.create(
-      {
-        patientId: patient.id,
-        procedureId: input.procedureId ?? null,
-        professionalId: input.professionalId ?? null,
-        fromDate: input.fromDate,
-        toDate: input.toDate,
-        notes: input.notes,
-        source: input.source,
-      },
-      now,
-    );
-    await this.waitlist.save(entry);
-    return entry;
+    return patient.id;
   }
+}
+
+function assertValidPeriod(input: AddToWaitlistInput, now: Date): void {
+  const today = localDateKey(now);
+  if (input.toDate < today) {
+    throw new ValidationError('O período desejado já passou');
+  }
+  // O paciente só pede datas a partir de hoje; a recepção pode registrar um
+  // pedido que já estava em andamento.
+  if (input.source === 'patient' && input.fromDate < today) {
+    throw new ValidationError('Escolha um período a partir de hoje');
+  }
+}
+
+function isSameWaitingRequest(
+  entry: WaitlistEntry,
+  input: AddToWaitlistInput,
+): boolean {
+  return (
+    entry.status === 'waiting' &&
+    entry.procedureId === (input.procedureId ?? null) &&
+    entry.professionalId === (input.professionalId ?? null) &&
+    entry.fromDate === input.fromDate &&
+    entry.toDate === input.toDate
+  );
 }
 
 export type WaitlistResolution = 'scheduled' | 'removed';

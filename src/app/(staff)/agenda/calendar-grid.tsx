@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Card } from '@still-void/ui/react';
-import { useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 import { EmptyState } from '@/components/feedback';
 import { Modal } from '@/components/modal';
 import {
@@ -47,6 +47,62 @@ function PendingClosureNote() {
 const formatDayTitle = (key: string): string =>
   key.split('-').reverse().join('/');
 
+function handleDayKeyDown(
+  event: KeyboardEvent,
+  invalid: boolean,
+  onActivate: () => void,
+) {
+  if (invalid) return;
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    onActivate();
+  }
+}
+
+function dayCellState(
+  day: Date,
+  monthDate: Date,
+  scheduleConfig: ScheduleConfig,
+  closures: ScheduleClosureDto[],
+) {
+  const key = dayKey(day);
+  const isCurrentMonth = day.getMonth() === monthDate.getMonth();
+  const dayClosures = closures.filter(
+    (c) => c.startsOn <= key && key <= c.endsOn,
+  );
+  const clinicClosure = dayClosures.find((c) => c.professionalId === null);
+  const invalid = isInvalidDay(day, scheduleConfig) || Boolean(clinicClosure);
+  const cellClass = `min-h-24 border-border border-r border-b p-1.5 align-top transition ${
+    invalid
+      ? 'cursor-not-allowed opacity-50'
+      : 'cursor-pointer hover:bg-accent-soft/50'
+  } ${isCurrentMonth ? '' : 'bg-bg/70 text-ink-3'}`;
+  return { key, dayClosures, invalid, cellClass };
+}
+
+function appointmentChipClass(appointment: AppointmentDto, now: Date): string {
+  return `h-auto w-full truncate rounded border-0 px-1.5 py-0.5 text-left font-normal text-xs ${
+    STATUS_COLORS[appointment.status] ?? 'bg-surface-2'
+  } ${isPendingClosure(appointment, now) ? PENDING_CLOSURE_CLASS : ''}`;
+}
+
+function visibleDayAppointments(
+  dayAppointments: AppointmentDto[],
+  showCancelled: boolean,
+) {
+  const sorted = [...dayAppointments].sort((a, b) =>
+    a.startsAt.localeCompare(b.startsAt),
+  );
+  // Cancelada não ocupa linha da célula: vai para "+N mais" (#471),
+  // salvo quando o filtro de status a pede (#538).
+  const visible = sorted
+    .filter(
+      (appointment) => showCancelled || appointment.status !== 'cancelled',
+    )
+    .slice(0, MAX_VISIBLE_PER_DAY);
+  return { visible, hiddenCount: sorted.length - visible.length };
+}
+
 interface CalendarGridProps {
   monthDate: Date;
   appointments: AppointmentDto[];
@@ -70,19 +126,186 @@ interface CalendarGridProps {
   onAppointmentClick: (appointment: AppointmentDto) => void;
 }
 
-export function CalendarGrid({
-  monthDate,
+function CalendarDesktop(props: {
+  grid: CalendarGridProps;
+  days: Date[];
+  todayKey: string;
+  now: Date;
+  byDay: Map<string, AppointmentDto[]>;
+  homonyms: Set<string>;
+  onExpandDay: (key: string) => void;
+}) {
+  const { grid, days, todayKey, now, byDay, homonyms, onExpandDay } = props;
+  const {
+    monthDate,
+    scheduleConfig = DEFAULT_SCHEDULE_CONFIG,
+    closures = [],
+    professionalName = () => 'Profissional',
+    showCancelled = false,
+    onDayClick,
+    onAppointmentClick,
+  } = grid;
+
+  return (
+    <>
+      <PendingClosureNote />
+      <div className="overflow-x-auto">
+        <Card className="min-w-[840px] overflow-hidden">
+          <div className="grid grid-cols-7 border-border border-b bg-bg">
+            {WEEKDAY_LABELS.map((label) => (
+              <div
+                key={label}
+                className="px-2 py-2 text-center font-semibold text-ink-3 text-xs uppercase"
+              >
+                {label}
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7">
+            {days.map((day) => {
+              const { key, dayClosures, invalid, cellClass } = dayCellState(
+                day,
+                monthDate,
+                scheduleConfig,
+                closures,
+              );
+              const { visible, hiddenCount } = visibleDayAppointments(
+                byDay.get(key) ?? [],
+                showCancelled,
+              );
+              return (
+                // biome-ignore lint/a11y/useSemanticElements: célula contém <Button> filhos (compromissos); trocar por <button> geraria <button> aninhado, HTML inválido.
+                <div
+                  key={key}
+                  data-calendar-day={key}
+                  role="button"
+                  tabIndex={invalid ? -1 : 0}
+                  onClick={() => !invalid && onDayClick(day)}
+                  onKeyDown={(event) =>
+                    handleDayKeyDown(event, invalid, () => onDayClick(day))
+                  }
+                  aria-disabled={invalid || undefined}
+                  className={cellClass}
+                >
+                  <span
+                    className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-medium text-xs ${
+                      key === todayKey ? 'bg-accent-ink text-bg' : ''
+                    }`}
+                  >
+                    {day.getDate()}
+                  </span>
+                  {dayClosures.map((closure) => (
+                    <p
+                      key={closure.id}
+                      className="truncate px-1 text-ink-3 text-xs"
+                      title={closure.reason}
+                    >
+                      {closure.professionalId === null
+                        ? `Fechado: ${closure.reason}`
+                        : `${professionalName(closure.professionalId)} ausente`}
+                    </p>
+                  ))}
+                  <div className="mt-1 flex max-h-32 flex-col gap-1 overflow-hidden">
+                    {visible.map((appointment) => (
+                      <Button
+                        key={appointment.id}
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onAppointmentClick(appointment);
+                        }}
+                        title={`${formatTime(appointment.startsAt)} ${appointment.patientName ?? ''} — ${appointment.procedure}${isPendingClosure(appointment, now) ? ` (${PENDING_CLOSURE_LABEL})` : ''}`}
+                        variant="outline"
+                        className={appointmentChipClass(appointment, now)}
+                      >
+                        {formatTime(appointment.startsAt)}{' '}
+                        {listPatientName(appointment, homonyms)}
+                      </Button>
+                    ))}
+                    {hiddenCount > 0 && (
+                      <Button
+                        type="button"
+                        variant="link"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onExpandDay(key);
+                        }}
+                        aria-label={`Ver todas as consultas de ${day.toLocaleDateString('pt-BR')}`}
+                        className="h-auto justify-start px-1.5 py-0 font-medium text-ink-3 text-xs"
+                      >
+                        +{hiddenCount} mais
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+function ExpandedDayModal({
+  expandedDay,
   appointments,
-  scheduleConfig = DEFAULT_SCHEDULE_CONFIG,
-  closures = [],
-  professionalName = () => 'Profissional',
-  compact = false,
-  bothLayouts = false,
-  showCancelled = false,
-  onDayClick,
-  onSelectDay,
+  homonyms,
+  onClose,
   onAppointmentClick,
-}: CalendarGridProps) {
+}: {
+  expandedDay: string;
+  appointments: AppointmentDto[];
+  homonyms: Set<string>;
+  onClose: () => void;
+  onAppointmentClick: (appointment: AppointmentDto) => void;
+}) {
+  return (
+    <Modal
+      title={`Consultas de ${formatDayTitle(expandedDay)}`}
+      onClose={onClose}
+    >
+      <ul className="flex flex-col gap-1.5">
+        {appointments.map((appointment) => (
+          <li key={appointment.id}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                onClose();
+                onAppointmentClick(appointment);
+              }}
+              className={`h-auto w-full justify-start rounded px-2 py-1.5 text-left font-normal text-sm ${
+                STATUS_COLORS[appointment.status] ?? 'bg-surface-2'
+              }`}
+            >
+              {formatTime(appointment.startsAt)}–
+              {formatTime(appointment.endsAt)}{' '}
+              {listPatientName(appointment, homonyms)} — {appointment.procedure}{' '}
+              ·{' '}
+              {APPOINTMENT_STATUS_LABELS[appointment.status] ??
+                appointment.status}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Modal>
+  );
+}
+
+export function CalendarGrid(props: CalendarGridProps) {
+  const {
+    monthDate,
+    appointments,
+    scheduleConfig = DEFAULT_SCHEDULE_CONFIG,
+    closures = [],
+    professionalName = () => 'Profissional',
+    compact = false,
+    bothLayouts = false,
+    onDayClick,
+    onSelectDay,
+    onAppointmentClick,
+  } = props;
   const days = buildMonthDays(monthDate);
   const now = new Date();
   const todayKey = dayKey(clinicDayCell(now));
@@ -116,126 +339,15 @@ export function CalendarGrid({
     />
   );
   const desktop = (
-    <>
-      <PendingClosureNote />
-      <div className="overflow-x-auto">
-        <Card className="min-w-[840px] overflow-hidden">
-          <div className="grid grid-cols-7 border-border border-b bg-bg">
-            {WEEKDAY_LABELS.map((label) => (
-              <div
-                key={label}
-                className="px-2 py-2 text-center font-semibold text-ink-3 text-xs uppercase"
-              >
-                {label}
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-7">
-            {days.map((day) => {
-              const key = dayKey(day);
-              const isCurrentMonth = day.getMonth() === monthDate.getMonth();
-              const dayClosures = closures.filter(
-                (c) => c.startsOn <= key && key <= c.endsOn,
-              );
-              const clinicClosure = dayClosures.find(
-                (c) => c.professionalId === null,
-              );
-              const invalid =
-                isInvalidDay(day, scheduleConfig) || Boolean(clinicClosure);
-              const dayAppointments = (byDay.get(key) ?? []).sort((a, b) =>
-                a.startsAt.localeCompare(b.startsAt),
-              );
-              // Cancelada não ocupa linha da célula: vai para "+N mais" (#471),
-              // salvo quando o filtro de status a pede (#538).
-              const visibleAppointments = dayAppointments
-                .filter(
-                  (appointment) =>
-                    showCancelled || appointment.status !== 'cancelled',
-                )
-                .slice(0, MAX_VISIBLE_PER_DAY);
-              const hiddenCount =
-                dayAppointments.length - visibleAppointments.length;
-              return (
-                // biome-ignore lint/a11y/useSemanticElements: célula contém <Button> filhos (compromissos); trocar por <button> geraria <button> aninhado, HTML inválido.
-                <div
-                  key={key}
-                  data-calendar-day={key}
-                  role="button"
-                  tabIndex={invalid ? -1 : 0}
-                  onClick={() => !invalid && onDayClick(day)}
-                  onKeyDown={(event) => {
-                    if (invalid) return;
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      onDayClick(day);
-                    }
-                  }}
-                  aria-disabled={invalid || undefined}
-                  className={`min-h-24 border-border border-r border-b p-1.5 align-top transition ${
-                    invalid
-                      ? 'cursor-not-allowed opacity-50'
-                      : 'cursor-pointer hover:bg-accent-soft/50'
-                  } ${isCurrentMonth ? '' : 'bg-bg/70 text-ink-3'}`}
-                >
-                  <span
-                    className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-medium text-xs ${
-                      key === todayKey ? 'bg-accent-ink text-bg' : ''
-                    }`}
-                  >
-                    {day.getDate()}
-                  </span>
-                  {dayClosures.map((closure) => (
-                    <p
-                      key={closure.id}
-                      className="truncate px-1 text-ink-3 text-xs"
-                      title={closure.reason}
-                    >
-                      {closure.professionalId === null
-                        ? `Fechado: ${closure.reason}`
-                        : `${professionalName(closure.professionalId)} ausente`}
-                    </p>
-                  ))}
-                  <div className="mt-1 flex max-h-32 flex-col gap-1 overflow-hidden">
-                    {visibleAppointments.map((appointment) => (
-                      <Button
-                        key={appointment.id}
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onAppointmentClick(appointment);
-                        }}
-                        title={`${formatTime(appointment.startsAt)} ${appointment.patientName ?? ''} — ${appointment.procedure}${isPendingClosure(appointment, now) ? ` (${PENDING_CLOSURE_LABEL})` : ''}`}
-                        variant="outline"
-                        className={`h-auto w-full truncate rounded border-0 px-1.5 py-0.5 text-left font-normal text-xs ${
-                          STATUS_COLORS[appointment.status] ?? 'bg-surface-2'
-                        } ${isPendingClosure(appointment, now) ? PENDING_CLOSURE_CLASS : ''}`}
-                      >
-                        {formatTime(appointment.startsAt)}{' '}
-                        {listPatientName(appointment, homonyms)}
-                      </Button>
-                    ))}
-                    {hiddenCount > 0 && (
-                      <Button
-                        type="button"
-                        variant="link"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setExpandedDay(key);
-                        }}
-                        aria-label={`Ver todas as consultas de ${day.toLocaleDateString('pt-BR')}`}
-                        className="h-auto justify-start px-1.5 py-0 font-medium text-ink-3 text-xs"
-                      >
-                        +{hiddenCount} mais
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      </div>
-    </>
+    <CalendarDesktop
+      grid={props}
+      days={days}
+      todayKey={todayKey}
+      now={now}
+      byDay={byDay}
+      homonyms={homonyms}
+      onExpandDay={setExpandedDay}
+    />
   );
 
   return (
@@ -254,35 +366,13 @@ export function CalendarGrid({
         desktop
       )}
       {expandedDay && (
-        <Modal
-          title={`Consultas de ${formatDayTitle(expandedDay)}`}
+        <ExpandedDayModal
+          expandedDay={expandedDay}
+          appointments={byDay.get(expandedDay) ?? []}
+          homonyms={homonyms}
           onClose={() => setExpandedDay(null)}
-        >
-          <ul className="flex flex-col gap-1.5">
-            {(byDay.get(expandedDay) ?? []).map((appointment) => (
-              <li key={appointment.id}>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setExpandedDay(null);
-                    onAppointmentClick(appointment);
-                  }}
-                  className={`h-auto w-full justify-start rounded px-2 py-1.5 text-left font-normal text-sm ${
-                    STATUS_COLORS[appointment.status] ?? 'bg-surface-2'
-                  }`}
-                >
-                  {formatTime(appointment.startsAt)}–
-                  {formatTime(appointment.endsAt)}{' '}
-                  {listPatientName(appointment, homonyms)} —{' '}
-                  {appointment.procedure} ·{' '}
-                  {APPOINTMENT_STATUS_LABELS[appointment.status] ??
-                    appointment.status}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </Modal>
+          onAppointmentClick={onAppointmentClick}
+        />
       )}
     </div>
   );
