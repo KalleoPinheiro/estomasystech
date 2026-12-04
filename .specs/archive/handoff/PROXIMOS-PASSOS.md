@@ -9,7 +9,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 ## Estado
 
 - **Produção:** v0.17.0, publicada em 2026-12-04 (`e4e52ace`): anamnese estruturada em 4 partes (`#967` / `#1107` a `#1110`, migrações aditivas `0107` e `0108`, `PRO-RN-58` a `PRO-RN-61`), refinamento dos filtros da agenda (`#974` / `#1106`), correção da corrida no teste do canal de e-mail (`#933` / `#1099`), passivo de complexidade em 3 domínios (`#815`: `financeiro`, `equipe-parceiros` e `portal`, restam 44 arquivos) e discovery/ADR-119 de assinatura digital ICP-Brasil (`#958` / `#1111`, proposto, sem código). Issues `#933`, `#974` e `#967` fechadas à mão e sincronizadas em `Em produção` no Linear. Antes: v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30), v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
-- **Na `main`, fora da produção:** nada (alinhada à v0.17.0). Última migração `0108`; a próxima livre é `0109` (reservar na issue).
+- **Na `main`, fora da produção:** `#976` discovery de medição de ferida com instrumento externo ([ADR-120](../../../docs/adr/120-medicao-ferida-cutimed-wound-navigator.md), proposto, recomendação: não integrar agora). Última migração `0108`; a próxima livre é `0109` (reservar na issue).
 - **Release deploy** verifica a integridade (cifra, RLS e papéis) antes do backup: o dono não roda mais o script antes do clique.
 - **O que entrou na v0.16.0:** 2FA opcional para toda a equipe e desativação pela própria pessoa (`#1090`, ADR-118, sem migração) e título do diálogo no celular (`#1092`).
 - **O que entrou na v0.15.0:** timbre da clínica nos documentos e nos PDFs (`#965`, `#1077`, `0103`), resumo da estomia na parte
@@ -37,7 +37,7 @@ Não há P1 sem dependência aberto; se surgir, passa na frente de tudo. Quem pe
 
 | # | Item | Quem | Condição |
 | --- | --- | --- | --- |
-| 1 | **#976** discovery medição da ferida com instrumento padronizado | A | P3, sem dependência de informação do dono (fase discovery/ADR, sem código pago antes da decisão). |
+| 1 | **#976** discovery medição da ferida com instrumento padronizado ([ADR-120](../../../docs/adr/120-medicao-ferida-cutimed-wound-navigator.md) entregue na `main`; recomendação: não integrar agora) | A | P3; aguarda aceite do dono para fechar ou envio de PDF anonimizado se quiser testar importação. |
 | 2 | **#815** passivo de complexidade, um PR por domínio restante (`relatorios` 1 arquivo, `agenda` 9 arquivos; restam 44 no `biome.json`) | B | P3, sem dependência de informação externa; toca `biome.json` (classe 3, exige clique do dono no `aprovacao-classe-3`). |
 | 3 | **#958** PoC de assinatura digital ICP-Brasil no receituário ([ADR-119](../../../docs/adr/119-assinatura-digital-icp-brasil.md)) | A | P2; entra assim que o dono decidir provedor/orçamento, política de arquivamento, sandbox e escopo de CPF. |
 | 4 | **#975** prontuário: melhorar a edição da anotação | A | P2 visível; entra assim que o dono enviar o print/referência do que incomoda. |
