@@ -298,4 +298,70 @@ describe('Feature: Lista de espera', () => {
       NotFoundError,
     );
   });
+
+  it('Dado referências inexistentes ou resolução sem filtro de paciente, Quando executar, Então informa a entidade', async () => {
+    await expect(add({ patientId: 'paciente-inexistente' })).rejects.toThrow(
+      'Paciente não encontrado',
+    );
+    await expect(
+      add({ procedureId: 'procedimento-inexistente' }),
+    ).rejects.toThrow('Procedimento não encontrado');
+    await expect(
+      add({ professionalId: 'profissional-inexistente' }),
+    ).rejects.toThrow('Profissional não encontrado');
+    await expect(
+      new ResolveWaitlistEntry(waitlist).execute('nao-existe', 'removed'),
+    ).rejects.toThrow('Entrada da lista de espera não encontrado');
+  });
+
+  it('Dado período exatamente igual a hoje, Quando adicionar como clínica ou paciente, Então aceita os limites', async () => {
+    const clinicToday = await add({
+      fromDate: '2026-07-01',
+      toDate: '2026-07-01',
+    });
+    expect(clinicToday.fromDate).toBe('2026-07-01');
+
+    const patientToday = await add({
+      patientId: joao.id,
+      source: 'patient',
+      fromDate: '2026-07-01',
+      toDate: '2026-07-05',
+    });
+    expect(patientToday.source).toBe('patient');
+  });
+
+  it('Dado pedidos distintos ou já resolvidos para o mesmo paciente, Quando adicionar, Então cria nova entrada', async () => {
+    const first = await add({
+      procedureId: curativo.id,
+      professionalId: ana.id,
+    });
+    const diffProc = await add({ professionalId: ana.id });
+    const diffProf = await add({ procedureId: curativo.id });
+    const diffFrom = await add({
+      procedureId: curativo.id,
+      professionalId: ana.id,
+      fromDate: '2026-07-11',
+    });
+    const diffTo = await add({
+      procedureId: curativo.id,
+      professionalId: ana.id,
+      toDate: '2026-07-21',
+    });
+
+    expect(
+      new Set([first.id, diffProc.id, diffProf.id, diffFrom.id, diffTo.id])
+        .size,
+    ).toBe(5);
+
+    const resolve = new ResolveWaitlistEntry(waitlist);
+    const removed = await resolve.execute(first.id, 'removed');
+    expect(removed.status).toBe('removed');
+
+    const readded = await add({
+      procedureId: curativo.id,
+      professionalId: ana.id,
+    });
+    expect(readded.id).not.toBe(first.id);
+    expect(await waitlist.listWaiting()).toHaveLength(5);
+  });
 });
