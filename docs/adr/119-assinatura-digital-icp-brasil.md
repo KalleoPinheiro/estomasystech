@@ -1,9 +1,9 @@
 ---
 title: "ADR 119 — Assinatura digital ICP-Brasil em nuvem (A3 / PAdES) nos documentos clínicos (#958)"
-status: draft
+status: living
 audience: [dev, agent, po]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-04
 related:
   - docs/adr/116-receituario-congelado-na-emissao.md
   - docs/adr/115-cliente-autonoma-com-cpf-cifrado.md
@@ -20,7 +20,7 @@ related:
 # ADR 119 — Assinatura digital ICP-Brasil em nuvem (A3 / PAdES) nos documentos clínicos (#958)
 
 - **Data:** 2026-12-03
-- **Status:** proposto (aguarda decisão do dono sobre provedor, escopo da PoC e eventual custo antes da implementação — regra 5 e critério 4 da `#958`).
+- **Status:** aceito (decisão do dono em 2026-12-04: Opção A — integração direta Valid/VIDaaS via OAuth2 + PKCE para o certificado gratuito do COFEN, seguindo as recomendações técnicas do projeto).
 - **Domínios afetados:** `pacientes-prontuario` (documentos, receituário), `portal` (entrega ao paciente), `acesso` (identidade/CPF da profissional signatária).
 
 ## Contexto
@@ -42,9 +42,9 @@ No estado atual do código, o **Receituário de enfermagem em PDF** (`nursing_pr
 | **C — Plataforma genérica de assinatura de contratos** | ZapSign, ClickSign, D4Sign | Parcial (algumas aceitam certificado em nuvem como módulo pago). | Envio do PDF completo à nuvem da plataforma; UX voltada a contratos comerciais. | **Alta:** envia PDF com dados clínicos sensíveis em claro para servidor de terceiros fora do controle direto da clínica. | Mensalidade + taxa por documento ICP-Brasil, sem ganho clínico frente à Opção B. **Descartada.** |
 | **D — Certificado A1 armazenado no servidor** | — | Não se aplica ao A3 em nuvem do COFEN. | Assinatura local em HSM software/arquivo no servidor. | Incompatível com a política de autoria: servidor teria posse da chave privada. | **Descartada na `#958`.** |
 
-## Decisão (desenho proposto para a PoC e evolução)
+## Decisão (desenho adotado para a PoC e evolução)
 
-**Não iniciar implementação ou contratação antes da escolha do dono (regra 5).** Fica proposto o desenho abaixo em quatro eixos, compatível tanto com a **Opção A** (começando direta na Valid/VIDaaS caso o credenciamento não tenha custo proibitivo e cubra PAdES ou assinatura por hash viável) quanto com a **Opção B** (caso o dono aprove orçamento para agregador multi-PSC, definindo contratualmente e tecnicamente entre preparação PAdES local sem envio do PDF ou transferência do PDF ao agregador sob escopo LGPD):
+Em 2026-12-04, o dono aprovou a **Opção A** (integração direta Valid/VIDaaS via OAuth2 + PKCE para cobrir o certificado gratuito em nuvem do COFEN), seguindo as recomendações baseadas na arquitetura atual do projeto (`DOC-ICP-17.01`, minimização LGPD, cifra com `DATA_ENCRYPTION_KEY` e aderência ao `clinics.cpf` do [ADR-115](./115-cliente-autonoma-com-cpf-cifrado.md)):
 
 ### 1. Quem assina
 
@@ -74,14 +74,12 @@ No estado atual do código, o **Receituário de enfermagem em PDF** (`nursing_pr
 - **Validação interna no servidor antes de confirmar a assinatura:** o servidor deve **verificar criptograficamente a assinatura CMS/PAdES sobre o `/ByteRange` do PDF final** (provando que a chave do certificado de fato assinou os bytes exatos do documento), além de conferir o hash SHA-256 do documento preparado, a cadeia ICP-Brasil, a validade temporal do certificado e eventual carimbo do tempo no momento da assinatura, e a correspondência do CPF (`Subject.serialNumber` ou `otherName` OID `2.16.76.1.3.1`) com a prescritora autenticada.
 - **Representação visual no PDF:** bloco informativo complementar na área de assinatura de `src/lib/documents/prescription-pdf.ts` indicando assinatura eletrônica qualificada ICP-Brasil, nome e COREN da profissional, data/hora explícita no fuso `APP_TIMEZONE` e orientação de conferência em `validar.iti.gov.br`. O selo visual não substitui a assinatura criptográfica PAdES.
 
-## Decisões pendentes do dono antes da PoC
+## Parâmetros fechados para a PoC (#958)
 
-Antes de escrever código ou habilitar credenciais para a PoC da `#958`, o Kalléo precisa decidir:
-
-1. **Caminho de integração e orçamento:** tentar primeiro a **Opção A** (solicitar credenciamento de integrador direto na Valid/VIDaaS, cobrindo o certificado gratuito do COFEN e apurando eventual custo B2B) **ou** aprovar orçamento para a **Opção B** (contratar agregador multi-PSC como Lacuna Rest PKI / Signer, Certillion ou BRy Cloud — e definir se aceita transferência do PDF ao agregador ou exige preparação/finalização PAdES local).
-2. **Política PAdES na PoC e guarda de 20 anos:** validar a PoC inicialmente em **AD-RB** ou **AD-RT** (com Autoridade de Carimbo do Tempo RFC 3161), e confirmar se a meta de produção adotará política de arquivamento com renovação de carimbo e evidências de revogação (**AD-RA** / **PAdES-LTA**) para cobrir integralmente os 20 anos.
-3. **Credenciais de homologação:** disponibilizar chaves de sandbox do provedor escolhido e acesso a um certificado de homologação (ou VIDaaS de teste) para validar o PDF gerado no `validar.iti.gov.br`.
-4. **CPF da signatária em clínicas multi-profissional:** limitar a PoC inicial à profissional autônoma (que já possui CPF cifrado em `clinics`, [ADR-115](./115-cliente-autonoma-com-cpf-cifrado.md)) ou incluir campo opcional de CPF cifrado em `professionals` (mudança classe 3) para conferência do CPF no certificado (`Subject.serialNumber` / OID `2.16.76.1.3.1`) em equipes?
+1. **Provedor e protocolo (Opção A):** integração direta **Valid/VIDaaS** via **OAuth2 + PKCE (`S256`)** seguindo **DOC-ICP-17.01** (`/v0/oauth/authorize`, `/v0/oauth/token`, `/v0/oauth/signature` com `scope=single_signature`). O servidor prepara o PDF PAdES localmente e envia exclusivamente o **hash SHA-256** (`hash_algorithm = 2.16.840.1.101.3.4.2.1`, `signature_format = CMS`, sem dado clínico ou nome de paciente no `alias`). Credenciamento e variáveis de sandbox (`VIDAAS_CLIENT_ID`, `VIDAAS_CLIENT_SECRET`, `VIDAAS_BASE_URL`) ficam documentados e falham fechado quando ausentes.
+2. **Política PAdES na PoC e guarda de 20 anos:** a PoC entrega assinatura **PAdES básica (`AD-RB`, `/SubFilter /ETSI.CAdES.detached`)** com motor DER/CMS nativo (`pdf-lib` + `node:crypto`) e verificação criptográfica no servidor (digest `/ByteRange`, atributo `messageDigest`, firma sobre `signedAttrs` e correspondência de CPF), mantendo a coluna `signature_policy` (`AD-RB` | `AD-RT` | `AD-RA`) e o port preparados para evoluir com carimbo RFC 3161 (`AD-RT`) e arquivamento (`AD-RA` / `PAdES-LTA`) antes de exigência regulatória de longa duração.
+3. **CPF da signatária:** a PoC inicial atende o cenário real imediato da profissional autônoma ([ADR-115](./115-cliente-autonoma-com-cpf-cifrado.md)), aproveitando o **`clinics.cpf` cifrado já existente** sem exigir mudança adicional de cadastro; o motor já extrai os **dois perfis do DOC-ICP-04** (`Subject.serialNumber`, `CN:CPF` e `otherName` OID `2.16.76.1.3.1`). Clínicas multi-profissional (`company`) entram na Fase 2 com CPF cifrado opcional em `professionals`.
+4. **Prova cifrada em repouso:** o PDF final assinado é cifrado na aplicação com `DATA_ENCRYPTION_KEY` (AES-256-GCM, [ADR-006](./006-chave-de-dados-clinicos.md) e [ADR-015](./015-servidor-sem-cifra-de-disco.md)) antes de ser gravado sob `<clinic_id>/signed-documents/prescriptions/<prescriptionId>.pdf.enc`, com metadados em `prescription_signatures` (RLS + `FORCE`) e remoção do binário + limpeza do CPF de `signer_cert_subject` na retenção de 20 anos (`EQP-RN-08`).
 
 ## Consequências
 
@@ -95,7 +93,7 @@ Antes de escrever código ou habilitar credenciais para a PoC da `#958`, o Kall�
 
 - Toda assinatura em nuvem exige interação ou sessão ativa autorizada pelo app móvel da profissional no momento da emissão (fluxo assíncrono/OAuth2 em vez de clique instantâneo local).
 - Caso o caminho escolhido no futuro limite-se inicialmente ao VIDaaS (Opção A), profissionais que utilizarem outros PSCs pagos (BirdID, SafeID, SerproID) exigirão adaptação posterior ou migração para agregador multi-PSC (Opção B).
-- A implementação da PoC permanece bloqueada até definição comercial, de política de arquivamento e credenciamento do provedor pelo dono.
+- A implementação técnica da PoC avança com a Opção A atrás de configuração explícita (`VIDAAS_CLIENT_ID`/`VIDAAS_CLIENT_SECRET`); ativar em homologação ou produção depende apenas de configurar essas credenciais após credenciamento junto à Valid/VIDaaS.
 
 **O que esta decisão fecha:** descarta de forma definitiva o armazenamento e o uso de certificados A1 do lado do servidor, recusa gravação em claro de PDF clínico em volume local sem LUKS ([ADR-015](./015-servidor-sem-cifra-de-disco.md)) e impede envio irrestrito de prontuários em claro para plataformas genéricas de assinatura.
 

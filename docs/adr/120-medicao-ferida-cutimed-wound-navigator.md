@@ -1,6 +1,6 @@
 ---
 title: "ADR 120 — Medição de ferida com o Cutimed Wound Navigator (#976)"
-status: draft
+status: living
 audience: [dev, agent, po]
 owner: "@KalleoPinheiro"
 last_reviewed: 2026-12-04
@@ -15,7 +15,7 @@ related:
 # ADR 120 — Medição de ferida com o Cutimed Wound Navigator (#976)
 
 - **Data:** 2026-12-04
-- **Status:** proposto (discovery concluído sem implementação — aguarda confirmação do dono para fechar `#976` ou envio opcional de PDF anonimizado).
+- **Status:** aceito (decisão do dono em 2026-12-04: Opção C — não integrar agora).
 - **Domínios afetados:** `pacientes-prontuario` (avaliação de ferida, fotos e compliance LGPD).
 
 ## Contexto
@@ -52,7 +52,7 @@ Este ADR responde às perguntas abertas da `#976` e registra a recomendação t�
 | **B — Importar o PDF exportado pelo app no formulário de avaliação** | Sem contrato com terceiro; poderia pré-preencher comprimento e largura no formulário para conferência da profissional. | Parser de PDF de terceiro é frágil (quebra a qualquer mudança de *layout* da Essity); só funciona se o PDF tiver camada de texto selecionável sem OCR; economiza apenas 2 campos numéricos (`C` e `L`), não mede profundidade e não resolve fotos sem consentimento/sanitização. Se o PDF fosse persistido sem cifra em volume local sem LUKS ([ADR-015](./015-servidor-sem-cifra-de-disco.md)), violaria `PRO-RN-12`. |
 | **C — Não integrar agora (recomendada)** | Zero custo, zero dependência de fornecedor, zero ampliação de superfície LGPD; profissional pode usar o app como régua externa quando desejar e digitar `C` e `L` na avaliação seriada (orientando exclusão do arquivo local do aparelho). | Mantém a transcrição manual de comprimento e largura após a captura no app externo. |
 
-## Decisão (proposta)
+## Decisão
 
 **Opção C — não integrar o Cutimed Wound Navigator agora.**
 
