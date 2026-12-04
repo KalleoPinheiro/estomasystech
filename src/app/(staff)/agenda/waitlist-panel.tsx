@@ -34,6 +34,58 @@ interface WaitlistPanelProps {
   onSchedule: (entry: WaitlistEntryDto) => void;
 }
 
+function WaitlistRow({
+  entry,
+  professionalLabel,
+  onSchedule,
+  onRemove,
+}: {
+  entry: WaitlistEntryDto;
+  professionalLabel: string;
+  onSchedule: (entry: WaitlistEntryDto) => void;
+  onRemove: (entry: WaitlistEntryDto) => Promise<void>;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-2">
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">
+          {entry.patientName
+            ? abbreviatePatientName(entry.patientName)
+            : 'Paciente'}
+          {entry.source === 'patient' && (
+            <span className="ml-2 text-ink-3 text-xs">(pelo portal)</span>
+          )}
+        </p>
+        <p className="text-ink-3 text-xs">
+          {entry.procedureName ?? 'Qualquer procedimento'} · {professionalLabel}{' '}
+          · {formatDateKey(entry.fromDate)} a {formatDateKey(entry.toDate)}
+        </p>
+        {entry.notes && <p className="text-ink-2 text-xs">{entry.notes}</p>}
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        variant="accent"
+        onClick={() => onSchedule(entry)}
+      >
+        Agendar
+      </Button>
+      <ConfirmAction
+        trigger={
+          <Button type="button" size="sm" variant="ghost">
+            Remover
+          </Button>
+        }
+        title="Remover da lista de espera"
+        description={`Tirar ${entry.patientName ?? 'o paciente'} da lista de espera?`}
+        confirmLabel="Remover"
+        variant="danger"
+        onConfirm={() => onRemove(entry)}
+      />
+    </li>
+  );
+}
+
 /**
  * Lista de espera por ordem de chegada. Quando um horário vaga, a recepção
  * oferece a vaga a quem aceita aquele dia e marca pela agenda ("Agendar").
@@ -93,52 +145,13 @@ export function WaitlistPanel({
       {data && data.length > 0 && (
         <ol className="flex flex-col divide-y divide-border text-sm">
           {data.map((entry) => (
-            <li
+            <WaitlistRow
               key={entry.id}
-              className="flex flex-wrap items-center gap-3 py-2"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">
-                  {entry.patientName
-                    ? abbreviatePatientName(entry.patientName)
-                    : 'Paciente'}
-                  {entry.source === 'patient' && (
-                    <span className="ml-2 text-ink-3 text-xs">
-                      (pelo portal)
-                    </span>
-                  )}
-                </p>
-                <p className="text-ink-3 text-xs">
-                  {entry.procedureName ?? 'Qualquer procedimento'} ·{' '}
-                  {professionalName(entry.professionalId)} ·{' '}
-                  {formatDateKey(entry.fromDate)} a{' '}
-                  {formatDateKey(entry.toDate)}
-                </p>
-                {entry.notes && (
-                  <p className="text-ink-2 text-xs">{entry.notes}</p>
-                )}
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="accent"
-                onClick={() => onSchedule(entry)}
-              >
-                Agendar
-              </Button>
-              <ConfirmAction
-                trigger={
-                  <Button type="button" size="sm" variant="ghost">
-                    Remover
-                  </Button>
-                }
-                title="Remover da lista de espera"
-                description={`Tirar ${entry.patientName ?? 'o paciente'} da lista de espera?`}
-                confirmLabel="Remover"
-                variant="danger"
-                onConfirm={() => remove(entry)}
-              />
-            </li>
+              entry={entry}
+              professionalLabel={professionalName(entry.professionalId)}
+              onSchedule={onSchedule}
+              onRemove={remove}
+            />
           ))}
         </ol>
       )}
@@ -168,6 +181,113 @@ interface WaitlistDraft {
   fromDate: string;
   toDate: string;
   notes: string;
+}
+
+function buildWaitlistPayload(draft: WaitlistDraft) {
+  return {
+    patientId: draft.patientId,
+    procedureId: draft.procedureId || null,
+    professionalId: draft.professionalId || null,
+    fromDate: draft.fromDate,
+    toDate: draft.toDate,
+    notes: draft.notes.trim() || null,
+  };
+}
+
+async function submitWaitlistEntry(draft: WaitlistDraft): Promise<void> {
+  await apiFetch('/api/waitlist', {
+    method: 'POST',
+    body: JSON.stringify(buildWaitlistPayload(draft)),
+  });
+}
+
+function WaitlistFormFields({
+  draft,
+  catalog,
+  professionals,
+  onChange,
+}: {
+  draft: WaitlistDraft;
+  catalog: ProcedureOptionDto[] | null | undefined;
+  professionals: ProfessionalOptionDto[];
+  onChange: (change: Partial<WaitlistDraft>) => void;
+}) {
+  return (
+    <>
+      <PatientPicker
+        label="Paciente *"
+        value={draft.patientId}
+        onChange={(patientId) => onChange({ patientId })}
+      />
+      <label className="font-medium text-sm">
+        Procedimento
+        <NativeSelect
+          value={draft.procedureId}
+          onChange={(e) => onChange({ procedureId: e.target.value })}
+          className="mt-1"
+        >
+          <option value="">Qualquer</option>
+          {(catalog ?? [])
+            .filter((p) => p.active)
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+        </NativeSelect>
+      </label>
+      <label className="font-medium text-sm">
+        Profissional
+        <NativeSelect
+          value={draft.professionalId}
+          onChange={(e) => onChange({ professionalId: e.target.value })}
+          className="mt-1"
+        >
+          <option value="">Qualquer</option>
+          {professionals
+            .filter((p) => p.active)
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.fullName}
+              </option>
+            ))}
+        </NativeSelect>
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="font-medium text-sm">
+          Aceita a partir de *
+          <Input
+            type="date"
+            required
+            value={draft.fromDate}
+            onChange={(e) => onChange({ fromDate: e.target.value })}
+            className="mt-1"
+          />
+        </label>
+        <label className="font-medium text-sm">
+          Até *
+          <Input
+            type="date"
+            required
+            min={draft.fromDate || undefined}
+            value={draft.toDate}
+            onChange={(e) => onChange({ toDate: e.target.value })}
+            className="mt-1"
+          />
+        </label>
+      </div>
+      <label className="font-medium text-sm">
+        Observação
+        <Textarea
+          maxLength={500}
+          placeholder="Ex.: só de manhã"
+          value={draft.notes}
+          onChange={(e) => onChange({ notes: e.target.value })}
+          className="mt-1"
+        />
+      </label>
+    </>
+  );
 }
 
 function WaitlistForm({
@@ -203,17 +323,7 @@ function WaitlistForm({
     }
     setSaving(true);
     try {
-      await apiFetch('/api/waitlist', {
-        method: 'POST',
-        body: JSON.stringify({
-          patientId: draft.patientId,
-          procedureId: draft.procedureId || null,
-          professionalId: draft.professionalId || null,
-          fromDate: draft.fromDate,
-          toDate: draft.toDate,
-          notes: draft.notes.trim() || null,
-        }),
-      });
+      await submitWaitlistEntry(draft);
       toast({
         description: 'Adicionado à lista de espera',
         variant: 'success',
@@ -234,78 +344,12 @@ function WaitlistForm({
           message={`Não foi possível carregar o catálogo de procedimentos: ${catalogError}`}
         />
       )}
-      <PatientPicker
-        label="Paciente *"
-        value={draft.patientId}
-        onChange={(patientId) => set({ patientId })}
+      <WaitlistFormFields
+        draft={draft}
+        catalog={catalog}
+        professionals={professionals}
+        onChange={set}
       />
-      <label className="font-medium text-sm">
-        Procedimento
-        <NativeSelect
-          value={draft.procedureId}
-          onChange={(e) => set({ procedureId: e.target.value })}
-          className="mt-1"
-        >
-          <option value="">Qualquer</option>
-          {(catalog ?? [])
-            .filter((p) => p.active)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-        </NativeSelect>
-      </label>
-      <label className="font-medium text-sm">
-        Profissional
-        <NativeSelect
-          value={draft.professionalId}
-          onChange={(e) => set({ professionalId: e.target.value })}
-          className="mt-1"
-        >
-          <option value="">Qualquer</option>
-          {professionals
-            .filter((p) => p.active)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.fullName}
-              </option>
-            ))}
-        </NativeSelect>
-      </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="font-medium text-sm">
-          Aceita a partir de *
-          <Input
-            type="date"
-            required
-            value={draft.fromDate}
-            onChange={(e) => set({ fromDate: e.target.value })}
-            className="mt-1"
-          />
-        </label>
-        <label className="font-medium text-sm">
-          Até *
-          <Input
-            type="date"
-            required
-            min={draft.fromDate || undefined}
-            value={draft.toDate}
-            onChange={(e) => set({ toDate: e.target.value })}
-            className="mt-1"
-          />
-        </label>
-      </div>
-      <label className="font-medium text-sm">
-        Observação
-        <Textarea
-          maxLength={500}
-          placeholder="Ex.: só de manhã"
-          value={draft.notes}
-          onChange={(e) => set({ notes: e.target.value })}
-          className="mt-1"
-        />
-      </label>
       <Button type="submit" variant="accent" disabled={saving}>
         {saving ? 'Salvando…' : 'Adicionar à lista'}
       </Button>

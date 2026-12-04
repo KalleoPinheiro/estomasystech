@@ -10,6 +10,23 @@ import type { FollowUpDto } from '@/lib/dto';
 import { formatDate } from '@/lib/format';
 import { resolveFollowUp } from '../hoje-actions';
 
+function buildResolveToast(
+  result: Awaited<ReturnType<typeof resolveFollowUp>>,
+  status: 'done' | 'cancelled',
+) {
+  if (!result.success) {
+    return { description: result.error, variant: 'danger' as const };
+  }
+  return {
+    description: status === 'done' ? 'Retorno concluído' : 'Retorno cancelado',
+    variant: 'success' as const,
+  };
+}
+
+function errorDescription(err: unknown): string {
+  return err instanceof Error ? err.message : 'Erro ao atualizar retorno';
+}
+
 /**
  * Ações de um retorno pendente: agendar, WhatsApp, concluir e cancelar. Concluir
  * e cancelar são a Server Action `resolveFollowUp` (guarda, auditoria na mesma
@@ -29,19 +46,10 @@ export function FollowUpRowActions({
     setSubmitting(true);
     try {
       const result = await resolveFollowUp({ id: followUp.id, status });
-      toast(
-        result.success
-          ? {
-              description:
-                status === 'done' ? 'Retorno concluído' : 'Retorno cancelado',
-              variant: 'success',
-            }
-          : { description: result.error, variant: 'danger' },
-      );
+      toast(buildResolveToast(result, status));
     } catch (err) {
       toast({
-        description:
-          err instanceof Error ? err.message : 'Erro ao atualizar retorno',
+        description: errorDescription(err),
         variant: 'danger',
       });
     } finally {

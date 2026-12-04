@@ -31,6 +31,150 @@ function initialDay(monthDate: Date): string {
     : dayKey(new Date(monthDate.getFullYear(), monthDate.getMonth(), 1));
 }
 
+function groupAppointmentsByDay(
+  appointments: AppointmentDto[],
+): Map<string, AppointmentDto[]> {
+  const byDay = new Map<string, AppointmentDto[]>();
+  for (const appointment of appointments) {
+    const key = instantDayKey(appointment.startsAt);
+    byDay.set(key, [...(byDay.get(key) ?? []), appointment]);
+  }
+  return byDay;
+}
+
+function MobileMonthDayButton({
+  day,
+  inMonth,
+  hasAppointments,
+  isSelected,
+  isToday,
+  onSelect,
+}: {
+  day: Date;
+  inMonth: boolean;
+  hasAppointments: boolean;
+  isSelected: boolean;
+  isToday: boolean;
+  onSelect: () => void;
+}) {
+  const key = dayKey(day);
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      aria-pressed={isSelected}
+      aria-label={`${day.getDate()}${hasAppointments ? ', com consultas' : ''}`}
+      data-day={key}
+      data-has-appointments={hasAppointments || undefined}
+      onClick={onSelect}
+      className={`relative h-auto min-h-11 w-full min-w-0 flex-col gap-0.5 p-0 font-medium text-sm ${
+        inMonth ? '' : 'text-ink-3'
+      } ${isSelected ? 'bg-accent-soft text-accent-ink' : ''}`}
+    >
+      <span
+        className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${
+          isToday ? 'bg-accent-ink text-bg' : ''
+        }`}
+      >
+        {day.getDate()}
+      </span>
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          hasAppointments ? 'bg-accent-ink' : 'bg-transparent'
+        }`}
+      />
+    </Button>
+  );
+}
+
+function MobileDaySection(props: {
+  selectedDay: Date;
+  dayAppointments: AppointmentDto[];
+  dayClosures: ScheduleClosureDto[];
+  homonyms: Set<string>;
+  bookable: boolean;
+  professionalName: (professionalId: string) => string;
+  onBook: (day: Date) => void;
+  onAppointmentClick: (appointment: AppointmentDto) => void;
+}) {
+  const {
+    selectedDay,
+    dayAppointments,
+    dayClosures,
+    homonyms,
+    bookable,
+    professionalName,
+    onBook,
+    onAppointmentClick,
+  } = props;
+  return (
+    <section aria-label="Consultas do dia" data-day-list>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="font-semibold">
+          {selectedDay.toLocaleDateString('pt-BR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+          })}
+        </h2>
+        {bookable && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => onBook(selectedDay)}
+          >
+            Agendar neste dia
+          </Button>
+        )}
+      </div>
+      {dayClosures.map((closure) => (
+        <p key={closure.id} className="mb-2 text-ink-3 text-sm">
+          {closure.professionalId === null
+            ? `Fechado: ${closure.reason}`
+            : `${professionalName(closure.professionalId)} ausente`}
+        </p>
+      ))}
+      {dayAppointments.length === 0 ? (
+        <Card className="p-4 text-center text-ink-3 text-sm">
+          Nenhuma consulta neste dia.
+        </Card>
+      ) : (
+        <Card className="divide-y divide-border">
+          {dayAppointments.map((appointment) => (
+            <Button
+              key={appointment.id}
+              type="button"
+              variant="ghost"
+              onClick={() => onAppointmentClick(appointment)}
+              className="h-auto w-full justify-between gap-3 rounded-none px-4 py-3 text-left font-normal"
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className="font-semibold tabular-nums">
+                  {formatTime(appointment.startsAt)}
+                </span>
+                <span className="truncate">
+                  {listPatientName(appointment, homonyms)}
+                </span>
+                <span className="truncate text-ink-3 text-sm">
+                  {appointment.procedure}
+                </span>
+              </span>
+              <StatusBadge
+                status={appointment.status}
+                label={
+                  APPOINTMENT_STATUS_LABELS[appointment.status] ??
+                  appointment.status
+                }
+              />
+            </Button>
+          ))}
+        </Card>
+      )}
+    </section>
+  );
+}
+
 /**
  * Agenda no celular: mês compacto de 7 colunas (só o número do dia e um ponto
  * quando há consulta) e, abaixo, a lista das consultas do dia escolhido. O
@@ -55,12 +199,8 @@ export function MobileMonth({
     selection.monthKey === monthKey ? selection.day : initialDay(monthDate);
   const todayKey = dayKey(clinicDayCell());
 
-  const byDay = new Map<string, AppointmentDto[]>();
+  const byDay = groupAppointmentsByDay(appointments);
   const homonyms = homonymPatientIds(appointments);
-  for (const appointment of appointments) {
-    const key = instantDayKey(appointment.startsAt);
-    byDay.set(key, [...(byDay.get(key) ?? []), appointment]);
-  }
 
   const days = buildMonthDays(monthDate);
   const selectedDay =
@@ -88,108 +228,34 @@ export function MobileMonth({
         <div className="grid grid-cols-7">
           {days.map((day) => {
             const key = dayKey(day);
-            const inMonth = day.getMonth() === monthDate.getMonth();
-            const hasAppointments = (byDay.get(key)?.length ?? 0) > 0;
-            const isSelected = key === selectedKey;
             return (
-              <Button
+              <MobileMonthDayButton
                 key={key}
-                type="button"
-                variant="ghost"
-                aria-pressed={isSelected}
-                aria-label={`${day.getDate()}${hasAppointments ? ', com consultas' : ''}`}
-                data-day={key}
-                data-has-appointments={hasAppointments || undefined}
-                onClick={() => {
+                day={day}
+                inMonth={day.getMonth() === monthDate.getMonth()}
+                hasAppointments={(byDay.get(key)?.length ?? 0) > 0}
+                isSelected={key === selectedKey}
+                isToday={key === todayKey}
+                onSelect={() => {
                   setSelection({ monthKey, day: key });
                   onSelectDay?.(day);
                 }}
-                className={`relative h-auto min-h-11 w-full min-w-0 flex-col gap-0.5 p-0 font-medium text-sm ${
-                  inMonth ? '' : 'text-ink-3'
-                } ${isSelected ? 'bg-accent-soft text-accent-ink' : ''}`}
-              >
-                <span
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${
-                    key === todayKey ? 'bg-accent-ink text-bg' : ''
-                  }`}
-                >
-                  {day.getDate()}
-                </span>
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    hasAppointments ? 'bg-accent-ink' : 'bg-transparent'
-                  }`}
-                />
-              </Button>
+              />
             );
           })}
         </div>
       </Card>
 
-      <section aria-label="Consultas do dia" data-day-list>
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="font-semibold">
-            {selectedDay.toLocaleDateString('pt-BR', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            })}
-          </h2>
-          {isBookable(selectedDay) && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => onBook(selectedDay)}
-            >
-              Agendar neste dia
-            </Button>
-          )}
-        </div>
-        {dayClosures.map((closure) => (
-          <p key={closure.id} className="mb-2 text-ink-3 text-sm">
-            {closure.professionalId === null
-              ? `Fechado: ${closure.reason}`
-              : `${professionalName(closure.professionalId)} ausente`}
-          </p>
-        ))}
-        {dayAppointments.length === 0 ? (
-          <Card className="p-4 text-center text-ink-3 text-sm">
-            Nenhuma consulta neste dia.
-          </Card>
-        ) : (
-          <Card className="divide-y divide-border">
-            {dayAppointments.map((appointment) => (
-              <Button
-                key={appointment.id}
-                type="button"
-                variant="ghost"
-                onClick={() => onAppointmentClick(appointment)}
-                className="h-auto w-full justify-between gap-3 rounded-none px-4 py-3 text-left font-normal"
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="font-semibold tabular-nums">
-                    {formatTime(appointment.startsAt)}
-                  </span>
-                  <span className="truncate">
-                    {listPatientName(appointment, homonyms)}
-                  </span>
-                  <span className="truncate text-ink-3 text-sm">
-                    {appointment.procedure}
-                  </span>
-                </span>
-                <StatusBadge
-                  status={appointment.status}
-                  label={
-                    APPOINTMENT_STATUS_LABELS[appointment.status] ??
-                    appointment.status
-                  }
-                />
-              </Button>
-            ))}
-          </Card>
-        )}
-      </section>
+      <MobileDaySection
+        selectedDay={selectedDay}
+        dayAppointments={dayAppointments}
+        dayClosures={dayClosures}
+        homonyms={homonyms}
+        bookable={isBookable(selectedDay)}
+        professionalName={professionalName}
+        onBook={onBook}
+        onAppointmentClick={onAppointmentClick}
+      />
     </div>
   );
 }

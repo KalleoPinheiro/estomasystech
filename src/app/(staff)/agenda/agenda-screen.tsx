@@ -221,6 +221,344 @@ async function runAppointmentAction(
   }
 }
 
+function initialCreatingFor(entry: AgendaEntry): Date | null {
+  return entry.recall || entry.create ? clinicDayCell() : null;
+}
+
+function findProfessionalName(
+  professionals: ProfessionalOptionDto[],
+  id: string,
+): string {
+  return professionals.find((p) => p.id === id)?.fullName ?? 'Profissional';
+}
+
+interface AppointmentPayload {
+  patientId: string;
+  startsAt: string;
+  endsAt: string;
+  procedure: string;
+  priceCents: number;
+  notes: string | null;
+  professionalId: string | null;
+  procedureId: string | null;
+}
+
+function buildAppointmentPayload(
+  values: AppointmentFormValues,
+): AppointmentPayload {
+  const startsAt = clinicInstant(values.date, values.startTime);
+  const endsAt = new Date(startsAt.getTime() + values.durationMinutes * 60_000);
+  return {
+    patientId: values.patientId,
+    startsAt: startsAt.toISOString(),
+    endsAt: endsAt.toISOString(),
+    procedure: values.procedure,
+    priceCents: Math.round(Number(values.price) * 100),
+    notes: values.notes || null,
+    professionalId: values.professionalId || null,
+    procedureId: values.procedureId || null,
+  };
+}
+
+function buildSeriesNotice(result: {
+  created: unknown[];
+  skipped: { startsAt: string }[];
+}): { text: string; variant: 'success' | 'warning' } {
+  if (result.skipped.length > 0) {
+    const skippedDates = result.skipped
+      .map((s) => formatDate(s.startsAt))
+      .join(', ');
+    return {
+      text: `Série criada: ${result.created.length} sessão(ões); ${result.skipped.length} pulada(s) — ${skippedDates}`,
+      variant: 'warning',
+    };
+  }
+  return {
+    text: `Série criada: ${result.created.length} sessões.`,
+    variant: 'success',
+  };
+}
+
+type ToastFn = ReturnType<typeof useToast>['toast'];
+
+// Depois de cancelar/registrar falta: taxa lançada e quem espera por vaga.
+function announceAbsence(
+  toast: ToastFn,
+  result: { feeInvoiceId?: string | null; waitlistMatches?: number },
+) {
+  if (result.feeInvoiceId) {
+    toast({
+      description: 'Taxa lançada como fatura pendente em Faturamento.',
+      variant: 'success',
+    });
+  }
+  if (result.waitlistMatches) {
+    const plural = result.waitlistMatches === 1 ? '' : 'm';
+    toast({
+      description: `Horário liberado: ${result.waitlistMatches} na lista de espera aceita${plural} esse dia.`,
+      variant: 'info',
+    });
+  }
+}
+
+// Consulta marcada a partir da fila: a entrada sai da lista de espera.
+async function resolveWaitlistAfterSchedule(
+  waiting: WaitlistEntryDto,
+  toast: ToastFn,
+): Promise<void> {
+  try {
+    await apiFetch(`/api/waitlist/${waiting.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ resolution: 'scheduled' }),
+    });
+  } catch {
+    toast({
+      description:
+        'Consulta criada, mas não foi possível tirar o paciente da lista de espera.',
+      variant: 'danger',
+    });
+  }
+}
+
+async function submitAppointmentCreation(
+  values: AppointmentFormValues,
+  params: {
+    followUpId: string | null;
+    fromWaitlist: WaitlistEntryDto | null;
+    toast: ToastFn;
+    onSeriesCreated: (notice: {
+      text: string;
+      variant: 'success' | 'warning';
+    }) => void;
+    onSingleCreated: () => void;
+    onWaitlistResolved: () => void;
+  },
+): Promise<void> {
+  const payload = buildAppointmentPayload(values);
+  if (values.occurrences > 1) {
+    const result = await unwrapAction(
+      scheduleRecurring({ ...payload, occurrences: values.occurrences }),
+    );
+    params.onSeriesCreated(buildSeriesNotice(result));
+    return;
+  }
+  // Sem try/catch aqui de propósito: AppointmentForm já envolve este
+  // onSubmit no próprio catch (mostra ErrorAlert inline e mantém o modal
+  // aberto) — interceptar o erro aqui engoliria essa mensagem antes dela
+  // chegar lá (ex.: "Horário indisponível", "fora da grade").
+  await unwrapAction(
+    scheduleAppointment({
+      ...payload,
+      followUpId: params.followUpId,
+    }),
+  );
+  params.toast({
+    description: 'Consulta criada',
+    variant: 'success',
+  });
+  if (params.fromWaitlist) {
+    await resolveWaitlistAfterSchedule(params.fromWaitlist, params.toast);
+    params.onWaitlistResolved();
+  }
+  params.onSingleCreated();
+}
+
+function EmptyStatusNotice({ onReset }: { onReset: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-8 text-center text-ink-3 text-sm">
+      <p>Nenhum status marcado.</p>
+      <Button type="button" variant="outline" onClick={onReset}>
+        Mostrar padrão
+      </Button>
+    </div>
+  );
+}
+
+interface AgendaCalendarBodyProps {
+  period: ReturnType<typeof useAgendaPeriod>;
+  statuses: readonly AppointmentStatus[];
+  appointments: AppointmentDto[] | null;
+  appointmentsError: string | null;
+  scheduleConfig: ScheduleConfig;
+  closures: ScheduleClosureDto[];
+  professionalName: (id: string) => string;
+  compact: boolean;
+  hydrated: boolean;
+  onDayClick: (day: Date) => void;
+  onAppointmentClick: (appointment: AppointmentDto) => void;
+}
+
+function AgendaWeekOrDayView({
+  period,
+  appointments,
+  scheduleConfig,
+  closures,
+  professionalName,
+  showCancelled,
+  onDayClick,
+  onAppointmentClick,
+}: {
+  period: ReturnType<typeof useAgendaPeriod>;
+  appointments: AppointmentDto[] | null;
+  scheduleConfig: ScheduleConfig;
+  closures: ScheduleClosureDto[];
+  professionalName: (id: string) => string;
+  showCancelled: boolean;
+  onDayClick: (day: Date) => void;
+  onAppointmentClick: (appointment: AppointmentDto) => void;
+}) {
+  const isDay = period.view === 'day';
+  const weekAppointments = period.pending ? [] : (appointments ?? []);
+  return (
+    <WeekView
+      weekStart={isDay ? period.dayDate : period.weekStart}
+      dayCount={isDay ? 1 : 7}
+      appointments={weekAppointments}
+      loading={period.pending}
+      scheduleConfig={scheduleConfig}
+      closures={closures}
+      professionalName={professionalName}
+      showCancelled={showCancelled}
+      onDayClick={onDayClick}
+      onAppointmentClick={onAppointmentClick}
+    />
+  );
+}
+
+function AgendaCalendarContent({
+  period,
+  statuses,
+  appointments,
+  appointmentsError,
+  scheduleConfig,
+  closures,
+  professionalName,
+  compact,
+  hydrated,
+  onDayClick,
+  onAppointmentClick,
+}: AgendaCalendarBodyProps) {
+  if (statuses.length === 0) {
+    return (
+      <EmptyStatusNotice
+        onReset={() =>
+          period.navigate(
+            { statuses: parseStatusFilter(null) },
+            { replace: true },
+          )
+        }
+      />
+    );
+  }
+  if (appointmentsError) {
+    return null;
+  }
+  const showCancelled = statuses.includes('cancelled');
+  if (period.view !== 'month') {
+    return (
+      <AgendaWeekOrDayView
+        period={period}
+        appointments={appointments}
+        scheduleConfig={scheduleConfig}
+        closures={closures}
+        professionalName={professionalName}
+        showCancelled={showCancelled}
+        onDayClick={onDayClick}
+        onAppointmentClick={onAppointmentClick}
+      />
+    );
+  }
+  return (
+    <CalendarGrid
+      monthDate={period.monthDate}
+      appointments={appointments ?? []}
+      scheduleConfig={scheduleConfig}
+      closures={closures}
+      professionalName={professionalName}
+      compact={compact}
+      bothLayouts={!hydrated}
+      onSelectDay={period.chooseDay}
+      showCancelled={showCancelled}
+      onDayClick={onDayClick}
+      onAppointmentClick={onAppointmentClick}
+    />
+  );
+}
+
+function AgendaCalendarBody(props: AgendaCalendarBodyProps) {
+  const pendingMonth = props.period.pending && props.period.view === 'month';
+  return (
+    // Navegando: o recorte novo ainda não chegou, então a tela segue no lugar,
+    // marcada como ocupada; semana e dia esvaziam as colunas para não mostrar
+    // consultas de outro período sob o rótulo novo (#588).
+    <div
+      aria-busy={pendingMonth || undefined}
+      className={pendingMonth ? 'opacity-60' : undefined}
+    >
+      <AgendaCalendarContent {...props} />
+    </div>
+  );
+}
+
+function AgendaLoadAlert({
+  appointmentsError,
+  countsError,
+  hasStatuses,
+  onRetry,
+}: {
+  appointmentsError: string | null;
+  countsError: string | null;
+  hasStatuses: boolean;
+  onRetry: () => void;
+}) {
+  if (!hasStatuses || (!appointmentsError && !countsError)) {
+    return null;
+  }
+  return (
+    <LoadFailedAlert
+      detail={appointmentsError ?? countsError}
+      onRetry={onRetry}
+    />
+  );
+}
+
+function AppointmentCreateModal({
+  creatingFor,
+  professionals,
+  professionalsError,
+  scheduleConfig,
+  fromWaitlist,
+  recall,
+  onClose,
+  onSubmit,
+}: {
+  creatingFor: Date;
+  professionals: ProfessionalOptionDto[];
+  professionalsError: string | null;
+  scheduleConfig: ScheduleConfig;
+  fromWaitlist: WaitlistEntryDto | null;
+  recall: AgendaEntry['recall'];
+  onClose: () => void;
+  onSubmit: (values: AppointmentFormValues) => Promise<void>;
+}) {
+  const defaultPatientId = fromWaitlist?.patientId ?? recall?.patientId;
+  const defaultProcedure =
+    fromWaitlist?.procedureName ?? recall?.procedure ?? undefined;
+  return (
+    <Modal title="Nova consulta" onClose={onClose}>
+      <AppointmentForm
+        professionals={professionals.filter((p) => p.active)}
+        professionalsError={professionalsError}
+        scheduleConfig={scheduleConfig}
+        defaultDate={creatingFor}
+        defaultPatientId={defaultPatientId}
+        defaultProcedure={defaultProcedure}
+        onSubmit={onSubmit}
+      />
+    </Modal>
+  );
+}
+
 /**
  * Tela da agenda no cliente (#551): recebe do servidor tudo o que a carga
  * precisa (consultas, contagem, grade, feriados, profissionais, fila) e cuida
@@ -260,7 +598,7 @@ export function AgendaScreen({
     }
   }, [compact, period]);
   const [creatingFor, setCreatingFor] = useState<Date | null>(() =>
-    entry.recall || entry.create ? clinicDayCell() : null,
+    initialCreatingFor(entry),
   );
   const [selected, setSelected] = useState<AppointmentDto | null>(() =>
     linkedAppointment(appointments, entry),
@@ -270,83 +608,33 @@ export function AgendaScreen({
     null,
   );
   const professionalName = (id: string) =>
-    professionals.find((p) => p.id === id)?.fullName ?? 'Profissional';
+    findProfessionalName(professionals, id);
 
   const [seriesNotice, setSeriesNotice] = useState<{
     text: string;
     variant: 'success' | 'warning';
   } | null>(null);
 
-  const handleCreate = async (values: AppointmentFormValues) => {
-    const startsAt = clinicInstant(values.date, values.startTime);
-    const endsAt = new Date(
-      startsAt.getTime() + values.durationMinutes * 60_000,
-    );
-    const payload = {
-      patientId: values.patientId,
-      startsAt: startsAt.toISOString(),
-      endsAt: endsAt.toISOString(),
-      procedure: values.procedure,
-      priceCents: Math.round(Number(values.price) * 100),
-      notes: values.notes || null,
-      professionalId: values.professionalId || null,
-      procedureId: values.procedureId || null,
-    };
-    if (values.occurrences > 1) {
-      const result = await unwrapAction(
-        scheduleRecurring({ ...payload, occurrences: values.occurrences }),
-      );
-      setSeriesNotice({
-        text:
-          result.skipped.length > 0
-            ? `Série criada: ${result.created.length} sessão(ões); ${result.skipped.length} pulada(s) — ` +
-              result.skipped.map((s) => formatDate(s.startsAt)).join(', ')
-            : `Série criada: ${result.created.length} sessões.`,
-        variant: result.skipped.length > 0 ? 'warning' : 'success',
-      });
-      setCreatingFor(null);
-    } else {
-      // Sem try/catch aqui de propósito: AppointmentForm já envolve este
-      // onSubmit no próprio catch (mostra ErrorAlert inline e mantém o modal
-      // aberto) — interceptar o erro aqui engoliria essa mensagem antes dela
-      // chegar lá (ex.: "Horário indisponível", "fora da grade").
-      await unwrapAction(
-        scheduleAppointment({
-          ...payload,
-          followUpId: entry.recall?.followUpId ?? null,
-        }),
-      );
-      toast({
-        description: 'Consulta criada',
-        variant: 'success',
-      });
-      if (fromWaitlist) {
-        await resolveWaitlistEntry(fromWaitlist);
-      }
-      setSeriesNotice(null);
-      setCreatingFor(null);
-    }
-  };
-
-  // Consulta marcada a partir da fila: a entrada sai da lista de espera.
-  const resolveWaitlistEntry = async (waiting: WaitlistEntryDto) => {
-    try {
-      await apiFetch(`/api/waitlist/${waiting.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ resolution: 'scheduled' }),
-      });
-    } catch {
-      toast({
-        description:
-          'Consulta criada, mas não foi possível tirar o paciente da lista de espera.',
-        variant: 'danger',
-      });
-    }
-    setFromWaitlist(null);
-    // A fila é lida no servidor: a ação de agendar já atualizou a tela, mas só
-    // antes de a entrada sair da lista.
-    refresh();
-  };
+  const handleCreate = (values: AppointmentFormValues) =>
+    submitAppointmentCreation(values, {
+      followUpId: entry.recall?.followUpId ?? null,
+      fromWaitlist,
+      toast,
+      onSeriesCreated: (notice) => {
+        setSeriesNotice(notice);
+        setCreatingFor(null);
+      },
+      onSingleCreated: () => {
+        setSeriesNotice(null);
+        setCreatingFor(null);
+      },
+      onWaitlistResolved: () => {
+        setFromWaitlist(null);
+        // A fila é lida no servidor: a ação de agendar já atualizou a tela, mas só
+        // antes de a entrada sair da lista.
+        refresh();
+      },
+    });
 
   const handleAction = async (
     action: 'confirm' | 'cancel' | 'no_show' | 'complete',
@@ -359,26 +647,7 @@ export function AgendaScreen({
       extras,
     });
     setSelected(null);
-    announceAbsence(result);
-  };
-
-  // Depois de cancelar/registrar falta: taxa lançada e quem espera por vaga.
-  const announceAbsence = (result: {
-    feeInvoiceId?: string | null;
-    waitlistMatches?: number;
-  }) => {
-    if (result.feeInvoiceId) {
-      toast({
-        description: 'Taxa lançada como fatura pendente em Faturamento.',
-        variant: 'success',
-      });
-    }
-    if (result.waitlistMatches) {
-      toast({
-        description: `Horário liberado: ${result.waitlistMatches} na lista de espera aceita${result.waitlistMatches === 1 ? '' : 'm'} esse dia.`,
-        variant: 'info',
-      });
-    }
+    announceAbsence(toast, result);
   };
 
   const handleReschedule = async (startsAt: Date, endsAt: Date) => {
@@ -392,9 +661,6 @@ export function AgendaScreen({
     );
     setSelected(null);
   };
-
-  const showCancelled = statuses.includes('cancelled');
-  const month = period.view === 'month';
 
   return (
     <div>
@@ -442,67 +708,26 @@ export function AgendaScreen({
         }
       />
 
-      {(appointmentsError || countsError) && statuses.length > 0 && (
-        <LoadFailedAlert
-          detail={appointmentsError ?? countsError}
-          onRetry={refresh}
-        />
-      )}
+      <AgendaLoadAlert
+        appointmentsError={appointmentsError}
+        countsError={countsError}
+        hasStatuses={statuses.length > 0}
+        onRetry={refresh}
+      />
 
-      {/* Navegando: o recorte novo ainda não chegou, então a tela segue no lugar,
-          marcada como ocupada; semana e dia esvaziam as colunas para não mostrar
-          consultas de outro período sob o rótulo novo (#588). */}
-      <div
-        aria-busy={(period.pending && month) || undefined}
-        className={period.pending && month ? 'opacity-60' : undefined}
-      >
-        {statuses.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-8 text-center text-ink-3 text-sm">
-            <p>Nenhum status marcado.</p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                period.navigate(
-                  { statuses: parseStatusFilter(null) },
-                  { replace: true },
-                )
-              }
-            >
-              Mostrar padrão
-            </Button>
-          </div>
-        ) : appointmentsError ? null : !month ? (
-          <WeekView
-            weekStart={
-              period.view === 'day' ? period.dayDate : period.weekStart
-            }
-            dayCount={period.view === 'day' ? 1 : 7}
-            appointments={period.pending ? [] : (appointments ?? [])}
-            loading={period.pending}
-            scheduleConfig={scheduleConfig}
-            closures={closures}
-            professionalName={professionalName}
-            showCancelled={showCancelled}
-            onDayClick={(day) => setCreatingFor(day)}
-            onAppointmentClick={setSelected}
-          />
-        ) : (
-          <CalendarGrid
-            monthDate={period.monthDate}
-            appointments={appointments ?? []}
-            scheduleConfig={scheduleConfig}
-            closures={closures}
-            professionalName={professionalName}
-            compact={compact}
-            bothLayouts={!hydrated}
-            onSelectDay={period.chooseDay}
-            showCancelled={showCancelled}
-            onDayClick={(day) => setCreatingFor(day)}
-            onAppointmentClick={setSelected}
-          />
-        )}
-      </div>
+      <AgendaCalendarBody
+        period={period}
+        statuses={statuses}
+        appointments={appointments}
+        appointmentsError={appointmentsError}
+        scheduleConfig={scheduleConfig}
+        closures={closures}
+        professionalName={professionalName}
+        compact={compact}
+        hydrated={hydrated}
+        onDayClick={(day) => setCreatingFor(day)}
+        onAppointmentClick={setSelected}
+      />
 
       <WaitlistPanel
         professionals={professionals}
@@ -515,29 +740,19 @@ export function AgendaScreen({
       />
 
       {creatingFor && (
-        <Modal
-          title="Nova consulta"
+        <AppointmentCreateModal
+          creatingFor={creatingFor}
+          professionals={professionals}
+          professionalsError={professionalsError}
+          scheduleConfig={scheduleConfig}
+          fromWaitlist={fromWaitlist}
+          recall={entry.recall}
           onClose={() => {
             setCreatingFor(null);
             setFromWaitlist(null);
           }}
-        >
-          <AppointmentForm
-            professionals={professionals.filter((p) => p.active)}
-            professionalsError={professionalsError}
-            scheduleConfig={scheduleConfig}
-            defaultDate={creatingFor}
-            defaultPatientId={
-              fromWaitlist?.patientId ?? entry.recall?.patientId
-            }
-            defaultProcedure={
-              fromWaitlist?.procedureName ??
-              entry.recall?.procedure ??
-              undefined
-            }
-            onSubmit={handleCreate}
-          />
-        </Modal>
+          onSubmit={handleCreate}
+        />
       )}
 
       {selected && (

@@ -72,6 +72,73 @@ const DENSITY_CLASS: Record<BlockDensity, string> = {
 
 const hourLabel = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
+function weekDayBanner(
+  dayClosures: ScheduleClosureDto[],
+  clinicClosure: ScheduleClosureDto | undefined,
+  cancelled: number,
+  professionalName: (professionalId: string) => string,
+): string | null {
+  if (clinicClosure) return `Fechado: ${clinicClosure.reason}`;
+  if (dayClosures.length > 0) {
+    return dayClosures
+      .map((c) => `${professionalName(c.professionalId ?? '')} ausente`)
+      .join(', ');
+  }
+  if (cancelled > 0) {
+    return `${cancelled} cancelada${cancelled === 1 ? '' : 's'}`;
+  }
+  return null;
+}
+
+function WeekAppointmentBlock(props: {
+  appointment: AppointmentDto;
+  lane: number;
+  lanes: number;
+  range: { startHour: number; endHour: number };
+  homonyms: Set<string>;
+  now: Date;
+  onClick: (appointment: AppointmentDto) => void;
+}) {
+  const { appointment, lane, lanes, range, homonyms, now, onClick } = props;
+  const span = verticalSpan(appointment.startsAt, appointment.endsAt, range);
+  const patient = listPatientName(appointment, homonyms);
+  const pending = isPendingClosure(appointment, now);
+  const label = `${formatTime(appointment.startsAt)}–${formatTime(appointment.endsAt)} ${patient} — ${appointment.procedure}${pending ? ` (${PENDING_CLOSURE_LABEL})` : ''}`;
+  const density = blockDensity(appointment.startsAt, appointment.endsAt);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={() => onClick(appointment)}
+      title={label}
+      aria-label={label}
+      className={`absolute h-auto flex-col items-start justify-start rounded border-0 px-1.5 text-left font-normal text-xs ${DENSITY_CLASS[density]} ${
+        STATUS_COLORS[appointment.status] ?? 'bg-surface-2'
+      } ${pending ? PENDING_CLOSURE_CLASS : ''}`}
+      style={{
+        top: `${span.top}%`,
+        height: `${span.height}%`,
+        left: `calc(${(lane / lanes) * 100}% + 1px)`,
+        width: `calc(${100 / lanes}% - 2px)`,
+      }}
+    >
+      {density === 'full' ? (
+        <>
+          <span className="block w-full truncate font-medium">
+            {formatTime(appointment.startsAt)}–{formatTime(appointment.endsAt)}{' '}
+            {patient}
+          </span>
+          <span className="block w-full truncate">{appointment.procedure}</span>
+        </>
+      ) : (
+        <span className="block w-full truncate font-medium">
+          {formatTime(appointment.startsAt)} {patient} · {appointment.procedure}
+        </span>
+      )}
+    </Button>
+  );
+}
+
 /** Faixa do almoço da clínica dentro da coluna (em %), se houver e couber na faixa exibida. */
 function lunchSpan(
   config: ScheduleConfig,
@@ -85,24 +152,121 @@ function lunchSpan(
   return top < 0 || top + height > 100 ? null : { top, height };
 }
 
+interface WeekLayout {
+  hours: number[];
+  columnHeight: string;
+  lunch: { top: number; height: number } | null;
+  range: { startHour: number; endHour: number };
+  homonyms: Set<string>;
+  now: Date;
+}
+
+function WeekDayColumn({
+  day,
+  view,
+  layout,
+}: {
+  day: Date;
+  view: WeekViewProps;
+  layout: WeekLayout;
+}) {
+  const key = dayKey(day);
+  const {
+    appointments,
+    scheduleConfig,
+    closures,
+    professionalName,
+    onDayClick,
+    onAppointmentClick,
+    showCancelled = false,
+  } = view;
+  const { hours, columnHeight, lunch, range, homonyms, now } = layout;
+  const dayClosures = closures.filter(
+    (c) => c.startsOn <= key && key <= c.endsOn,
+  );
+  const clinicClosure = dayClosures.find((c) => c.professionalId === null);
+  const invalid = isInvalidDay(day, scheduleConfig) || Boolean(clinicClosure);
+  const dayAppointments = appointments.filter(
+    (appointment) => instantDayKey(appointment.startsAt) === key,
+  );
+  const cancelled = showCancelled
+    ? 0
+    : dayAppointments.filter((a) => a.status === 'cancelled').length;
+  const banner = weekDayBanner(
+    dayClosures,
+    clinicClosure,
+    cancelled,
+    professionalName,
+  );
+
+  return (
+    <div
+      data-week-day={key}
+      className={`relative border-border border-l ${invalid ? 'bg-surface-2/60' : ''}`}
+      style={{ height: columnHeight }}
+    >
+      {!invalid && (
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label={`Nova consulta em ${day.toLocaleDateString('pt-BR')}`}
+          onClick={() => onDayClick(day)}
+          className="absolute inset-0 h-full w-full rounded-none hover:bg-accent-soft/40"
+        />
+      )}
+      {hours.slice(1).map((hour, index) => (
+        <div
+          key={hour}
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 left-0 border-border border-t"
+          style={{ top: `${((index + 1) / hours.length) * 100}%` }}
+        />
+      ))}
+      {lunch && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 left-0 bg-surface-2"
+          style={{ top: `${lunch.top}%`, height: `${lunch.height}%` }}
+        />
+      )}
+      {banner && (
+        <p className="pointer-events-none absolute top-0 right-0 left-0 truncate px-1 text-ink-3 text-xs">
+          {banner}
+        </p>
+      )}
+      {layoutDay(dayAppointments, showCancelled).map(
+        ({ appointment, lane, lanes }) => (
+          <WeekAppointmentBlock
+            key={appointment.id}
+            appointment={appointment}
+            lane={lane}
+            lanes={lanes}
+            range={range}
+            homonyms={homonyms}
+            now={now}
+            onClick={onAppointmentClick}
+          />
+        ),
+      )}
+    </div>
+  );
+}
+
 /**
  * Visão semanal e diária (#471): cada consulta é um bloco do tamanho da duração do
  * procedimento, no horário em que acontece; consultas que se sobrepõem ficam
  * lado a lado e o almoço da clínica aparece sombreado, então dá para ver o que
  * cabe antes de marcar. A grade mensal segue como visão geral.
  */
-export function WeekView({
-  weekStart,
-  dayCount = 7,
-  appointments,
-  scheduleConfig,
-  closures,
-  professionalName,
-  onDayClick,
-  onAppointmentClick,
-  showCancelled = false,
-  loading = false,
-}: WeekViewProps) {
+export function WeekView(props: WeekViewProps) {
+  const {
+    weekStart,
+    dayCount = 7,
+    appointments,
+    scheduleConfig,
+    showCancelled = false,
+    loading = false,
+  } = props;
   const days = weekDays(weekStart, dayCount);
   const isDay = dayCount === 1;
   const columns = `3.5rem repeat(${dayCount},minmax(0,1fr))`;
@@ -114,8 +278,14 @@ export function WeekView({
     (_, index) => range.startHour + index,
   );
   const columnHeight = `${hours.length * HOUR_REM}rem`;
-  const homonyms = homonymPatientIds(appointments);
-  const lunch = lunchSpan(scheduleConfig, range);
+  const layout: WeekLayout = {
+    hours,
+    columnHeight,
+    lunch: lunchSpan(scheduleConfig, range),
+    range,
+    homonyms: homonymPatientIds(appointments),
+    now,
+  };
 
   return (
     <div aria-busy={loading || undefined}>
@@ -162,129 +332,14 @@ export function WeekView({
                 </span>
               ))}
             </div>
-            {days.map((day) => {
-              const key = dayKey(day);
-              const dayClosures = closures.filter(
-                (closure) => closure.startsOn <= key && key <= closure.endsOn,
-              );
-              const clinicClosure = dayClosures.find(
-                (closure) => closure.professionalId === null,
-              );
-              const invalid =
-                isInvalidDay(day, scheduleConfig) || Boolean(clinicClosure);
-              const dayAppointments = appointments.filter(
-                (appointment) => instantDayKey(appointment.startsAt) === key,
-              );
-              const cancelled = showCancelled
-                ? 0
-                : dayAppointments.filter(
-                    (appointment) => appointment.status === 'cancelled',
-                  ).length;
-              return (
-                <div
-                  key={key}
-                  data-week-day={key}
-                  className={`relative border-border border-l ${invalid ? 'bg-surface-2/60' : ''}`}
-                  style={{ height: columnHeight }}
-                >
-                  {!invalid && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      aria-label={`Nova consulta em ${day.toLocaleDateString('pt-BR')}`}
-                      onClick={() => onDayClick(day)}
-                      className="absolute inset-0 h-full w-full rounded-none hover:bg-accent-soft/40"
-                    />
-                  )}
-                  {hours.slice(1).map((hour, index) => (
-                    <div
-                      key={hour}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute right-0 left-0 border-border border-t"
-                      style={{ top: `${((index + 1) / hours.length) * 100}%` }}
-                    />
-                  ))}
-                  {lunch && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute right-0 left-0 bg-surface-2"
-                      style={{
-                        top: `${lunch.top}%`,
-                        height: `${lunch.height}%`,
-                      }}
-                    />
-                  )}
-                  {(clinicClosure ||
-                    dayClosures.length > 0 ||
-                    cancelled > 0) && (
-                    <p className="pointer-events-none absolute top-0 right-0 left-0 truncate px-1 text-ink-3 text-xs">
-                      {clinicClosure
-                        ? `Fechado: ${clinicClosure.reason}`
-                        : dayClosures.length > 0
-                          ? dayClosures
-                              .map(
-                                (closure) =>
-                                  `${professionalName(closure.professionalId ?? '')} ausente`,
-                              )
-                              .join(', ')
-                          : `${cancelled} cancelada${cancelled === 1 ? '' : 's'}`}
-                    </p>
-                  )}
-                  {layoutDay(dayAppointments, showCancelled).map(
-                    ({ appointment, lane, lanes }) => {
-                      const { top, height } = verticalSpan(
-                        appointment.startsAt,
-                        appointment.endsAt,
-                        range,
-                      );
-                      const label = `${formatTime(appointment.startsAt)}–${formatTime(appointment.endsAt)} ${listPatientName(appointment, homonyms)} — ${appointment.procedure}${isPendingClosure(appointment, now) ? ` (${PENDING_CLOSURE_LABEL})` : ''}`;
-                      const density = blockDensity(
-                        appointment.startsAt,
-                        appointment.endsAt,
-                      );
-                      return (
-                        <Button
-                          key={appointment.id}
-                          type="button"
-                          variant="outline"
-                          onClick={() => onAppointmentClick(appointment)}
-                          title={label}
-                          aria-label={label}
-                          className={`absolute h-auto flex-col items-start justify-start rounded border-0 px-1.5 text-left font-normal text-xs ${DENSITY_CLASS[density]} ${
-                            STATUS_COLORS[appointment.status] ?? 'bg-surface-2'
-                          } ${isPendingClosure(appointment, now) ? PENDING_CLOSURE_CLASS : ''}`}
-                          style={{
-                            top: `${top}%`,
-                            height: `${height}%`,
-                            left: `calc(${(lane / lanes) * 100}% + 1px)`,
-                            width: `calc(${100 / lanes}% - 2px)`,
-                          }}
-                        >
-                          {density === 'full' ? (
-                            <>
-                              <span className="block w-full truncate font-medium">
-                                {formatTime(appointment.startsAt)}–
-                                {formatTime(appointment.endsAt)}{' '}
-                                {listPatientName(appointment, homonyms)}
-                              </span>
-                              <span className="block w-full truncate">
-                                {appointment.procedure}
-                              </span>
-                            </>
-                          ) : (
-                            <span className="block w-full truncate font-medium">
-                              {formatTime(appointment.startsAt)}{' '}
-                              {listPatientName(appointment, homonyms)} ·{' '}
-                              {appointment.procedure}
-                            </span>
-                          )}
-                        </Button>
-                      );
-                    },
-                  )}
-                </div>
-              );
-            })}
+            {days.map((day) => (
+              <WeekDayColumn
+                key={dayKey(day)}
+                day={day}
+                view={props}
+                layout={layout}
+              />
+            ))}
           </div>
         </Card>
       </div>

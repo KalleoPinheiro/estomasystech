@@ -89,6 +89,270 @@ const VISIBLE_ACTIONS: Record<string, AppointmentAction[]> = {
   confirmed: ['complete', 'no_show', 'cancel'],
 };
 
+function toActionErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : 'Erro ao atualizar consulta';
+}
+
+function CancelledSummary({ appointment }: { appointment: AppointmentDto }) {
+  if (appointment.status !== 'cancelled' || !appointment.cancelledAt) {
+    return null;
+  }
+  return (
+    <p>
+      <span className="text-ink-3">
+        {appointment.cancelledLate ? 'Cancelamento tardio ' : 'Cancelada '}
+      </span>
+      {appointment.cancelledBy === 'patient'
+        ? 'pelo paciente no portal'
+        : 'pela clínica'}{' '}
+      em {formatDate(appointment.cancelledAt)},{' '}
+      {formatTime(appointment.cancelledAt)}
+      {appointment.cancelReason && ` — ${appointment.cancelReason}`}
+    </p>
+  );
+}
+
+function AppointmentSummary({ appointment }: { appointment: AppointmentDto }) {
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <p className="font-semibold text-base">{appointment.patientName}</p>
+        <StatusBadge
+          status={appointment.status}
+          label={
+            APPOINTMENT_STATUS_LABELS[appointment.status] ?? appointment.status
+          }
+        />
+      </div>
+      <p>
+        <span className="text-ink-3">Data: </span>
+        {formatDate(appointment.startsAt)}, {formatTime(appointment.startsAt)}–
+        {formatTime(appointment.endsAt)}
+      </p>
+      <p>
+        <span className="text-ink-3">Procedimento: </span>
+        {appointment.procedure}
+      </p>
+      <p>
+        <span className="text-ink-3">Valor: </span>
+        {formatCurrency(appointment.priceCents)}
+      </p>
+      {appointment.notes && (
+        <p>
+          <span className="text-ink-3">Observações: </span>
+          {appointment.notes}
+        </p>
+      )}
+      <CancelledSummary appointment={appointment} />
+    </>
+  );
+}
+
+function AppointmentStatusExtras({
+  appointment,
+  canSendWhatsApp,
+  whatsappSentAt,
+}: {
+  appointment: AppointmentDto;
+  canSendWhatsApp: boolean;
+  whatsappSentAt: string | null;
+}) {
+  return (
+    <>
+      {isPendingClosure(appointment, new Date()) && (
+        <Alert variant="warning" data-pending-closure>
+          <AlertDescription>
+            Esta consulta já passou e segue sem desfecho. Conclua, registre a
+            falta ou cancele.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {canSendWhatsApp && (
+        <WhatsAppReminderButton
+          kind="confirmation"
+          referenceId={appointment.id}
+          sentAt={whatsappSentAt}
+          className="h-auto min-h-11 self-start p-0"
+        />
+      )}
+
+      {appointment.status === 'completed' && (
+        <a
+          href={`/documentos/atestado/${appointment.id}`}
+          className="font-medium text-accent-ink text-xs hover:underline"
+        >
+          Declaração de comparecimento
+        </a>
+      )}
+    </>
+  );
+}
+
+function FollowUpSelect({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (days: number) => void;
+}) {
+  return (
+    <label className="mt-1 font-medium text-ink-2 text-xs">
+      Ao concluir, programar retorno:
+      <NativeSelect
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      >
+        {FOLLOW_UP_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </NativeSelect>
+    </label>
+  );
+}
+
+function AppointmentActionButtons({
+  visibleActions,
+  busy,
+  hasFee,
+  followUpInDays,
+  onToggleAbsencePanel,
+  onToggleRescheduling,
+  onExecuteAction,
+}: {
+  visibleActions: AppointmentAction[];
+  busy: boolean;
+  hasFee: boolean;
+  followUpInDays: number;
+  onToggleAbsencePanel: (panel: 'cancel' | 'no_show') => void;
+  onToggleRescheduling: () => void;
+  onExecuteAction: (action: AppointmentAction, followUp: number | null) => void;
+}) {
+  if (visibleActions.length === 0) {
+    return null;
+  }
+
+  const handleActionClick = (action: AppointmentAction) => {
+    if (action === 'cancel' || (action === 'no_show' && hasFee)) {
+      onToggleAbsencePanel(action);
+      return;
+    }
+    const followUp =
+      action === 'complete' && followUpInDays > 0 ? followUpInDays : null;
+    onExecuteAction(action, followUp);
+  };
+
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {ACTION_BUTTONS.filter((button) =>
+        visibleActions.includes(button.action),
+      ).map((button) => (
+        <Button
+          key={button.action}
+          type="button"
+          disabled={busy}
+          onClick={() => handleActionClick(button.action)}
+          variant="ghost"
+          className={button.className}
+        >
+          {button.label}
+        </Button>
+      ))}
+      <Button
+        type="button"
+        disabled={busy}
+        onClick={onToggleRescheduling}
+        variant="outline"
+        className="text-ink hover:bg-bg"
+      >
+        Remarcar
+      </Button>
+    </div>
+  );
+}
+
+function AbsenceActionPanel({
+  absencePanel,
+  startsAt,
+  policy,
+  busy,
+  onCancelConfirm,
+  onNoShowConfirm,
+}: {
+  absencePanel: 'cancel' | 'no_show' | null;
+  startsAt: string;
+  policy: CancellationPolicy;
+  busy: boolean;
+  onCancelConfirm: (request: CancelRequest) => void;
+  onNoShowConfirm: (chargeLateFee: boolean) => void;
+}) {
+  if (absencePanel === 'cancel') {
+    return (
+      <CancelPanel
+        startsAt={startsAt}
+        policy={policy}
+        busy={busy}
+        onConfirm={onCancelConfirm}
+      />
+    );
+  }
+  if (absencePanel === 'no_show') {
+    return (
+      <NoShowPanel policy={policy} busy={busy} onConfirm={onNoShowConfirm} />
+    );
+  }
+  return null;
+}
+
+function ReschedulePanel({
+  newDate,
+  newTime,
+  busy,
+  onDateChange,
+  onTimeChange,
+  onConfirm,
+}: {
+  newDate: string;
+  newTime: string;
+  busy: boolean;
+  onDateChange: (value: string) => void;
+  onTimeChange: (value: string) => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-border bg-bg p-3">
+      <label className="font-medium text-xs">
+        Nova data
+        <Input
+          type="date"
+          value={newDate}
+          onChange={(e) => onDateChange(e.target.value)}
+          className="mt-1"
+        />
+      </label>
+      <label className="font-medium text-xs">
+        Novo horário
+        <Input
+          type="time"
+          value={newTime}
+          onChange={(e) => onTimeChange(e.target.value)}
+          className="mt-1"
+        />
+      </label>
+      <Button
+        type="button"
+        disabled={busy}
+        onClick={onConfirm}
+        variant="accent"
+      >
+        Confirmar remarcação
+      </Button>
+    </div>
+  );
+}
+
 export function AppointmentDetail({
   appointment,
   cancellationPolicy = DEFAULT_CANCELLATION_POLICY,
@@ -125,9 +389,7 @@ export function AppointmentDetail({
     try {
       await fn();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Erro ao atualizar consulta',
-      );
+      setError(toActionErrorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -143,183 +405,53 @@ export function AppointmentDetail({
   return (
     <div className="flex flex-col gap-3 text-sm">
       {error && <ErrorAlert message={error} />}
-      <div className="flex items-center justify-between">
-        <p className="font-semibold text-base">{appointment.patientName}</p>
-        <StatusBadge
-          status={appointment.status}
-          label={
-            APPOINTMENT_STATUS_LABELS[appointment.status] ?? appointment.status
-          }
-        />
-      </div>
-      <p>
-        <span className="text-ink-3">Data: </span>
-        {formatDate(appointment.startsAt)}, {formatTime(appointment.startsAt)}–
-        {formatTime(appointment.endsAt)}
-      </p>
-      <p>
-        <span className="text-ink-3">Procedimento: </span>
-        {appointment.procedure}
-      </p>
-      <p>
-        <span className="text-ink-3">Valor: </span>
-        {formatCurrency(appointment.priceCents)}
-      </p>
-      {appointment.notes && (
-        <p>
-          <span className="text-ink-3">Observações: </span>
-          {appointment.notes}
-        </p>
-      )}
-
-      {appointment.status === 'cancelled' && appointment.cancelledAt && (
-        <p>
-          <span className="text-ink-3">
-            {appointment.cancelledLate ? 'Cancelamento tardio ' : 'Cancelada '}
-          </span>
-          {appointment.cancelledBy === 'patient'
-            ? 'pelo paciente no portal'
-            : 'pela clínica'}{' '}
-          em {formatDate(appointment.cancelledAt)},{' '}
-          {formatTime(appointment.cancelledAt)}
-          {appointment.cancelReason && ` — ${appointment.cancelReason}`}
-        </p>
-      )}
-
-      {isPendingClosure(appointment, new Date()) && (
-        <Alert variant="warning" data-pending-closure>
-          <AlertDescription>
-            Esta consulta já passou e segue sem desfecho. Conclua, registre a
-            falta ou cancele.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {canSendWhatsApp && (
-        <WhatsAppReminderButton
-          kind="confirmation"
-          referenceId={appointment.id}
-          sentAt={whatsappSent?.[appointment.id] ?? null}
-          className="h-auto min-h-11 self-start p-0"
-        />
-      )}
-
-      {appointment.status === 'completed' && (
-        <a
-          href={`/documentos/atestado/${appointment.id}`}
-          className="font-medium text-accent-ink text-xs hover:underline"
-        >
-          Declaração de comparecimento
-        </a>
-      )}
+      <AppointmentSummary appointment={appointment} />
+      <AppointmentStatusExtras
+        appointment={appointment}
+        canSendWhatsApp={canSendWhatsApp}
+        whatsappSentAt={whatsappSent?.[appointment.id] ?? null}
+      />
 
       {visibleActions.includes('complete') && (
-        <label className="mt-1 font-medium text-ink-2 text-xs">
-          Ao concluir, programar retorno:
-          <NativeSelect
-            value={followUpInDays}
-            onChange={(e) => setFollowUpInDays(Number(e.target.value))}
-          >
-            {FOLLOW_UP_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
+        <FollowUpSelect value={followUpInDays} onChange={setFollowUpInDays} />
       )}
 
-      {visibleActions.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {ACTION_BUTTONS.filter((button) =>
-            visibleActions.includes(button.action),
-          ).map((button) => (
-            <Button
-              key={button.action}
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                const action = button.action;
-                if (action === 'cancel' || (action === 'no_show' && hasFee)) {
-                  setAbsencePanel((prev) => (prev === action ? null : action));
-                  return;
-                }
-                void run(() =>
-                  onAction(
-                    button.action,
-                    button.action === 'complete' && followUpInDays > 0
-                      ? followUpInDays
-                      : null,
-                  ),
-                );
-              }}
-              variant="ghost"
-              className={button.className}
-            >
-              {button.label}
-            </Button>
-          ))}
-          <Button
-            type="button"
-            disabled={busy}
-            onClick={() => setRescheduling((prev) => !prev)}
-            variant="outline"
-            className="text-ink hover:bg-bg"
-          >
-            Remarcar
-          </Button>
-        </div>
-      )}
+      <AppointmentActionButtons
+        visibleActions={visibleActions}
+        busy={busy}
+        hasFee={hasFee}
+        followUpInDays={followUpInDays}
+        onToggleAbsencePanel={(panel) =>
+          setAbsencePanel((prev) => (prev === panel ? null : panel))
+        }
+        onToggleRescheduling={() => setRescheduling((prev) => !prev)}
+        onExecuteAction={(action, followUp) =>
+          void run(() => onAction(action, followUp))
+        }
+      />
 
-      {absencePanel === 'cancel' && (
-        <CancelPanel
-          startsAt={appointment.startsAt}
-          policy={cancellationPolicy}
-          busy={busy}
-          onConfirm={(request) =>
-            void run(() => onAction('cancel', null, request))
-          }
-        />
-      )}
-      {absencePanel === 'no_show' && (
-        <NoShowPanel
-          policy={cancellationPolicy}
-          busy={busy}
-          onConfirm={(chargeLateFee) =>
-            void run(() => onAction('no_show', null, { chargeLateFee }))
-          }
-        />
-      )}
+      <AbsenceActionPanel
+        absencePanel={absencePanel}
+        startsAt={appointment.startsAt}
+        policy={cancellationPolicy}
+        busy={busy}
+        onCancelConfirm={(request) =>
+          void run(() => onAction('cancel', null, request))
+        }
+        onNoShowConfirm={(chargeLateFee) =>
+          void run(() => onAction('no_show', null, { chargeLateFee }))
+        }
+      />
 
       {rescheduling && (
-        <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-border bg-bg p-3">
-          <label className="font-medium text-xs">
-            Nova data
-            <Input
-              type="date"
-              value={newDate}
-              onChange={(e) => setNewDate(e.target.value)}
-              className="mt-1"
-            />
-          </label>
-          <label className="font-medium text-xs">
-            Novo horário
-            <Input
-              type="time"
-              value={newTime}
-              onChange={(e) => setNewTime(e.target.value)}
-              className="mt-1"
-            />
-          </label>
-          <Button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleReschedule()}
-            variant="accent"
-          >
-            Confirmar remarcação
-          </Button>
-        </div>
+        <ReschedulePanel
+          newDate={newDate}
+          newTime={newTime}
+          busy={busy}
+          onDateChange={setNewDate}
+          onTimeChange={setNewTime}
+          onConfirm={() => void handleReschedule()}
+        />
       )}
     </div>
   );
