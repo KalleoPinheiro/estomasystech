@@ -9,7 +9,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 ## Estado
 
 - **Produção:** v0.17.0, publicada em 2026-12-04 (`e4e52ace`): anamnese estruturada em 4 partes (`#967` / `#1107` a `#1110`, migrações aditivas `0107` e `0108`, `PRO-RN-58` a `PRO-RN-61`), refinamento dos filtros da agenda (`#974` / `#1106`), correção da corrida no teste do canal de e-mail (`#933` / `#1099`), passivo de complexidade em 3 domínios (`#815`: `financeiro`, `equipe-parceiros` e `portal`, restam 44 arquivos) e discovery/ADR-119 de assinatura digital ICP-Brasil (`#958` / `#1111`, proposto, sem código). Issues `#933`, `#974` e `#967` fechadas à mão e sincronizadas em `Em produção` no Linear. Antes: v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30), v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
-- **Na `main`, fora da produção:** `#976` discovery de medição de ferida com instrumento externo ([ADR-120](../../../docs/adr/120-medicao-ferida-cutimed-wound-navigator.md), proposto, recomendação: não integrar agora); `#815` domínio `relatorios` (1 arquivo) entregue na `main` (#1115) e domínio `agenda` (10 arquivos) pago e removido do `biome.json` (em revisão/classe 3; restam 33 arquivos). Última migração `0108`; a próxima livre é `0109` (reservar na issue).
+- **Na `main`, fora da produção:** `#976` discovery de medição de ferida com instrumento externo ([ADR-120](../../../docs/adr/120-medicao-ferida-cutimed-wound-navigator.md) aceito em 2026-12-04: não integrar agora); `#815` passivo de complexidade pago em `relatorios` (#1115) e `agenda` (10 arquivos, #1116; restam 33 arquivos em `biome.json`). Última migração `0108`; a próxima livre é `0109` (reservar na issue).
 - **Release deploy** verifica a integridade (cifra, RLS e papéis) antes do backup: o dono não roda mais o script antes do clique.
 - **O que entrou na v0.16.0:** 2FA opcional para toda a equipe e desativação pela própria pessoa (`#1090`, ADR-118, sem migração) e título do diálogo no celular (`#1092`).
 - **O que entrou na v0.15.0:** timbre da clínica nos documentos e nos PDFs (`#965`, `#1077`, `0103`), resumo da estomia na parte
@@ -37,12 +37,11 @@ Não há P1 sem dependência aberto; se surgir, passa na frente de tudo. Quem pe
 
 | # | Item | Quem | Condição |
 | --- | --- | --- | --- |
-| 1 | **#976** discovery medição da ferida com instrumento padronizado ([ADR-120](../../../docs/adr/120-medicao-ferida-cutimed-wound-navigator.md) entregue na `main`; recomendação: não integrar agora) | A | P3; aguarda aceite do dono para fechar ou envio de PDF anonimizado se quiser testar importação. |
-| 2 | **#815** passivo de complexidade, um PR por domínio restante (`relatorios` pago; `agenda` 10 arquivos em PR classe 3; restam 33 arquivos em `acesso`, `pacientes-prontuario` e compartilhados no `biome.json`) | B | P3, sem dependência de informação externa; toca `biome.json` (classe 3, exige clique do dono no `aprovacao-classe-3`). |
-| 3 | **#958** PoC de assinatura digital ICP-Brasil no receituário ([ADR-119](../../../docs/adr/119-assinatura-digital-icp-brasil.md)) | A | P2; entra assim que o dono decidir provedor/orçamento, política de arquivamento, sandbox e escopo de CPF. |
-| 4 | **#975** prontuário: melhorar a edição da anotação | A | P2 visível; entra assim que o dono enviar o print/referência do que incomoda. |
-| 5 | **#968** + `EST-16` Google Agenda na produção | B | P1 operacional; entra assim que o dono enviar print e credenciais de produção. |
-| 6 | **#376** (parecer jurídico) e **#961** (termos por procedimento, bloqueada pela `#376`) | A | Entram quando o parecer jurídico liberar `#376`. |
+| 1 | **#958** PoC de assinatura digital ICP-Brasil no receituário ([ADR-119](../../../docs/adr/119-assinatura-digital-icp-brasil.md) aceito: integração OAuth2 direta por hash + PAdES `AD-RB`) | A | P2; em execução (núcleo PAdES/OAuth2 + migração `0109`). Credenciais de sandbox entram por variáveis de ambiente depois. |
+| 2 | **#815** passivo de complexidade, um PR por domínio restante (`relatorios` e `agenda` pagos; restam 33 arquivos em `acesso`, `pacientes-prontuario` e compartilhados no `biome.json`) | B | P3, sem dependência de informação externa; toca `biome.json` (classe 3, exige clique do dono no `aprovacao-classe-3`). |
+| 3 | **#975** prontuário: melhorar a edição da anotação | A | P2 visível; entra assim que o dono enviar o print/referência do que incomoda. |
+| 4 | **#968** + `EST-16` Google Agenda na produção | B | P1 operacional; entra assim que o dono enviar print e credenciais de produção. |
+| 5 | **#376** (parecer jurídico) e **#961** (termos por procedimento, bloqueada pela `#376`) | A | Entram quando o parecer jurídico liberar `#376`. |
 
 Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que a staging está verde no HEAD.
 
@@ -53,7 +52,7 @@ Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main
 
 ## Espera o dono
 
-- **#958** (PoC de assinatura ICP-Brasil no receituário, ADR-119): escolha entre integração direta ou agregador multi-PSC (com orçamento), política `AD-RB` vs `AD-RT` e arquivamento de 20 anos, credenciais de sandbox e escopo de CPF da profissional.
+- **#958** (PoC de assinatura ICP-Brasil no receituário, ADR-119): credenciais de sandbox/homologação do provedor em nuvem após credenciamento para validar emissão ponta a ponta em homologação.
 - **#376** (parecer jurídico, condição para paciente real), **#654** (rotina mensal de 2026-11, ainda aberta) e `EST-16` (credenciais do Google Agenda em produção).
 - Prints da **#975** e **#968**.
 - Atualizar o proxy da borda em horário calmo e endurecer o SSH do VPS, conforme combinado (`#867` fechada em 2026-11-15; reabrir se ainda não foi feito).
