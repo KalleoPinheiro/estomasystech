@@ -27,6 +27,13 @@ import { accentColor, type DocumentLetterhead } from './letterhead-pdf';
 
 export type PrescriptionItem = PrescriptionItemContent;
 
+/** Bloco informativo complementar impresso quando o PDF recebe PAdES (#958). */
+export interface PrescriptionSignatureNotice {
+  signerName: string;
+  registry: string | null;
+  signedAtLabel: string;
+}
+
 /** Conteúdo congelado na emissão (ADR-116), mais número e data impressos. */
 export interface PrescriptionDocument
   extends Omit<PrescriptionContent, 'freeText'> {
@@ -35,6 +42,8 @@ export interface PrescriptionDocument
   /** Data da emissão persistida (ADR-082), já formatada (dd/mm/aaaa). */
   issuedOn: string;
   documentNumber: string;
+  /** Preenchido na preparação PAdES (ADR-119); nunca substitui a prova criptográfica. */
+  signatureNotice?: PrescriptionSignatureNotice;
 }
 
 /**
@@ -315,9 +324,29 @@ function drawSignature(writer: PageWriter, doc: PrescriptionDocument) {
   writer.text(registry, REGISTRY_STYLE);
 }
 
-export async function renderPrescriptionPdf(
+function drawSignatureNotice(
+  writer: PageWriter,
+  notice: PrescriptionSignatureNotice | undefined,
+) {
+  if (!notice) return;
+  const lines = [
+    `Documento assinado digitalmente com certificado ICP-Brasil por ${notice.signerName}${notice.registry ? ` (${notice.registry})` : ''}.`,
+    `Data da assinatura: ${notice.signedAtLabel}. Validação oficial: https://validar.iti.gov.br/`,
+  ];
+  const noticeStyle: TextStyle = { size: 8, align: 'center' };
+  const height = lines.reduce(
+    (sum, line) => sum + writer.measure(line, noticeStyle),
+    0,
+  );
+  writer.ensureSpace(12 + height);
+  writer.gap(12);
+  for (const line of lines) writer.text(line, noticeStyle);
+}
+
+/** Constrói o `PDFDocument` congelado sem serializar, permitindo preparar PAdES (#958). */
+export async function buildPrescriptionPdfDocument(
   doc: PrescriptionDocument,
-): Promise<Uint8Array> {
+): Promise<PDFDocument> {
   const pdf = await PDFDocument.create();
   // Metadado sem dado do paciente: o nome do arquivo e o título não o expõem.
   pdf.setTitle(`Receituário de enfermagem ${doc.documentNumber}`);
@@ -343,10 +372,18 @@ export async function renderPrescriptionPdf(
   drawItems(writer, doc.items);
   drawFreeText(writer, doc.freeText);
   drawSignature(writer, doc);
+  drawSignatureNotice(writer, doc.signatureNotice);
   drawLetterheadFooter(writer, doc.letterhead);
   writer.footnote(
     `Documento nº ${doc.documentNumber}, emitido em ${doc.issuedOn}.`,
   );
 
+  return pdf;
+}
+
+export async function renderPrescriptionPdf(
+  doc: PrescriptionDocument,
+): Promise<Uint8Array> {
+  const pdf = await buildPrescriptionPdfDocument(doc);
   return pdf.save();
 }
