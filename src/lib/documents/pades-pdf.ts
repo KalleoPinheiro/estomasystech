@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { PDFHexString, PDFName, PDFNumber, PDFString } from 'pdf-lib';
+import { appTimeZone, zonedParts } from '@/domain/shared/time-zone';
 import {
   buildPrescriptionPdfDocument,
   type PrescriptionDocument,
@@ -26,6 +27,12 @@ export interface PadesOffsets {
   contentsHexEnd: number;
 }
 
+function formatSignatureTimestamp(signedAt: Date, timeZone: string): string {
+  const parts = zonedParts(signedAt, timeZone);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(parts.day)}/${pad(parts.month)}/${parts.year} ${pad(parts.hour)}:${pad(parts.minute)}`;
+}
+
 /** Calcula o digest SHA-256 exato sobre os dois trechos fora de `/Contents <...>`. */
 export function computeByteRangeDigest(
   pdfBytes: Uint8Array,
@@ -37,28 +44,57 @@ export function computeByteRangeDigest(
   return new Uint8Array(hash.digest());
 }
 
-/** Localiza no PDF linearizado as posições exatas de `/ByteRange [...]` e `/Contents <...>`. */
+function findObjectBounds(
+  latin: string,
+  objNum: string,
+  gen: string,
+): { start: number; end: number } {
+  const headerRe = new RegExp(`(?:^|\\r?\\n)${objNum}\\s+${gen}\\s+obj\\b`);
+  const header = headerRe.exec(latin);
+  if (!header) {
+    throw new Error('Objeto /Sig referenciado por /V não encontrado');
+  }
+  const start = header.index + header[0].length;
+  const end = latin.indexOf('endobj', start);
+  if (end < 0) {
+    throw new Error('Objeto /Sig truncado sem endobj');
+  }
+  return { start, end };
+}
+
+function findSigObjectBounds(latin: string): { start: number; end: number } {
+  const objHeader = /(?:^|\r?\n)\d+\s+\d+\s+obj\b/g;
+  for (const match of latin.matchAll(objHeader)) {
+    const start = match.index + match[0].length;
+    const end = latin.indexOf('endobj', start);
+    if (end < 0) continue;
+    const body = latin.slice(start, end);
+    if (!/\/FT\s*\/Sig\b/.test(body)) continue;
+    const ref = /\/V\s+(\d+)\s+(\d+)\s+R\b/.exec(body);
+    if (ref) return findObjectBounds(latin, ref[1], ref[2]);
+  }
+  throw new Error('Dicionário PAdES (/FT /Sig com /V) não encontrado');
+}
+
+/**
+ * Localiza o objeto `/Sig` referenciado pelo campo `/AcroForm` (`/V ... R`) e lê
+ * `/ByteRange [...]` e `/Contents <...>` em qualquer ordem dentro do dicionário.
+ */
 export function locateSignaturePlaceholder(pdfBytes: Uint8Array): PadesOffsets {
   const latin = Buffer.from(pdfBytes).toString('latin1');
-  const marker = '/ETSI.CAdES.detached';
-  const markerIdx = latin.indexOf(marker);
-  if (markerIdx < 0) {
+  const { start, end } = findSigObjectBounds(latin);
+  const region = latin.slice(start, end);
+  if (!/\/SubFilter\s*\/ETSI\.CAdES\.detached\b/.test(region)) {
     throw new Error('Dicionário PAdES (/ETSI.CAdES.detached) não encontrado');
   }
-  const regionEnd = latin.indexOf('endobj', markerIdx);
-  const region = latin.slice(
-    markerIdx,
-    regionEnd > markerIdx ? regionEnd : undefined,
-  );
   const brMatch = /\/ByteRange\s*(\[[^\]]+\])/.exec(region);
   const ctMatch = /\/Contents\s*<([0-9a-fA-F]+)>/.exec(region);
   if (!brMatch || !ctMatch) {
     throw new Error('Marcadores /ByteRange ou /Contents ausentes no PDF');
   }
-  const byteRangeStart = markerIdx + brMatch.index + brMatch[0].indexOf('[');
+  const byteRangeStart = start + brMatch.index + brMatch[0].indexOf('[');
   const byteRangeEnd = byteRangeStart + brMatch[1].length;
-  const contentsHexStart =
-    markerIdx + ctMatch.index + ctMatch[0].indexOf('<') + 1;
+  const contentsHexStart = start + ctMatch.index + ctMatch[0].indexOf('<') + 1;
   const contentsHexEnd = contentsHexStart + ctMatch[1].length;
   return { byteRangeStart, byteRangeEnd, contentsHexStart, contentsHexEnd };
 }
@@ -93,21 +129,18 @@ export function parseByteRange(
 }
 
 /**
- * Monta o PDF do receituário com aviso visual ICP-Brasil, campo de assinatura
- * AcroForm (`SigFlags: 3`) e placeholder `/Contents`, já com `/ByteRange` fixo.
+ * Monta o PDF do receituário com aviso visual ICP-Brasil (mesmo `signedAt` de `/M`),
+ * campo AcroForm (`SigFlags: 3`) e placeholder `/Contents`, já com `/ByteRange` fixo.
  */
 export async function preparePrescriptionForPades(
   doc: PrescriptionDocument,
   signedAt: Date,
-  signedAtLabel: string,
+  timeZone: string = appTimeZone(),
 ): Promise<PreparedPadesPdf> {
-  const pdf = await buildPrescriptionPdfDocument({
-    ...doc,
-    signatureNotice: {
-      signerName: doc.signer.name,
-      registry: doc.signer.registry,
-      signedAtLabel,
-    },
+  const pdf = await buildPrescriptionPdfDocument(doc, {
+    signerName: doc.signer.name,
+    registry: doc.signer.registry,
+    signedAtLabel: formatSignatureTimestamp(signedAt, timeZone),
   });
 
   const sigDict = pdf.context.obj({

@@ -7,6 +7,7 @@ import {
 import { extractCpfFromSubject } from '@/domain/clinical/prescription-signature';
 import {
   decodeOid,
+  extractCertIssuerRaw,
   extractCertSerialBytes,
   extractIcpBrasilCpfFromCertDer,
   readDerChildren,
@@ -20,22 +21,46 @@ import {
 } from './pades-pdf';
 
 /**
- * Verificador criptográfico de PDF PAdES (`ETSI.CAdES.detached` / CMS SignedData)
- * executado no servidor antes de aceitar e armazenar a prova (#958, ADR-119).
+ * Verificador criptográfico de PDF PAdES (`ETSI.CAdES.detached` / DOC-ICP-15
+ * AD-RB) executado no servidor antes de aceitar e armazenar a prova (#958, ADR-119).
  */
 
 const OID_SIGNED_DATA = '1.2.840.113549.1.7.2';
 const OID_MESSAGE_DIGEST = '1.2.840.113549.1.9.4';
+const OID_SIGNING_CERT_V2 = '1.2.840.113549.1.9.16.2.47';
+const OID_SIG_POLICY_ID = '1.2.840.113549.1.9.16.2.15';
+
 const HASH_ALG_BY_OID: Readonly<Record<string, 'sha256' | 'sha512'>> = {
   '2.16.840.1.101.3.4.2.1': 'sha256',
   '2.16.840.1.101.3.4.2.3': 'sha512',
 };
 
+const SIG_ALGS_BY_HASH: Readonly<
+  Record<'sha256' | 'sha512', ReadonlySet<string>>
+> = {
+  sha256: new Set([
+    '1.2.840.113549.1.1.11',
+    '1.2.840.10045.4.3.2',
+    '1.2.840.113549.1.1.1',
+  ]),
+  sha512: new Set([
+    '1.2.840.113549.1.1.13',
+    '1.2.840.10045.4.3.4',
+    '1.2.840.113549.1.1.1',
+  ]),
+};
+
+const ICP_BRASIL_POLICY_PREFIXES = [
+  '2.16.76.1.7.1.11.',
+  '2.16.76.1.7.1.12.',
+  '2.16.76.1.7.1.14.',
+];
+
 export interface VerifyPadesInput {
   pdfBytes: Uint8Array;
   expectedSignerCpf: string;
+  trustedCaPems: readonly string[];
   now?: Date;
-  trustedCaPems?: readonly string[];
 }
 
 export interface VerifiedPadesResult {
@@ -59,8 +84,16 @@ function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function trimDerPaddingZeros(hex: string): Uint8Array {
-  return new Uint8Array(Buffer.from(hex.replace(/^0+(..)/, '$1'), 'hex'));
+function canonicalDerIntBytes(bytes: Uint8Array): Uint8Array {
+  return bytes.length > 1 && bytes[0] === 0x00 ? bytes.subarray(1) : bytes;
+}
+
+function isCertValidAt(cert: X509Certificate, instant: Date): boolean {
+  const time = instant.getTime();
+  return (
+    time >= new Date(cert.validFrom).getTime() &&
+    time <= new Date(cert.validTo).getTime()
+  );
 }
 
 function extractCmsDerFromPdf(pdfBytes: Uint8Array): {
@@ -74,8 +107,7 @@ function extractCmsDerFromPdf(pdfBytes: Uint8Array): {
     pdfBytes.subarray(offsets.contentsHexStart, offsets.contentsHexEnd),
   ).toString('latin1');
   const fullBytes = Buffer.from(rawHex, 'hex');
-  const derHeader = readDerNode(fullBytes, 0);
-  return { cmsDer: derHeader.raw, byteRangeDigest };
+  return { cmsDer: readDerNode(fullBytes, 0).raw, byteRangeDigest };
 }
 
 function selectSignerCert(
@@ -83,42 +115,92 @@ function selectSignerCert(
   sidNode: { tag: number; content: Uint8Array },
 ): X509Certificate {
   if (sidNode.tag === 0x30) {
-    const [, serialNode] = readDerChildren(sidNode.content);
-    const wanted = trimDerPaddingZeros(
-      Buffer.from(serialNode.content).toString('hex'),
-    );
-    const match = certs.find((cert) =>
-      bytesEqual(
-        trimDerPaddingZeros(
-          Buffer.from(extractCertSerialBytes(cert.raw)).toString('hex'),
+    const [issuerNode, serialNode] = readDerChildren(sidNode.content);
+    const wantedSerial = canonicalDerIntBytes(serialNode.content);
+    const match = certs.find(
+      (cert) =>
+        bytesEqual(extractCertIssuerRaw(cert.raw), issuerNode.raw) &&
+        bytesEqual(
+          canonicalDerIntBytes(extractCertSerialBytes(cert.raw)),
+          wantedSerial,
         ),
-        wanted,
-      ),
     );
     if (match) return match;
   }
   throw new Error('Certificado do signatário não encontrado no bloco CMS');
 }
 
-function readMessageDigest(signedAttrsContent: Uint8Array): Uint8Array {
-  for (const attr of readDerChildren(signedAttrsContent)) {
-    const [oidNode, valuesSet] = readDerChildren(attr.content);
-    if (decodeOid(oidNode.content) === OID_MESSAGE_DIGEST) {
-      const valueNode = readDerChildren(valuesSet.content)[0];
-      return valueNode.content;
-    }
+function validateEssSigningCertV2(
+  valuesSetContent: Uint8Array,
+  signerCertDer: Uint8Array,
+): boolean {
+  try {
+    const signingCertSeq = readDerChildren(valuesSetContent)[0];
+    const certsSeq = readDerChildren(signingCertSeq.content)[0];
+    const essCertId = readDerChildren(certsSeq.content)[0];
+    const certHashNode = readDerChildren(essCertId.content).find(
+      (n) => n.tag === 0x04,
+    );
+    if (!certHashNode) return false;
+    const expected = new Uint8Array(
+      createHash('sha256').update(signerCertDer).digest(),
+    );
+    return bytesEqual(certHashNode.content, expected);
+  } catch {
+    return false;
   }
-  throw new Error('Atributo messageDigest ausente na assinatura CMS');
 }
 
-function parseCmsSignedData(cmsDer: Uint8Array): ParsedCms {
-  const contentInfo = readDerNode(cmsDer);
-  const [contentType, signedDataWrapper] = readDerChildren(contentInfo.content);
-  if (decodeOid(contentType.content) !== OID_SIGNED_DATA) {
-    throw new Error('Bloco CMS não é SignedData');
+function isSupportedIcpPolicy(valuesSetContent: Uint8Array): boolean {
+  try {
+    const policySeq = readDerChildren(valuesSetContent)[0];
+    const policyOidNode = readDerChildren(policySeq.content)[0];
+    const oid = decodeOid(policyOidNode.content);
+    return ICP_BRASIL_POLICY_PREFIXES.some((prefix) => oid.startsWith(prefix));
+  } catch {
+    return false;
   }
-  const signedData = readDerNode(signedDataWrapper.content);
-  const children = readDerChildren(signedData.content);
+}
+
+function readAdRbSignedAttributes(
+  signedAttrsContent: Uint8Array,
+  signerCertDer: Uint8Array,
+): Uint8Array {
+  let messageDigest: Uint8Array | null = null;
+  let certV2Valid = false;
+  let policyValid = false;
+
+  for (const attr of readDerChildren(signedAttrsContent)) {
+    const [oidNode, valuesSet] = readDerChildren(attr.content);
+    const oid = decodeOid(oidNode.content);
+    if (oid === OID_MESSAGE_DIGEST) {
+      messageDigest = readDerChildren(valuesSet.content)[0].content;
+    } else if (oid === OID_SIGNING_CERT_V2) {
+      certV2Valid = validateEssSigningCertV2(valuesSet.content, signerCertDer);
+    } else if (oid === OID_SIG_POLICY_ID) {
+      policyValid = isSupportedIcpPolicy(valuesSet.content);
+    }
+  }
+
+  if (!messageDigest) {
+    throw new Error('Atributo messageDigest ausente na assinatura CMS');
+  }
+  if (!certV2Valid) {
+    throw new Error('Atributo signingCertificateV2 ausente ou incompatível');
+  }
+  if (!policyValid) {
+    throw new Error(
+      'Política de assinatura ICP-Brasil ausente ou não suportada',
+    );
+  }
+  return messageDigest;
+}
+
+function extractSignerInfoNode(signedDataContent: Uint8Array): {
+  certs: X509Certificate[];
+  signerInfo: { content: Uint8Array };
+} {
+  const children = readDerChildren(signedDataContent);
   const certsNode = children.find((n) => n.tag === 0xa0);
   if (!certsNode) {
     throw new Error('Certificados ausentes no SignedData CMS');
@@ -134,11 +216,21 @@ function parseCmsSignedData(cmsDer: Uint8Array): ParsedCms {
   if (!signerInfo) {
     throw new Error('SignerInfo ausente no SignedData CMS');
   }
+  return { certs, signerInfo };
+}
 
+function parseCmsSignedData(cmsDer: Uint8Array): ParsedCms {
+  const contentInfo = readDerNode(cmsDer);
+  const [contentType, signedDataWrapper] = readDerChildren(contentInfo.content);
+  if (decodeOid(contentType.content) !== OID_SIGNED_DATA) {
+    throw new Error('Bloco CMS não é SignedData');
+  }
+  const signedData = readDerNode(signedDataWrapper.content);
+  const { certs, signerInfo } = extractSignerInfoNode(signedData.content);
   const siFields = readDerChildren(signerInfo.content);
   const signerCert = selectSignerCert(certs, siFields[1]);
-  const digestOidNode = readDerChildren(siFields[2].content)[0];
-  const hashAlgorithm = HASH_ALG_BY_OID[decodeOid(digestOidNode.content)];
+  const digestOid = decodeOid(readDerChildren(siFields[2].content)[0].content);
+  const hashAlgorithm = HASH_ALG_BY_OID[digestOid];
   if (!hashAlgorithm) {
     throw new Error('Algoritmo de hash não suportado na assinatura CMS');
   }
@@ -146,18 +238,24 @@ function parseCmsSignedData(cmsDer: Uint8Array): ParsedCms {
   if (signedAttrsNode?.tag !== 0xa0) {
     throw new Error('Atributos assinados (signedAttrs) ausentes no CMS');
   }
-  const signatureNode = siFields.find(
-    (node, index) => index > 3 && node.tag === 0x04,
-  );
-  if (!signatureNode) {
+  const signatureNode = siFields[5];
+  if (signatureNode?.tag !== 0x04) {
     throw new Error('Valor da assinatura ausente no SignerInfo CMS');
+  }
+  const sigAlgNode = siFields[4];
+  const sigAlgOid = decodeOid(readDerChildren(sigAlgNode.content)[0].content);
+  if (!SIG_ALGS_BY_HASH[hashAlgorithm].has(sigAlgOid)) {
+    throw new Error('Algoritmo de assinatura incompatível com o hash CMS');
   }
 
   return {
     certs,
     signerCert,
     hashAlgorithm,
-    messageDigest: readMessageDigest(signedAttrsNode.content),
+    messageDigest: readAdRbSignedAttributes(
+      signedAttrsNode.content,
+      signerCert.raw,
+    ),
     verifyPayload: wrapDerNode(0x31, signedAttrsNode.content),
     signature: signatureNode.content,
   };
@@ -167,17 +265,27 @@ function assertChainTrusted(
   leaf: X509Certificate,
   embeddedCerts: readonly X509Certificate[],
   trustedCaPems: readonly string[],
+  now: Date,
 ): void {
+  if (trustedCaPems.length === 0) {
+    throw new Error('Âncoras de confiança ICP-Brasil são obrigatórias');
+  }
   const roots = trustedCaPems.map((pem) => new X509Certificate(pem));
   const pool = [...embeddedCerts, ...roots];
   let current = leaf;
   for (let depth = 0; depth < 6; depth += 1) {
     const trustedRoot = roots.find(
-      (root) => current.checkIssued(root) && current.verify(root.publicKey),
+      (root) =>
+        root.ca &&
+        isCertValidAt(root, now) &&
+        current.checkIssued(root) &&
+        current.verify(root.publicKey),
     );
     if (trustedRoot) return;
     const issuer = pool.find(
       (candidate) =>
+        candidate.ca &&
+        isCertValidAt(candidate, now) &&
         candidate.serialNumber !== current.serialNumber &&
         current.checkIssued(candidate) &&
         current.verify(candidate.publicKey),
@@ -204,7 +312,11 @@ function resolveVerifiedDigest(
   return new Uint8Array(hash.digest());
 }
 
-/** Verifica integridade PAdES, assinatura CMS, vigência, CPF da signatária e cadeia CA. */
+/**
+ * Verifica integridade PAdES AD-RB (digest `/ByteRange`, CMS `messageDigest`,
+ * `signingCertificateV2`, política ICP-Brasil, assinatura criptográfica, vigência,
+ * CPF e cadeia até ACs confiáveis) (#958, ADR-119).
+ */
 export function verifyPadesPdf(input: VerifyPadesInput): VerifiedPadesResult {
   const { cmsDer, byteRangeDigest } = extractCmsDerFromPdf(input.pdfBytes);
   const parsed = parseCmsSignedData(cmsDer);
@@ -229,10 +341,7 @@ export function verifyPadesPdf(input: VerifyPadesInput): VerifiedPadesResult {
   }
 
   const now = input.now ?? new Date();
-  if (
-    now.getTime() < new Date(parsed.signerCert.validFrom).getTime() ||
-    now.getTime() > new Date(parsed.signerCert.validTo).getTime()
-  ) {
+  if (!isCertValidAt(parsed.signerCert, now)) {
     throw new Error(
       'Certificado ICP-Brasil fora da validade no momento da assinatura',
     );
@@ -247,9 +356,7 @@ export function verifyPadesPdf(input: VerifyPadesInput): VerifiedPadesResult {
     );
   }
 
-  if (input.trustedCaPems && input.trustedCaPems.length > 0) {
-    assertChainTrusted(parsed.signerCert, parsed.certs, input.trustedCaPems);
-  }
+  assertChainTrusted(parsed.signerCert, parsed.certs, input.trustedCaPems, now);
 
   return {
     signedPdfSha256: createHash('sha256').update(input.pdfBytes).digest('hex'),

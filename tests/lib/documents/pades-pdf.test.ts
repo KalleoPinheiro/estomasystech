@@ -1,8 +1,9 @@
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   decodeOid,
   encodeDerLength,
+  extractCertIssuerRaw,
   extractCertSerialBytes,
   extractIcpBrasilCpfFromCertDer,
   readDerNode,
@@ -94,11 +95,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       sanCpf: '52998224725',
     });
     const signedAt = new Date('2026-12-04T13:00:00Z');
-    const prepared = await preparePrescriptionForPades(
-      BASE_DOC,
-      signedAt,
-      '04/12/2026 10:00',
-    );
+    const prepared = await preparePrescriptionForPades(BASE_DOC, signedAt);
 
     const cmsDer = buildFakeCmsSignedData({
       digest: prepared.sha256Digest,
@@ -126,7 +123,6 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
     const preparedNoReg = await preparePrescriptionForPades(
       { ...BASE_DOC, signer: { name: 'Maria Silva', registry: null } },
       signedAt,
-      '04/12/2026 10:00',
     );
     const offsets512 = locateSignaturePlaceholder(preparedNoReg.preparedPdf);
     const br512 = parseByteRange(preparedNoReg.preparedPdf, offsets512);
@@ -149,6 +145,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: signed512,
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [subjectOnly.caPem],
         now: new Date('2026-06-01T00:00:00Z'),
       }).signerCpf,
     ).toBe('52998224725');
@@ -160,6 +157,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: tampered,
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [id.caPem],
         now: new Date('2026-06-01T00:00:00Z'),
       }),
     ).toThrow('diverge do messageDigest');
@@ -177,7 +175,6 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
     const prepared = await preparePrescriptionForPades(
       BASE_DOC,
       new Date('2025-06-01T12:00:00Z'),
-      '01/06/2025 09:00',
     );
 
     const wrongKeyCms = buildFakeCmsSignedData({
@@ -189,6 +186,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: embedCmsInPreparedPdf(prepared.preparedPdf, wrongKeyCms),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [id.caPem],
         now: new Date('2025-06-01T00:00:00Z'),
       }),
     ).toThrow('Assinatura criptográfica CMS inválida');
@@ -204,6 +202,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: validPdf,
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [id.caPem],
         now: new Date('2027-01-01T00:00:00Z'),
       }),
     ).toThrow('fora da validade');
@@ -212,6 +211,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: validPdf,
         expectedSignerCpf: '98765432100',
+        trustedCaPems: [id.caPem],
         now: new Date('2025-06-01T00:00:00Z'),
       }),
     ).toThrow('CPF do certificado ICP-Brasil difere');
@@ -234,7 +234,6 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
     const prepared = await preparePrescriptionForPades(
       BASE_DOC,
       new Date('2026-12-04T13:00:00Z'),
-      '04/12/2026 10:00',
     );
 
     expect(() =>
@@ -243,7 +242,9 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
 
     expect(() =>
       locateSignaturePlaceholder(
-        new TextEncoder().encode('/ETSI.CAdES.detached\nendobj'),
+        new TextEncoder().encode(
+          '1 0 obj\n<< /FT /Sig /V 2 0 R >>\nendobj\n2 0 obj\n<< /SubFilter /ETSI.CAdES.detached >>\nendobj',
+        ),
       ),
     ).toThrow('Marcadores /ByteRange');
 
@@ -290,6 +291,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: embedCmsInPreparedPdf(prepared.preparedPdf, notSignedData),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [id.caPem],
       }),
     ).toThrow('não é SignedData');
 
@@ -308,6 +310,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: embedCmsInPreparedPdf(prepared.preparedPdf, noCertsCms),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [id.caPem],
       }),
     ).toThrow('Certificados ausentes');
 
@@ -321,6 +324,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: embedCmsInPreparedPdf(prepared.preparedPdf, wrongSidCms),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [id.caPem],
       }),
     ).toThrow('não encontrado no bloco CMS');
   });
@@ -334,7 +338,6 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
     const prepared = await preparePrescriptionForPades(
       BASE_DOC,
       new Date('2026-12-04T13:00:00Z'),
-      '04/12/2026 10:00',
     );
     const chainCms = buildFakeCmsSignedData({
       digest: prepared.sha256Digest,
@@ -424,11 +427,12 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
           ),
         ),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [chainId.caPem],
       }),
     ).toThrow('SignerInfo ausente');
 
     const serialSid = derSequence(
-      derSequence(),
+      extractCertIssuerRaw(chainId.signerCert.raw),
       derNode(0x02, extractCertSerialBytes(chainId.signerCert.raw)),
     );
     const badDigestCms = makeCmsWithSignerInfo(
@@ -442,6 +446,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: embedCmsInPreparedPdf(prepared.preparedPdf, badDigestCms),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [chainId.caPem],
       }),
     ).toThrow('Algoritmo de hash não suportado');
 
@@ -453,6 +458,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: embedCmsInPreparedPdf(prepared.preparedPdf, noAttrsCms),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [chainId.caPem],
       }),
     ).toThrow('Atributos assinados');
 
@@ -472,6 +478,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: embedCmsInPreparedPdf(prepared.preparedPdf, noSigCms),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [chainId.caPem],
       }),
     ).toThrow('Valor da assinatura ausente');
 
@@ -489,12 +496,15 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: embedCmsInPreparedPdf(prepared.preparedPdf, noMsgDigestCms),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [chainId.caPem],
       }),
     ).toThrow('Atributo messageDigest ausente');
 
     expect(() =>
       locateSignaturePlaceholder(
-        new TextEncoder().encode('/ETSI.CAdES.detached\n/ByteRange [0 1 2 3]'),
+        new TextEncoder().encode(
+          '1 0 obj\n<< /FT /Sig /V 2 0 R >>\nendobj\n2 0 obj\n<< /SubFilter /ETSI.CAdES.detached /ByteRange [0 1 2 3] >>\nendobj',
+        ),
       ),
     ).toThrow('Marcadores /ByteRange');
   });
@@ -509,7 +519,6 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
     const prepared = await preparePrescriptionForPades(
       BASE_DOC,
       new Date('2026-12-04T13:00:00Z'),
-      '04/12/2026 10:00',
     );
     const signedPdf = embedCmsInPreparedPdf(
       prepared.preparedPdf,
@@ -519,12 +528,19 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
         signerPrivateKey: id.signerPrivateKey,
       }),
     );
-    expect(
-      verifyPadesPdf({
-        pdfBytes: signedPdf,
-        expectedSignerCpf: '52998224725',
-      }).signerCpf,
-    ).toBe('52998224725');
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-04T13:00:00Z'));
+    try {
+      expect(
+        verifyPadesPdf({
+          pdfBytes: signedPdf,
+          expectedSignerCpf: '52998224725',
+          trustedCaPems: [id.caPem],
+        }).signerCpf,
+      ).toBe('52998224725');
+    } finally {
+      vi.useRealTimers();
+    }
 
     const sanNonMatchingEntries = derSequence(
       derSequence(
@@ -581,6 +597,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: embedCmsInPreparedPdf(prepared.preparedPdf, skiSidCms),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [id.caPem],
       }),
     ).toThrow('não encontrado no bloco CMS');
   });
@@ -593,7 +610,6 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
     const prepared = await preparePrescriptionForPades(
       BASE_DOC,
       new Date('2026-12-04T13:00:00Z'),
-      '04/12/2026 10:00',
     );
     const cmsNoTrailingSet = derSequence(
       derOid('1.2.840.113549.1.7.2'),
@@ -611,6 +627,7 @@ describe('Feature: Motor ASN.1 e PAdES ICP-Brasil para receituário (#958)', () 
       verifyPadesPdf({
         pdfBytes: embedCmsInPreparedPdf(prepared.preparedPdf, cmsNoTrailingSet),
         expectedSignerCpf: '52998224725',
+        trustedCaPems: [id.caPem],
       }),
     ).toThrow('SignerInfo ausente');
   });

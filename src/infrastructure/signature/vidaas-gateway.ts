@@ -12,7 +12,7 @@ import {
  * (inclui o certificado gratuito do COFEN) (#958, ADR-119).
  */
 
-const DEFAULT_VIDAAS_BASE_URL = 'https://hml.vidaas.com.br';
+const DEFAULT_VIDAAS_BASE_URL = 'https://hml-certificado.vidaas.com.br';
 const SHA256_OID = '2.16.840.1.101.3.4.2.1';
 
 export interface VidaasConfig {
@@ -114,17 +114,27 @@ export class VidaasGateway implements CloudSignatureGateway {
       'Falha ao assinar hash no VIDaaS',
     );
 
-    const raw = data.signatures?.[0]?.raw_signature;
-    if (typeof raw !== 'string' || raw.length === 0) {
+    const match = Array.isArray(data.signatures)
+      ? data.signatures.find((entry) => entry?.id === input.hashId)
+      : undefined;
+    const raw = match?.raw_signature;
+    if (typeof raw !== 'string') {
       throw new CloudSignatureError(
-        'Resposta de assinatura do VIDaaS sem conteúdo CMS',
+        'Resposta de assinatura do VIDaaS sem conteúdo CMS para o hash solicitado',
         'invalid_response',
       );
     }
-    return { cmsDer: new Uint8Array(Buffer.from(raw, 'base64')) };
+    const cmsDer = new Uint8Array(Buffer.from(raw, 'base64'));
+    if (cmsDer.length === 0) {
+      throw new CloudSignatureError(
+        'Assinatura CMS retornada pelo VIDaaS está vazia',
+        'invalid_response',
+      );
+    }
+    return { cmsDer };
   }
 
-  private async postJson<T>(
+  private async postJson<T extends Record<string, unknown>>(
     url: string,
     init: { headers: Record<string, string>; body: string },
     errorPrefix: string,
@@ -144,13 +154,21 @@ export class VidaasGateway implements CloudSignatureGateway {
         'provider_rejected',
       );
     }
+    let parsed: unknown;
     try {
-      return (await response.json()) as T;
+      parsed = await response.json();
     } catch {
       throw new CloudSignatureError(
         `${errorPrefix}: JSON inválido`,
         'invalid_response',
       );
     }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new CloudSignatureError(
+        `${errorPrefix}: corpo inesperado`,
+        'invalid_response',
+      );
+    }
+    return parsed as T;
   }
 }

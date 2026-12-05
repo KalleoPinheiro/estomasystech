@@ -1,4 +1,5 @@
 import {
+  createHash,
   sign as cryptoSign,
   generateKeyPairSync,
   type KeyObject,
@@ -90,11 +91,40 @@ function derName(attributes: readonly [string, string][]): Uint8Array {
   );
 }
 
-function derAlgSha256Rsa(): Uint8Array {
-  return derSequence(
-    derOid('1.2.840.113549.1.1.11'),
-    Uint8Array.from([0x05, 0x00]),
+function derAlgId(oid: string): Uint8Array {
+  return derSequence(derOid(oid), Uint8Array.from([0x05, 0x00]));
+}
+
+function signDerCert(tbs: Uint8Array, issuerKey: KeyObject): X509Certificate {
+  const sig = new Uint8Array(cryptoSign('sha256', tbs, issuerKey));
+  return new X509Certificate(
+    derSequence(
+      tbs,
+      derAlgId('1.2.840.113549.1.1.11'),
+      derNode(0x03, Uint8Array.from([0x00]), sig),
+    ),
   );
+}
+
+function caExtensionsDer(): Uint8Array {
+  return derNode(
+    0xa3,
+    derSequence(
+      derSequence(
+        derOid('2.5.29.19'),
+        derNode(0x04, derSequence(derNode(0x01, Uint8Array.from([0xff])))),
+      ),
+    ),
+  );
+}
+
+function pemFromCert(cert: X509Certificate): string {
+  const b64 =
+    Buffer.from(cert.raw)
+      .toString('base64')
+      .match(/.{1,64}/g)
+      ?.join('\n') ?? '';
+  return `-----BEGIN CERTIFICATE-----\n${b64}\n-----END CERTIFICATE-----\n`;
 }
 
 export interface TestIcpIdentity {
@@ -111,6 +141,10 @@ export function createTestIcpIdentity(options: {
   sanCpf?: string;
   validFrom?: Date;
   validTo?: Date;
+  caValidTo?: Date;
+  intermediateValidTo?: Date;
+  caNameOverride?: string;
+  serialNumber?: number;
   withIntermediate?: boolean;
 }): TestIcpIdentity {
   const caKeys = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -121,84 +155,56 @@ export function createTestIcpIdentity(options: {
   const from = options.validFrom ?? new Date('2025-01-01T00:00:00Z');
   const to = options.validTo ?? new Date('2028-01-01T00:00:00Z');
 
-  const caName = derName([['2.5.4.3', 'AC Teste EstomaSysTech']]);
-  const interName = derName([['2.5.4.3', 'AC Intermediaria EstomaSysTech']]);
-  const caExts = derNode(
-    0xa3,
+  const caName = derName([
+    ['2.5.4.3', options.caNameOverride ?? 'AC Teste EstomaSysTech'],
+  ]);
+  const caCert = signDerCert(
     derSequence(
-      derSequence(
-        derOid('2.5.29.19'),
-        derNode(0x04, derSequence(derNode(0x01, Uint8Array.from([0xff])))),
-      ),
+      derNode(0xa0, derInt(2)),
+      derInt(1001),
+      derAlgId('1.2.840.113549.1.1.11'),
+      caName,
+      derSequence(derUtcTime(from), derUtcTime(options.caValidTo ?? to)),
+      caName,
+      new Uint8Array(caKeys.publicKey.export({ type: 'spki', format: 'der' })),
+      caExtensionsDer(),
     ),
+    caKeys.privateKey,
   );
-  const caTbs = derSequence(
-    derNode(0xa0, derInt(2)),
-    derInt(1001),
-    derAlgSha256Rsa(),
-    caName,
-    derSequence(derUtcTime(from), derUtcTime(to)),
-    caName,
-    new Uint8Array(caKeys.publicKey.export({ type: 'spki', format: 'der' })),
-    caExts,
-  );
-  const caSig = new Uint8Array(cryptoSign('sha256', caTbs, caKeys.privateKey));
-  const caDer = derSequence(
-    caTbs,
-    derAlgSha256Rsa(),
-    derNode(0x03, Uint8Array.from([0x00]), caSig),
-  );
-  const caCert = new X509Certificate(caDer);
 
   let intermediateCert: X509Certificate | undefined;
   let issuerName = caName;
   let issuerKey = caKeys.privateKey;
   if (interKeys) {
-    const interTbs = derSequence(
-      derNode(0xa0, derInt(2)),
-      derInt(1501),
-      derAlgSha256Rsa(),
-      caName,
-      derSequence(derUtcTime(from), derUtcTime(to)),
-      interName,
-      new Uint8Array(
-        interKeys.publicKey.export({ type: 'spki', format: 'der' }),
-      ),
-      caExts,
-    );
-    const interSig = new Uint8Array(
-      cryptoSign('sha256', interTbs, caKeys.privateKey),
-    );
-    intermediateCert = new X509Certificate(
+    const interName = derName([['2.5.4.3', 'AC Intermediaria EstomaSysTech']]);
+    intermediateCert = signDerCert(
       derSequence(
-        interTbs,
-        derAlgSha256Rsa(),
-        derNode(0x03, Uint8Array.from([0x00]), interSig),
+        derNode(0xa0, derInt(2)),
+        derInt(1501),
+        derAlgId('1.2.840.113549.1.1.11'),
+        caName,
+        derSequence(
+          derUtcTime(from),
+          derUtcTime(options.intermediateValidTo ?? to),
+        ),
+        interName,
+        new Uint8Array(
+          interKeys.publicKey.export({ type: 'spki', format: 'der' }),
+        ),
+        caExtensionsDer(),
       ),
+      caKeys.privateKey,
     );
     issuerName = interName;
     issuerKey = interKeys.privateKey;
   }
 
   const subjectRdns: [string, string][] = [['2.5.4.3', options.cn]];
-  if (options.serialCpf) {
-    subjectRdns.push(['2.5.4.5', options.serialCpf]);
-  }
-  const exts: Uint8Array[] = [];
-  if (options.sanCpf) {
-    const otherName = derNode(
-      0xa0,
-      derOid('2.16.76.1.3.1'),
-      derNode(0xa0, derUtf8(`01011990${options.sanCpf}`)),
-    );
-    exts.push(
-      derSequence(derOid('2.5.29.17'), derNode(0x04, derSequence(otherName))),
-    );
-  }
+  if (options.serialCpf) subjectRdns.push(['2.5.4.5', options.serialCpf]);
   const signerParts: Uint8Array[] = [
     derNode(0xa0, derInt(2)),
-    derInt(2002),
-    derAlgSha256Rsa(),
+    derInt(options.serialNumber ?? 2002),
+    derAlgId('1.2.840.113549.1.1.11'),
     issuerName,
     derSequence(derUtcTime(from), derUtcTime(to)),
     derName(subjectRdns),
@@ -206,26 +212,29 @@ export function createTestIcpIdentity(options: {
       signerKeys.publicKey.export({ type: 'spki', format: 'der' }),
     ),
   ];
-  if (exts.length > 0) {
-    signerParts.push(derNode(0xa3, derSequence(...exts)));
+  if (options.sanCpf) {
+    const otherName = derNode(
+      0xa0,
+      derOid('2.16.76.1.3.1'),
+      derNode(0xa0, derUtf8(`01011990${options.sanCpf}`)),
+    );
+    signerParts.push(
+      derNode(
+        0xa3,
+        derSequence(
+          derSequence(
+            derOid('2.5.29.17'),
+            derNode(0x04, derSequence(otherName)),
+          ),
+        ),
+      ),
+    );
   }
-  const signerTbs = derSequence(...signerParts);
-  const signerSig = new Uint8Array(cryptoSign('sha256', signerTbs, issuerKey));
-  const signerDer = derSequence(
-    signerTbs,
-    derAlgSha256Rsa(),
-    derNode(0x03, Uint8Array.from([0x00]), signerSig),
-  );
-  const signerCert = new X509Certificate(signerDer);
+  const signerCert = signDerCert(derSequence(...signerParts), issuerKey);
 
-  const caB64 =
-    Buffer.from(caCert.raw)
-      .toString('base64')
-      .match(/.{1,64}/g)
-      ?.join('\n') ?? '';
   return {
     caCert,
-    caPem: `-----BEGIN CERTIFICATE-----\n${caB64}\n-----END CERTIFICATE-----\n`,
+    caPem: pemFromCert(caCert),
     intermediateCert,
     signerCert,
     signerPrivateKey: signerKeys.privateKey,
@@ -239,25 +248,62 @@ export function buildFakeCmsSignedData(options: {
   extraCerts?: readonly X509Certificate[];
   hashAlgorithm?: 'sha256' | 'sha512';
   overrideDigest?: Uint8Array;
+  overrideSigAlgOid?: string;
+  omitSigningCertV2?: boolean;
+  malformedSigningCertV2?: boolean | 'no-hash';
+  overrideCertHash?: Uint8Array;
+  omitSigPolicy?: boolean;
+  malformedSigPolicy?: boolean;
+  sigPolicyOid?: string;
   wrongIssuerSerial?: number;
 }): Uint8Array {
   const alg = options.hashAlgorithm ?? 'sha256';
-  const algOid =
+  const digestAlgOid =
     alg === 'sha512' ? '2.16.840.1.101.3.4.2.3' : '2.16.840.1.101.3.4.2.1';
-  const digestAlgId = derSequence(
-    derOid(algOid),
-    Uint8Array.from([0x05, 0x00]),
-  );
+  const defaultSigOid =
+    alg === 'sha512' ? '1.2.840.113549.1.1.13' : '1.2.840.113549.1.1.11';
+  const digestAlgId = derAlgId(digestAlgOid);
 
-  const attrContentType = derSequence(
-    derOid('1.2.840.113549.1.9.3'),
-    derSet(derOid('1.2.840.113549.1.7.1')),
-  );
-  const attrDigest = derSequence(
-    derOid('1.2.840.113549.1.9.4'),
-    derSet(derNode(0x04, options.overrideDigest ?? options.digest)),
-  );
-  const attrsContent = concatBytes(attrContentType, attrDigest);
+  const attrs: Uint8Array[] = [
+    derSequence(
+      derOid('1.2.840.113549.1.9.3'),
+      derSet(derOid('1.2.840.113549.1.7.1')),
+    ),
+    derSequence(
+      derOid('1.2.840.113549.1.9.4'),
+      derSet(derNode(0x04, options.overrideDigest ?? options.digest)),
+    ),
+  ];
+  if (!options.omitSigningCertV2) {
+    const certHash =
+      options.overrideCertHash ??
+      new Uint8Array(
+        createHash('sha256').update(options.signerCert.raw).digest(),
+      );
+    let certV2Val: Uint8Array;
+    if (options.malformedSigningCertV2 === 'no-hash') {
+      certV2Val = derSet(
+        derSequence(derSequence(derSequence(derOid('1.2.3.4')))),
+      );
+    } else if (options.malformedSigningCertV2) {
+      certV2Val = derSet();
+    } else {
+      certV2Val = derSet(
+        derSequence(derSequence(derSequence(derNode(0x04, certHash)))),
+      );
+    }
+    attrs.push(derSequence(derOid('1.2.840.113549.1.9.16.2.47'), certV2Val));
+  }
+  if (!options.omitSigPolicy) {
+    const policyVal = options.malformedSigPolicy
+      ? derSet()
+      : derSet(
+          derSequence(derOid(options.sigPolicyOid ?? '2.16.76.1.7.1.11.1.4')),
+        );
+    attrs.push(derSequence(derOid('1.2.840.113549.1.9.16.2.15'), policyVal));
+  }
+
+  const attrsContent = concatBytes(...attrs);
   const signature = new Uint8Array(
     cryptoSign(alg, derNode(0x31, attrsContent), options.signerPrivateKey),
   );
@@ -275,7 +321,7 @@ export function buildFakeCmsSignedData(options: {
     derSequence(issuerRaw, serialRaw),
     digestAlgId,
     derNode(0xa0, attrsContent),
-    derAlgSha256Rsa(),
+    derAlgId(options.overrideSigAlgOid ?? defaultSigOid),
     derNode(0x04, signature),
   );
 

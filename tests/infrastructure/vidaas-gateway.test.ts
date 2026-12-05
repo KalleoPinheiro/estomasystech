@@ -24,7 +24,7 @@ describe('Feature: Gateway Valid/VIDaaS OAuth2 DOC-ICP-17.01 (#958)', () => {
     expect(vidaasConfigFromEnv()).toEqual({
       clientId: 'client-1',
       clientSecret: 'secret-1',
-      baseUrl: 'https://hml.vidaas.com.br',
+      baseUrl: 'https://hml-certificado.vidaas.com.br',
     });
 
     process.env.VIDAAS_BASE_URL = 'https://certificado.vidaas.com.br///';
@@ -192,6 +192,89 @@ describe('Feature: Gateway Valid/VIDaaS OAuth2 DOC-ICP-17.01 (#958)', () => {
       missingFields.signHash({
         accessToken: 'tok',
         hashId: '1',
+        alias: 'Receituario RCT-1.pdf',
+        sha256Base64: 'AAA',
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_response' });
+  });
+
+  it('rejeita JSON não-objeto, hashId divergente e assinatura base64 vazia', async () => {
+    const makeGateway = (response: Response) =>
+      new VidaasGateway(
+        {
+          clientId: 'cli',
+          clientSecret: 'sec',
+          baseUrl: 'https://hml-certificado.vidaas.com.br',
+        },
+        vi.fn().mockResolvedValueOnce(response),
+      );
+
+    await expect(
+      makeGateway(new Response('null', { status: 200 })).exchangeCode({
+        code: 'c',
+        codeVerifier: 'v',
+        redirectUri: 'https://app.example/cb',
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_response' });
+
+    await expect(
+      makeGateway(new Response('[]', { status: 200 })).exchangeCode({
+        code: 'c',
+        codeVerifier: 'v',
+        redirectUri: 'https://app.example/cb',
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_response' });
+
+    await expect(
+      makeGateway(
+        new Response(
+          JSON.stringify({
+            signatures: [{ id: 'outro-hash', raw_signature: 'AQID' }],
+          }),
+          { status: 200 },
+        ),
+      ).signHash({
+        accessToken: 'tok',
+        hashId: 'rct-1',
+        alias: 'Receituario RCT-1.pdf',
+        sha256Base64: 'AAA',
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_response' });
+
+    await expect(
+      makeGateway(
+        new Response(
+          JSON.stringify({
+            signatures: [{ id: 'rct-1', raw_signature: '   ' }],
+          }),
+          { status: 200 },
+        ),
+      ).signHash({
+        accessToken: 'tok',
+        hashId: 'rct-1',
+        alias: 'Receituario RCT-1.pdf',
+        sha256Base64: 'AAA',
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_response' });
+  });
+
+  it('rejeita campo signatures não-array no retorno de signHash', async () => {
+    const gateway = new VidaasGateway(
+      {
+        clientId: 'cli',
+        clientSecret: 'sec',
+        baseUrl: 'https://hml-certificado.vidaas.com.br',
+      },
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ signatures: null }), { status: 200 }),
+        ),
+    );
+    await expect(
+      gateway.signHash({
+        accessToken: 'tok',
+        hashId: 'rct-1',
         alias: 'Receituario RCT-1.pdf',
         sha256Base64: 'AAA',
       }),

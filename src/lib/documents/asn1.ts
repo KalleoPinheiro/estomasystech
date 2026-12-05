@@ -13,6 +13,7 @@ export interface DerNode {
 
 const OID_SUBJECT_ALT_NAME = '2.5.29.17';
 const OID_ICP_BRASIL_PF_DATA = '2.16.76.1.3.1';
+const MAX_DER_LENGTH = 0xffff_ffff;
 const TEXT_DECODER = new TextDecoder('utf-8');
 
 function readLength(
@@ -39,7 +40,7 @@ function readLength(
 
 /** Lê um elemento ASN.1 DER completo na posição `offset`. */
 export function readDerNode(data: Uint8Array, offset = 0): DerNode {
-  if (offset >= data.length) {
+  if (!Number.isInteger(offset) || offset < 0 || offset >= data.length) {
     throw new Error('ASN.1 DER fora dos limites');
   }
   const tag = data[offset];
@@ -67,31 +68,40 @@ export function readDerChildren(content: Uint8Array): DerNode[] {
   return children;
 }
 
-/** Decodifica o conteúdo binário de um OBJECT IDENTIFIER (`0x06`). */
+/** Decodifica o conteúdo binário de um OBJECT IDENTIFIER (`0x06`) conforme X.690. */
 export function decodeOid(bytes: Uint8Array): string {
   if (bytes.length === 0) {
     throw new Error('OID ASN.1 vazio');
   }
-  const parts = [Math.floor(bytes[0] / 40), bytes[0] % 40];
+  if ((bytes[bytes.length - 1] & 0x80) !== 0) {
+    throw new Error('OID ASN.1 truncado');
+  }
+  const subIds: number[] = [];
   let value = 0;
-  for (let i = 1; i < bytes.length; i += 1) {
-    value = value * 128 + (bytes[i] & 0x7f);
-    if ((bytes[i] & 0x80) === 0) {
-      parts.push(value);
+  for (const byte of bytes) {
+    value = value * 128 + (byte & 0x7f);
+    if ((byte & 0x80) === 0) {
+      subIds.push(value);
       value = 0;
     }
   }
-  return parts.join('.');
+  const first = subIds[0];
+  const prefix =
+    first < 80 ? [Math.floor(first / 40), first % 40] : [2, first - 80];
+  return [...prefix, ...subIds.slice(1)].join('.');
 }
 
-/** Codifica um tamanho DER (forma curta ou longa big-endian). */
+/** Codifica um tamanho DER inteiro não-negativo até 32 bits sem sinal. */
 export function encodeDerLength(length: number): Uint8Array {
+  if (!Number.isInteger(length) || length < 0 || length > MAX_DER_LENGTH) {
+    throw new Error('Tamanho DER fora do intervalo suportado');
+  }
   if (length < 0x80) return Uint8Array.from([length]);
   const bytes: number[] = [];
   let remaining = length;
   while (remaining > 0) {
-    bytes.unshift(remaining & 0xff);
-    remaining >>= 8;
+    bytes.unshift(remaining % 256);
+    remaining = Math.floor(remaining / 256);
   }
   return Uint8Array.from([0x80 | bytes.length, ...bytes]);
 }
@@ -162,4 +172,12 @@ export function extractCertSerialBytes(certDer: Uint8Array): Uint8Array {
   const children = readDerChildren(tbs.content);
   const index = children[0]?.tag === 0xa0 ? 1 : 0;
   return children[index].content;
+}
+
+/** Lê os bytes DER completos do `issuer` (`Name`) dentro de um certificado X.509. */
+export function extractCertIssuerRaw(certDer: Uint8Array): Uint8Array {
+  const tbs = readDerChildren(readDerNode(certDer).content)[0];
+  const children = readDerChildren(tbs.content);
+  const issuerIndex = children[0]?.tag === 0xa0 ? 3 : 2;
+  return children[issuerIndex].raw;
 }

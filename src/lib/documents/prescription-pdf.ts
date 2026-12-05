@@ -27,13 +27,6 @@ import { accentColor, type DocumentLetterhead } from './letterhead-pdf';
 
 export type PrescriptionItem = PrescriptionItemContent;
 
-/** Bloco informativo complementar impresso quando o PDF recebe PAdES (#958). */
-export interface PrescriptionSignatureNotice {
-  signerName: string;
-  registry: string | null;
-  signedAtLabel: string;
-}
-
 /** Conteúdo congelado na emissão (ADR-116), mais número e data impressos. */
 export interface PrescriptionDocument
   extends Omit<PrescriptionContent, 'freeText'> {
@@ -42,8 +35,6 @@ export interface PrescriptionDocument
   /** Data da emissão persistida (ADR-082), já formatada (dd/mm/aaaa). */
   issuedOn: string;
   documentNumber: string;
-  /** Preenchido na preparação PAdES (ADR-119); nunca substitui a prova criptográfica. */
-  signatureNotice?: PrescriptionSignatureNotice;
 }
 
 /**
@@ -324,6 +315,13 @@ function drawSignature(writer: PageWriter, doc: PrescriptionDocument) {
   writer.text(registry, REGISTRY_STYLE);
 }
 
+/** Bloco informativo complementar impresso apenas quando o PDF recebe PAdES (#958). */
+export interface PrescriptionSignatureNotice {
+  signerName: string;
+  registry: string | null;
+  signedAtLabel: string;
+}
+
 function drawSignatureNotice(
   writer: PageWriter,
   notice: PrescriptionSignatureNotice | undefined,
@@ -343,9 +341,10 @@ function drawSignatureNotice(
   for (const line of lines) writer.text(line, noticeStyle);
 }
 
-/** Constrói o `PDFDocument` congelado sem serializar, permitindo preparar PAdES (#958). */
+/** Constrói o `PDFDocument` congelado; aviso ICP-Brasil entra só pela preparação PAdES (#958). */
 export async function buildPrescriptionPdfDocument(
   doc: PrescriptionDocument,
+  signatureNotice?: PrescriptionSignatureNotice,
 ): Promise<PDFDocument> {
   const pdf = await PDFDocument.create();
   // Metadado sem dado do paciente: o nome do arquivo e o título não o expõem.
@@ -372,7 +371,7 @@ export async function buildPrescriptionPdfDocument(
   drawItems(writer, doc.items);
   drawFreeText(writer, doc.freeText);
   drawSignature(writer, doc);
-  drawSignatureNotice(writer, doc.signatureNotice);
+  drawSignatureNotice(writer, signatureNotice);
   drawLetterheadFooter(writer, doc.letterhead);
   writer.footnote(
     `Documento nº ${doc.documentNumber}, emitido em ${doc.issuedOn}.`,
