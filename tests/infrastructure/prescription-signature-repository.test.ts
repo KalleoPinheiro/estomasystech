@@ -195,6 +195,47 @@ describe('Feature: prova da assinatura do receituário (#958, ADR-119)', () => {
     expect(await repo.readSignedPdf(kept.prescriptionId)).toEqual(PDF);
   });
 
+  it('Dado paciente já anonimizado (a retenção venceu a espera no provedor), Quando grava, Então recusa e nada fica', async () => {
+    const { prescriptionId, patientId } = await seedPrescription();
+    await new DrizzleRetentionRepository(
+      appDb,
+      CLINIC,
+      TEST_CIPHER,
+    ).anonymizePatient(patientId, NOW, CUTOFF_20);
+
+    await expect(
+      repoOf(CLINIC).save(metadataFor(prescriptionId), PDF),
+    ).rejects.toThrow(
+      'Receituário anonimizado pela retenção não pode ser assinado',
+    );
+    expect(await rowOf(prescriptionId)).toBeUndefined();
+    await expect(
+      repoOf(CLINIC).save(metadataFor('receituario-inexistente'), PDF),
+    ).rejects.toThrow(
+      'Receituário anonimizado pela retenção não pode ser assinado',
+    );
+  });
+
+  it('Dado receituário de outra empresa, Quando a linha aponta para ele, Então a chave composta recusa', async () => {
+    const { prescriptionId } = await seedPrescription();
+
+    await expect(
+      db.insert(schema.prescriptionSignatures).values({
+        prescriptionId,
+        clinicId: 'outra-clinica',
+        signedBy: 'x@y.com',
+        signedPdf: null,
+        signedPdfSha256: 'ab'.repeat(32),
+        signerCertSubject: 'CN=X',
+        signerCertSerial: '01',
+        signerCertIssuer: 'CN=AC',
+        signaturePolicy: 'AD-RB',
+        pscProvider: 'vidaas',
+        signedAt: NOW,
+      }),
+    ).rejects.toThrow();
+  });
+
   it('Dada chave trocada, Quando recifra, Então PDF e Subject passam para a chave nova', async () => {
     const oldKey = 'chave-antiga-da-assinatura-0000000000958';
     const newKey = 'chave-nova-da-assinatura-00000000000000958';

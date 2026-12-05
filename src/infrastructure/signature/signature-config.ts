@@ -37,6 +37,9 @@ export function parseTrustAnchors(raw: string | undefined): string[] {
     ? value
     : Buffer.from(value, 'base64').toString('utf8');
   const pems = text.match(PEM_CERTIFICATE) ?? [];
+  // Bloco aberto sem fim (pacote truncado) também invalida tudo.
+  const opened = text.match(/-----BEGIN CERTIFICATE-----/g)?.length ?? 0;
+  if (opened !== pems.length) return [];
   try {
     for (const pem of pems) new X509Certificate(pem);
   } catch {

@@ -114,6 +114,7 @@ beforeAll(async () => {
       name: 'Jeiciele',
       kind: 'individual',
       cpf: CPF,
+      professionalName: 'J',
       createdBy: 'test-fixture',
       createdAt: new Date(),
     }),

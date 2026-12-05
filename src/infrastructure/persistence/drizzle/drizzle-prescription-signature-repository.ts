@@ -1,16 +1,26 @@
-import { eq, inArray } from 'drizzle-orm';
+import { eq, getTableColumns, inArray } from 'drizzle-orm';
 import type { PrescriptionSignatureRepository } from '@/domain/clinical/clinical-repositories';
 import type {
   PrescriptionSignatureMetadata,
   PscProvider,
   SignaturePolicy,
 } from '@/domain/clinical/prescription-signature';
+import { ValidationError } from '@/domain/shared/errors';
 import type { FieldCipher } from '@/lib/data-cipher';
 import type { AppDb } from './db';
-import { prescriptionSignatures } from './schema';
+import {
+  nursingPrescriptions,
+  patients,
+  prescriptionSignatures,
+} from './schema';
 import { withTenant } from './tenant-scope';
 
-type Row = typeof prescriptionSignatures.$inferSelect;
+type Row = Omit<typeof prescriptionSignatures.$inferSelect, 'signedPdf'>;
+
+// Metadados sem o PDF: a lista de receituários não carrega binário (só `readSignedPdf`).
+const { signedPdf: _signedPdf, ...METADATA_COLUMNS } = getTableColumns(
+  prescriptionSignatures,
+);
 
 /**
  * Assinatura ICP-Brasil do receituário (#958, ADR-119). O PDF assinado (em
@@ -51,6 +61,7 @@ export class DrizzlePrescriptionSignatureRepository
         'Papel de sistema não pode salvar assinatura de receituário (somente leitura cross-empresa)',
       );
     }
+    await this.assertPatientNotAnonymized(metadata.prescriptionId);
     await this.db.insert(prescriptionSignatures).values({
       prescriptionId: metadata.prescriptionId,
       clinicId: this.clinicId,
@@ -67,25 +78,49 @@ export class DrizzlePrescriptionSignatureRepository
     });
   }
 
-  private async rowOf(prescriptionId: string): Promise<Row | null> {
-    const [row] = await this.db
-      .select()
-      .from(prescriptionSignatures)
+  /**
+   * Trava o paciente (FOR SHARE) e confere a anonimização na mesma transação:
+   * a retenção, que atualiza essa linha, espera esta gravação e depois limpa a
+   * assinatura, ou já anonimizou e aqui recusa. O PDF montado antes da espera
+   * no provedor nunca fica de um paciente anonimizado.
+   */
+  private async assertPatientNotAnonymized(prescriptionId: string) {
+    const [owner] = await this.db
+      .select({ anonymizedAt: patients.anonymizedAt })
+      .from(nursingPrescriptions)
+      .innerJoin(patients, eq(patients.id, nursingPrescriptions.patientId))
       .where(
         withTenant(
-          prescriptionSignatures,
+          nursingPrescriptions,
           this.clinicId,
-          eq(prescriptionSignatures.prescriptionId, prescriptionId),
+          eq(nursingPrescriptions.id, prescriptionId),
         ),
       )
-      .limit(1);
-    return row ?? null;
+      .limit(1)
+      .for('share', { of: patients });
+    if (!owner || owner.anonymizedAt !== null) {
+      throw new ValidationError(
+        'Receituário anonimizado pela retenção não pode ser assinado',
+      );
+    }
+  }
+
+  private byId(prescriptionId: string) {
+    return withTenant(
+      prescriptionSignatures,
+      this.clinicId,
+      eq(prescriptionSignatures.prescriptionId, prescriptionId),
+    );
   }
 
   async findByPrescriptionId(
     prescriptionId: string,
   ): Promise<PrescriptionSignatureMetadata | null> {
-    const row = await this.rowOf(prescriptionId);
+    const [row] = await this.db
+      .select(METADATA_COLUMNS)
+      .from(prescriptionSignatures)
+      .where(this.byId(prescriptionId))
+      .limit(1);
     return row ? this.toMetadata(row) : null;
   }
 
@@ -94,7 +129,7 @@ export class DrizzlePrescriptionSignatureRepository
   ): Promise<PrescriptionSignatureMetadata[]> {
     if (prescriptionIds.length === 0) return [];
     const rows = await this.db
-      .select()
+      .select(METADATA_COLUMNS)
       .from(prescriptionSignatures)
       .where(
         withTenant(
@@ -107,7 +142,11 @@ export class DrizzlePrescriptionSignatureRepository
   }
 
   async readSignedPdf(prescriptionId: string): Promise<Uint8Array | null> {
-    const row = await this.rowOf(prescriptionId);
+    const [row] = await this.db
+      .select({ signedPdf: prescriptionSignatures.signedPdf })
+      .from(prescriptionSignatures)
+      .where(this.byId(prescriptionId))
+      .limit(1);
     if (!row?.signedPdf) return null;
     return new Uint8Array(
       Buffer.from(this.cipher.decrypt(row.signedPdf), 'base64'),

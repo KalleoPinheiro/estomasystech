@@ -145,6 +145,23 @@ export const REGRAS_CRITICAS: Record<string, readonly CenarioVinculado[]> = {
         'Dado JPEG com APP1 (EXIF) e COM, Quando sanitizar, Então remove metadados',
     },
   ],
+  'PRO-RN-62': [
+    {
+      arquivo: 'tests/lib/server/prescription-signature.test.ts',
+      titulo:
+        'Dado autorização no PSC, Quando retorna, Então só o hash sai, o PAdES confere e o PDF assinado fica cifrado, auditado e entregue',
+    },
+    {
+      arquivo: 'tests/lib/server/prescription-signature.test.ts',
+      titulo:
+        'Dado regra que mudou, receituário sumido, PSC fora, certificado de outro CPF ou AC não confiável, Quando retorna, Então devolve o motivo certo',
+    },
+    {
+      arquivo: 'tests/infrastructure/prescription-signature-repository.test.ts',
+      titulo:
+        'Dado paciente anonimizado pela retenção de 20 anos, Quando lê, Então o PDF sai e o CPF sai do Subject; nome e hashes ficam',
+    },
+  ],
   'POR-RN-03': [
     {
       arquivo: 'tests/bdd/cenarios-criticos.test.ts',

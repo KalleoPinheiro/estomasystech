@@ -8,6 +8,7 @@ import { apiFetch } from '@/lib/client';
 import type { PrescriptionSummaryDto } from '@/lib/dto';
 import { formatDateTime } from '@/lib/format';
 import { useApiQuery } from '@/lib/use-api-query';
+import { consumeSignatureReturn } from '../signature-return';
 
 /** Mesmo limite do domínio (`PRESCRIPTION_FREE_TEXT_MAX`), sem puxar o domínio para o cliente. */
 const FREE_TEXT_MAX = 2000;
@@ -15,52 +16,19 @@ const FREE_TEXT_MAX = 2000;
 const downloadUrl = (planId: string, prescriptionId: string) =>
   `/api/care-plans/${planId}/receituarios/${prescriptionId}`;
 
-/**
- * Resultado do retorno do VIDaaS (#958): o servidor manda só um código; o texto
- * vem desta lista fechada, nunca da URL.
- */
-export const SIGNATURE_RESULT_MESSAGES: Record<string, string> = {
-  nao_configurado: 'A assinatura digital não está configurada neste ambiente.',
-  fluxo_invalido:
-    'A assinatura expirou ou foi iniciada em outra sessão. Tente de novo.',
-  negado: 'A assinatura foi cancelada no aplicativo do certificado.',
-  nao_permitido:
-    'Só a profissional que emitiu o receituário pode assiná-lo, com o CPF cadastrado em Configurações.',
-  ja_assinado: 'Este receituário já estava assinado.',
-  falha_provedor:
-    'O provedor do certificado não respondeu. Tente de novo em instantes.',
-  cpf_divergente:
-    'O certificado usado é de outro CPF. Assine com o seu próprio certificado.',
-  assinatura_invalida:
-    'A assinatura devolvida não passou na conferência ICP-Brasil. Nada foi gravado.',
-};
+export { SIGNATURE_RESULT_MESSAGES } from '../signature-return';
 
-/** Lê `?assinatura=` do retorno uma vez, avisa e limpa a URL (mantém a aba). */
+/** Avisa o resultado do retorno do VIDaaS deste plano (#958). */
 function useSignatureResult(planId: string, onSigned: () => void) {
   const { toast } = useToast();
   // biome-ignore lint/correctness/useExhaustiveDependencies: roda só ao montar; o resultado do retorno vem uma vez, na URL.
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const result = url.searchParams.get('assinatura');
-    if (!result || url.searchParams.get('plano') !== planId) return;
-    const reason = url.searchParams.get('motivo') ?? '';
-    for (const key of ['assinatura', 'motivo', 'plano']) {
-      url.searchParams.delete(key);
-    }
-    window.history.replaceState(null, '', url.pathname + url.search);
-    if (result === 'ok') {
-      onSigned();
-      toast({
-        description: 'Receituário assinado com certificado ICP-Brasil',
-        variant: 'success',
-      });
-      return;
-    }
+    const result = consumeSignatureReturn(planId);
+    if (!result) return;
+    if (result.ok) onSigned();
     toast({
-      description:
-        SIGNATURE_RESULT_MESSAGES[reason] ??
-        'Não foi possível assinar o receituário.',
-      variant: 'danger',
+      description: result.message,
+      variant: result.ok ? 'success' : 'danger',
     });
   }, []);
 }

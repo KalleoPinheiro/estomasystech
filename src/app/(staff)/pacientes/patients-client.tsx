@@ -31,6 +31,7 @@ import { useCursorPagedQuery } from '@/lib/use-cursor-paged-query';
 import { createPatient } from './actions';
 import { PAGE_SIZE } from './page-size';
 import { PatientForm, type PatientFormValues } from './patient-form';
+import { consumeSignatureReturn } from './signature-return';
 
 /** URL da lista sem busca: a 1ª página que o servidor já leu corresponde a ela. */
 const LIST_URL = '/api/patients';
@@ -168,6 +169,18 @@ export function PatientsClient({ initialPage, partners }: PatientsClientProps) {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [editing, setEditing] = useState<PatientDto | 'new' | null>(null);
+
+  // Retorno da assinatura sem fluxo (vencido ou de outra sessão) cai aqui (#958).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: roda só ao montar; o resultado vem uma vez, na URL.
+  useEffect(() => {
+    const result = consumeSignatureReturn(null);
+    if (result) {
+      toast({
+        description: result.message,
+        variant: result.ok ? 'success' : 'danger',
+      });
+    }
+  }, []);
 
   useEffect(() => {
     const handle = setTimeout(

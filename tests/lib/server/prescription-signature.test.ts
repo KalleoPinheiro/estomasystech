@@ -13,6 +13,7 @@ import {
 } from '@/domain/shared/errors';
 import { currentDataCipher, getRepositories } from '@/infrastructure/container';
 import { DrizzleClinicRepository } from '@/infrastructure/persistence/drizzle/drizzle-clinic-repository';
+import { DrizzlePrescriptionSignatureRepository } from '@/infrastructure/persistence/drizzle/drizzle-prescription-signature-repository';
 import type { PrescriptionSigningConfig } from '@/infrastructure/signature/signature-config';
 import type { Session } from '@/lib/auth/session';
 import { clinicScope, systemScope } from '@/lib/auth/tenant-scope';
@@ -133,6 +134,8 @@ beforeAll(async () => {
       name: 'Jeiciele Silva',
       kind: 'individual',
       cpf: CPF,
+      professionalName: 'Jeiciele Silva',
+      professionalRegistry: 'COREN-SP 123456',
       createdBy: 'test-fixture',
       createdAt: new Date(),
     }),
@@ -252,6 +255,8 @@ describe('Feature: início da assinatura ICP-Brasil do receituário (#958)', () 
 
     expect(lib.openSignatureFlow(sealed, now)).toEqual(flow);
     expect(lib.openSignatureFlow(undefined, now)).toBeNull();
+    // JSON em claro: `decrypt` devolveria como veio; o cookie não autentica.
+    expect(lib.openSignatureFlow(JSON.stringify(flow), now)).toBeNull();
     expect(lib.openSignatureFlow('v1.00000000.lixo', now)).toBeNull();
     expect(
       lib.openSignatureFlow(currentDataCipher().encrypt('null'), now),
@@ -505,6 +510,8 @@ describe('Feature: quem vê o botão de assinar (#958)', () => {
       documentNumber: prescription.documentNumber,
       issuedAt: prescription.issuedAt.toISOString(),
     };
+    // Desligado de propósito: o shell de quem roda pode ter as variáveis.
+    vi.stubEnv('VIDAAS_BASE_URL', '');
     expect(lib.signingConfig()).toBeNull();
     expect(
       await prescriptionLib.listPrescriptionsFor(sessionOf(), planId),
@@ -531,6 +538,7 @@ describe('Feature: quem vê o botão de assinar (#958)', () => {
   it('Dado profissional prescritora ou receituário anonimizado, Quando monta o resumo, Então canSign segue o papel e o conteúdo', async () => {
     const { prescription } = await seedPrescription();
     const repos = await getRepositories(clinicScope(CLINIC));
+    const clinic = await repos.clinics.findById(CLINIC);
     const anonymized = NursingPrescription.restore({
       id: 'anon-1',
       carePlanId: prescription.carePlanId,
@@ -546,6 +554,7 @@ describe('Feature: quem vê o botão de assinar (#958)', () => {
       {
         session: sessionOf(CLINIC, SIGNER, 'profissional'),
         enabled: true,
+        clinic,
       },
     );
 
@@ -558,8 +567,137 @@ describe('Feature: quem vê o botão de assinar (#958)', () => {
         await prescriptionLib.withSignatures(repos, [prescription], {
           session: sessionOf(CLINIC, SIGNER, 'atendente'),
           enabled: true,
+          clinic,
         })
       )[0]?.canSign,
     ).toBeUndefined();
+  });
+});
+
+describe('Feature: a prescritora impressa é a titular do certificado (#958)', () => {
+  it('Dado receituário em nome de outra profissional, Quando inicia, lista ou retorna, Então não assina', async () => {
+    const repos = await getRepositories(clinicScope(CLINIC));
+    const patient = buildPatient({ fullName: 'Maria Sigilosa' });
+    await repos.patients.save(patient);
+    const plan = CarePlan.create({ patientId: patient.id });
+    await repos.carePlans.save(plan);
+    const foreign = NursingPrescription.create({
+      carePlanId: plan.id,
+      patientId: patient.id,
+      issuedBy: SIGNER,
+      content: {
+        ...content,
+        signer: { name: 'Outra Enfermeira', registry: 'COREN-SP 999' },
+      },
+    });
+    await repos.nursingPrescriptions.save(foreign);
+    const gateway = new FakeSignatureGateway(identity);
+
+    await expect(
+      lib.beginPrescriptionSigning(
+        sessionOf(),
+        plan.id,
+        foreign.id,
+        configWith(gateway),
+      ),
+    ).rejects.toThrow('emitido em nome de outra profissional');
+    const clinic = await repos.clinics.findById(CLINIC);
+    const [summary] = await prescriptionLib.withSignatures(repos, [foreign], {
+      session: sessionOf(),
+      enabled: true,
+      clinic,
+    });
+    expect(summary?.canSign).toBeUndefined();
+
+    const flow = {
+      state: 's',
+      codeVerifier: 'v',
+      subject: SIGNER,
+      carePlanId: plan.id,
+      prescriptionId: foreign.id,
+      patientId: patient.id,
+      startedAt: Date.now(),
+    };
+    expect(
+      await lib.completePrescriptionSigning(
+        sessionOf(),
+        flow,
+        { code: 'c', state: 's', error: null },
+        configWith(gateway),
+      ),
+    ).toEqual({ ok: false, reason: 'nao_permitido' });
+  });
+
+  it('Dada empresa com CNPJ ou autônoma sem CPF, Quando lista, Então ninguém vê canSign', async () => {
+    const { prescription } = await seedPrescription();
+    const repos = await getRepositories(clinicScope(CLINIC));
+    const autonoma = await repos.clinics.findById(CLINIC);
+    const company = await (
+      await getRepositories(clinicScope(COMPANY))
+    ).clinics.findById(COMPANY);
+    const semCpf = Clinic.restore({
+      id: CLINIC,
+      name: 'Jeiciele Silva',
+      kind: 'individual',
+      cpf: null,
+      professionalName: 'Jeiciele Silva',
+      professionalRegistry: 'COREN-SP 123456',
+      createdBy: 'test-fixture',
+      createdAt: new Date(),
+    });
+    const canSignWith = async (clinic: Clinic | null) =>
+      (
+        await prescriptionLib.withSignatures(repos, [prescription], {
+          session: sessionOf(),
+          enabled: true,
+          clinic,
+        })
+      )[0]?.canSign;
+
+    expect(await canSignWith(autonoma)).toBe(true);
+    expect(await canSignWith(company)).toBeUndefined();
+    expect(await canSignWith(semCpf)).toBeUndefined();
+    expect(await canSignWith(null)).toBeUndefined();
+  });
+
+  it('Dada a gravação recusada por regra ou por falha do banco, Quando retorna, Então devolve o motivo ou propaga a falha', async () => {
+    const gateway = new FakeSignatureGateway(identity);
+    const config = configWith(gateway);
+    const save = vi.spyOn(
+      DrizzlePrescriptionSignatureRepository.prototype,
+      'save',
+    );
+
+    const anon = await seedPrescription();
+    const anonFlow = (
+      await startFlow(anon.planId, anon.prescription.id, gateway)
+    ).flow;
+    save.mockRejectedValueOnce(
+      new ValidationError(
+        'Receituário anonimizado pela retenção não pode ser assinado',
+      ),
+    );
+    expect(
+      await lib.completePrescriptionSigning(
+        sessionOf(),
+        anonFlow,
+        { code: 'c', state: anonFlow.state, error: null },
+        config,
+      ),
+    ).toEqual({ ok: false, reason: 'nao_permitido' });
+
+    const broken = await seedPrescription();
+    const brokenFlow = (
+      await startFlow(broken.planId, broken.prescription.id, gateway)
+    ).flow;
+    save.mockRejectedValueOnce(new Error('banco fora'));
+    await expect(
+      lib.completePrescriptionSigning(
+        sessionOf(),
+        brokenFlow,
+        { code: 'c', state: brokenFlow.state, error: null },
+        config,
+      ),
+    ).rejects.toThrow('banco fora');
   });
 });

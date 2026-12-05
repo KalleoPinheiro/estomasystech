@@ -69,6 +69,16 @@ describe('Feature: liga e desliga a assinatura ICP-Brasil pelo ambiente (#958)',
     ).toEqual([]);
   });
 
+  it('Dado o pacote truncado no último certificado, Quando lê, Então recusa o pacote inteiro', async () => {
+    const { parseTrustAnchors } = await load();
+    const truncated = `${identity.caPem}\n-----BEGIN CERTIFICATE-----\nMIIB`;
+
+    expect(parseTrustAnchors(truncated)).toEqual([]);
+    expect(
+      parseTrustAnchors(Buffer.from(truncated).toString('base64')),
+    ).toEqual([]);
+  });
+
   it('Dado faltando base URL, credencial, APP_URL ou âncora, Quando monta, Então o recurso fica desligado e avisa uma vez', async () => {
     const { prescriptionSigningConfigFromEnv } = await load();
     // Mesmo módulo que a config carregou depois do `resetModules`.

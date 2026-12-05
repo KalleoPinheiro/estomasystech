@@ -1,9 +1,11 @@
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { AuditEvent } from '@/domain/audit/audit-event';
+import type { Clinic } from '@/domain/clinic/clinic';
 import type { NursingPrescription } from '@/domain/clinical/nursing-prescription';
 import {
   assertCanSignPrescription,
+  assertPrescriberIsCertificateHolder,
   type PrescriptionSignatureMetadata,
   resolveExpectedSignerCpf,
   signatureDocumentAlias,
@@ -31,6 +33,7 @@ import {
 } from '@/lib/documents/pades-pdf';
 import { verifyPadesPdf } from '@/lib/documents/pades-verify';
 import { formatDate } from '@/lib/format';
+import { logError } from '@/lib/log-error';
 
 /**
  * Assinatura ICP-Brasil do receituário pela profissional que o emitiu (#958,
@@ -102,7 +105,9 @@ export function openSignatureFlow(
   value: string | undefined,
   now: Date = new Date(),
 ): SignatureFlowState | null {
-  if (!value) return null;
+  // Só envelope autenticado: `decrypt` devolve texto em claro como veio (dado
+  // legado do banco), e um cookie em claro forjaria o fluxo inteiro.
+  if (!value?.startsWith('v1.')) return null;
   let flow: Partial<Record<string, unknown>>;
   try {
     flow = JSON.parse(currentDataCipher().decrypt(value)) ?? {};
@@ -154,6 +159,14 @@ async function loadSignable(
     kind: clinic?.kind ?? 'company',
     cpf: clinic?.cpf ?? null,
   });
+  // Daqui em diante há autônoma com CPF e conteúdo não anonimizado (checados
+  // acima). Nome e conselho impressos precisam ser da titular do certificado.
+  const holder = clinic as Clinic;
+  assertPrescriberIsCertificateHolder(
+    (prescription.content as NonNullable<NursingPrescription['content']>)
+      .signer,
+    { name: holder.professionalName, registry: holder.professionalRegistry },
+  );
   return { prescription, expectedCpf };
 }
 
@@ -312,7 +325,9 @@ export async function completePrescriptionSigning(
   let signedPdf: Uint8Array;
   try {
     signedPdf = await signRemotely(config, flow, callback.code, signable, now);
-  } catch {
+  } catch (error) {
+    // `logError` tira e-mail e número longo da mensagem (#202, #212).
+    logError('Assinatura ICP-Brasil: o provedor falhou', error);
     return fail('falha_provedor');
   }
   let verified: ReturnType<typeof verifyPadesPdf>;
@@ -330,22 +345,42 @@ export async function completePrescriptionSigning(
         : 'assinatura_invalida',
     );
   }
-  const saved = await persistSignature(
-    session,
-    signable.prescription,
-    {
-      prescriptionId: signable.prescription.id,
-      signedBy: session.subject,
-      signedPdfSha256: verified.signedPdfSha256,
-      signerCertSubject: verified.signerCertSubject,
-      signerCertSerial: verified.signerCertSerial,
-      signerCertIssuer: verified.signerCertIssuer,
-      signaturePolicy: 'AD-RB',
-      pscProvider: config.gateway.provider,
-      signedAt: now,
-      tsaTimestampAt: null,
-    },
-    signedPdf,
-  );
-  return saved ? { ok: true } : fail('ja_assinado');
+  return saveSigned(session, signable, verified, signedPdf, config, now);
+}
+
+/** Erro de regra na gravação (anonimizado no meio do caminho) vira motivo. */
+async function saveSigned(
+  session: Session,
+  signable: Signable,
+  verified: ReturnType<typeof verifyPadesPdf>,
+  signedPdf: Uint8Array,
+  config: PrescriptionSigningConfig,
+  now: Date,
+): Promise<SigningResult> {
+  let saved: boolean;
+  try {
+    saved = await persistSignature(
+      session,
+      signable.prescription,
+      {
+        prescriptionId: signable.prescription.id,
+        signedBy: session.subject,
+        signedPdfSha256: verified.signedPdfSha256,
+        signerCertSubject: verified.signerCertSubject,
+        signerCertSerial: verified.signerCertSerial,
+        signerCertIssuer: verified.signerCertIssuer,
+        signaturePolicy: 'AD-RB',
+        pscProvider: config.gateway.provider,
+        signedAt: now,
+        tsaTimestampAt: null,
+      },
+      signedPdf,
+    );
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return { ok: false, reason: reasonOf(error) };
+    }
+    throw error;
+  }
+  return saved ? { ok: true } : { ok: false, reason: 'ja_assinado' };
 }

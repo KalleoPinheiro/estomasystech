@@ -1,13 +1,14 @@
 import 'server-only';
 import type { TransactionScope } from '@/application/ports/transaction-manager';
 import { AuditEvent } from '@/domain/audit/audit-event';
-import { isClinicInfoComplete } from '@/domain/clinic/clinic';
+import { type Clinic, isClinicInfoComplete } from '@/domain/clinic/clinic';
 import type { PrescriptionSignatureRepository } from '@/domain/clinical/clinical-repositories';
 import {
   EMPTY_PRESCRIPTION_MESSAGE,
   NursingPrescription,
   type PrescriptionContent,
 } from '@/domain/clinical/nursing-prescription';
+import { prescriberMatchesCertificateHolder } from '@/domain/clinical/prescription-signature';
 import {
   ForbiddenError,
   NotFoundError,
@@ -78,7 +79,11 @@ export const toPrescriptionSummary = (
 export async function withSignatures(
   repos: { prescriptionSignatures: PrescriptionSignatureRepository },
   prescriptions: NursingPrescription[],
-  signer: { session: Session; enabled: boolean } | null = null,
+  signer: {
+    session: Session;
+    enabled: boolean;
+    clinic: Clinic | null;
+  } | null = null,
 ): Promise<PrescriptionSummaryDto[]> {
   const signatures = await repos.prescriptionSignatures.findByPrescriptionIds(
     prescriptions.map((prescription) => prescription.id),
@@ -95,10 +100,26 @@ export async function withSignatures(
     if (signed) return { ...summary, signedAt: signed };
     const canSign =
       signer?.enabled === true &&
-      prescription.content !== null &&
       prescription.issuedBy === signer.session.subject &&
-      SIGNER_ROLES.has(signer.session.role);
+      SIGNER_ROLES.has(signer.session.role) &&
+      clinicCanSign(signer.clinic, prescription);
     return canSign ? { ...summary, canSign: true } : summary;
+  });
+}
+
+/**
+ * Na etapa atual (ADR-119), só a autônoma com CPF assina, e só receituário
+ * emitido no nome e conselho dela: os mesmos bloqueios do início da assinatura.
+ */
+function clinicCanSign(
+  clinic: Clinic | null,
+  prescription: NursingPrescription,
+): boolean {
+  if (clinic?.kind !== 'individual' || !clinic.cpf) return false;
+  if (prescription.content === null) return false;
+  return prescriberMatchesCertificateHolder(prescription.content.signer, {
+    name: clinic.professionalName,
+    registry: clinic.professionalRegistry,
   });
 }
 
@@ -266,9 +287,13 @@ export async function listPrescriptionsFor(
   }
   const prescriptions =
     await repos.nursingPrescriptions.findByCarePlanId(carePlanId);
+  const enabled = signingConfig() !== null;
   return withSignatures(repos, prescriptions, {
     session,
-    enabled: signingConfig() !== null,
+    enabled,
+    clinic: enabled
+      ? await repos.clinics.findById(writeClinicId(session))
+      : null,
   });
 }
 

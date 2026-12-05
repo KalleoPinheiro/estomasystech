@@ -86,6 +86,46 @@ export function resolveExpectedSignerCpf(clinic: {
   return normalizeCpf(clinic.cpf);
 }
 
+export interface SignerIdentity {
+  name: string | null;
+  registry: string | null;
+}
+
+const normalizeRegistry = (registry: string | null): string =>
+  (registry ?? '').replace(/[^0-9a-z]/gi, '').toUpperCase();
+
+const normalizeName = (name: string | null): string =>
+  (name ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * O nome e o conselho congelados no receituário são da titular do CPF (a
+ * autônoma, ADR-115)? Compara pelo conselho quando os dois têm; senão, pelo nome.
+ */
+export function prescriberMatchesCertificateHolder(
+  frozen: SignerIdentity,
+  holder: SignerIdentity,
+): boolean {
+  const frozenRegistry = normalizeRegistry(frozen.registry);
+  const holderRegistry = normalizeRegistry(holder.registry);
+  if (frozenRegistry && holderRegistry) {
+    return frozenRegistry === holderRegistry;
+  }
+  const frozenName = normalizeName(frozen.name);
+  return frozenName !== '' && frozenName === normalizeName(holder.name);
+}
+
+/** O PDF não pode nomear uma profissional e levar o certificado de outra (ADR-119). */
+export function assertPrescriberIsCertificateHolder(
+  frozen: SignerIdentity,
+  holder: SignerIdentity,
+): void {
+  if (!prescriberMatchesCertificateHolder(frozen, holder)) {
+    throw new ForbiddenError(
+      'O receituário foi emitido em nome de outra profissional; só a titular do CPF cadastrado pode assiná-lo',
+    );
+  }
+}
+
 function splitSubjectRdns(subject: string): {
   separator: '\n' | ',';
   rdns: string[];

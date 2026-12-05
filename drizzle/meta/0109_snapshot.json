@@ -1,5 +1,5 @@
 {
-  "id": "ab1229b1-24bb-4a5b-9747-a990f5f22927",
+  "id": "64826a1e-d563-4af1-83b2-db08db0428bd",
   "prevId": "98a5cc60-e760-4fdb-9015-838e751dbb12",
   "version": "7",
   "dialect": "postgresql",
@@ -5256,6 +5256,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "uq_nursing_prescriptions_id_clinic": {
+          "name": "uq_nursing_prescriptions_id_clinic",
+          "columns": [
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "clinic_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -6347,19 +6368,6 @@
         }
       },
       "foreignKeys": {
-        "prescription_signatures_prescription_id_nursing_prescriptions_id_fk": {
-          "name": "prescription_signatures_prescription_id_nursing_prescriptions_id_fk",
-          "tableFrom": "prescription_signatures",
-          "tableTo": "nursing_prescriptions",
-          "columnsFrom": [
-            "prescription_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "prescription_signatures_clinic_id_clinics_id_fk": {
           "name": "prescription_signatures_clinic_id_clinics_id_fk",
           "tableFrom": "prescription_signatures",
@@ -6369,6 +6377,21 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fk_prescription_signatures_prescription_clinic": {
+          "name": "fk_prescription_signatures_prescription_clinic",
+          "tableFrom": "prescription_signatures",
+          "tableTo": "nursing_prescriptions",
+          "columnsFrom": [
+            "prescription_id",
+            "clinic_id"
+          ],
+          "columnsTo": [
+            "id",
+            "clinic_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"

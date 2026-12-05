@@ -1809,6 +1809,11 @@ export const nursingPrescriptions = pgTable(
       table.clinicId,
       table.patientId,
     ),
+    // Alvo da chave composta de `prescription_signatures` (#958, mesmo padrão do ADR-110).
+    uniqueIndex('uq_nursing_prescriptions_id_clinic').on(
+      table.id,
+      table.clinicId,
+    ),
   ],
 );
 
@@ -1822,9 +1827,7 @@ export const nursingPrescriptions = pgTable(
 export const prescriptionSignatures = pgTable(
   'prescription_signatures',
   {
-    prescriptionId: text('prescription_id')
-      .primaryKey()
-      .references(() => nursingPrescriptions.id),
+    prescriptionId: text('prescription_id').primaryKey(),
     clinicId: text('clinic_id')
       .notNull()
       .references(() => clinics.id),
@@ -1850,6 +1853,13 @@ export const prescriptionSignatures = pgTable(
       table.clinicId,
       table.signedAt,
     ),
+    // Chave composta com a empresa: a assinatura não aponta para receituário de
+    // outra empresa (a FK do Postgres não passa pela RLS).
+    foreignKey({
+      name: 'fk_prescription_signatures_prescription_clinic',
+      columns: [table.prescriptionId, table.clinicId],
+      foreignColumns: [nursingPrescriptions.id, nursingPrescriptions.clinicId],
+    }),
   ],
 );
 

@@ -13,8 +13,9 @@ CREATE TABLE "prescription_signatures" (
 	"tsa_timestamp_at" timestamp with time zone
 );
 --> statement-breakpoint
-ALTER TABLE "prescription_signatures" ADD CONSTRAINT "prescription_signatures_prescription_id_nursing_prescriptions_id_fk" FOREIGN KEY ("prescription_id") REFERENCES "public"."nursing_prescriptions"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "uq_nursing_prescriptions_id_clinic" ON "nursing_prescriptions" USING btree ("id","clinic_id");--> statement-breakpoint
 ALTER TABLE "prescription_signatures" ADD CONSTRAINT "prescription_signatures_clinic_id_clinics_id_fk" FOREIGN KEY ("clinic_id") REFERENCES "public"."clinics"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "prescription_signatures" ADD CONSTRAINT "fk_prescription_signatures_prescription_clinic" FOREIGN KEY ("prescription_id","clinic_id") REFERENCES "public"."nursing_prescriptions"("id","clinic_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "idx_prescription_signatures_clinic" ON "prescription_signatures" USING btree ("clinic_id","signed_at");--> statement-breakpoint
 ALTER TABLE "prescription_signatures" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE POLICY "clinic_isolation" ON "prescription_signatures" USING ("clinic_id" = current_setting('app.clinic_id', true)) WITH CHECK ("clinic_id" = current_setting('app.clinic_id', true));--> statement-breakpoint

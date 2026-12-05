@@ -40,7 +40,8 @@ nuvem (o e-CPF gratuito do COFEN é emitido pela Valid/VIDaaS). Domínio: `pacie
 - Registre na Valid a URL de retorno `<APP_URL>/api/care-plans/assinatura-icp/callback`.
 - Âncoras: baixe as raízes vigentes da ICP-Brasil no site do ITI, junte os PEM num arquivo e gere
   uma linha com `base64 -w0 raizes.pem`. Em homologação, use a raiz de teste que a Valid fornecer.
-  Certificado ilegível desliga o recurso (aviso no log): melhor desligado do que confiando pela metade.
+  Certificado ilegível ou pacote truncado (bloco `BEGIN` sem `END`) desliga o recurso (aviso no log):
+  melhor desligado do que confiando pela metade.
 - Rotação do segredo: troque a variável e reinicie o app. Nenhum token fica guardado.
 
 ## Contrato
@@ -65,17 +66,19 @@ Nome do paciente, prescrição e qualquer dado clínico nunca saem do servidor.
 
 ## Modos de falha
 
-O retorno sempre volta para `/pacientes/<id>?aba=planoCuidados&plano=<plano>&assinatura=…`; a
-tela traduz o código por uma lista fechada.
+O retorno volta para `/pacientes/<id>?aba=planoCuidados&plano=<plano>&assinatura=…`, que abre o
+plano para mostrar o aviso; sem fluxo legível (cookie ausente ou vencido) volta para
+`/pacientes?assinatura=erro&motivo=…`, que avisa na lista. A tela traduz o código por uma lista
+fechada (motivo fora dela vira um texto genérico).
 
 | Situação | Código | Visível para |
 | --- | --- | --- |
 | variável ausente | início `503`; retorno `nao_configurado` | profissional |
 | cookie ausente, adulterado ou vencido, `state` ou sessão trocados | `fluxo_invalido` | profissional |
 | cancelou no aplicativo (`error` no retorno) | `negado` | profissional |
-| não é a prescritora, receituário anonimizado, clínica com CNPJ ou sem CPF | `nao_permitido` (no início: `403`/`400`) | profissional |
+| não é a prescritora, receituário em nome de outra profissional (nome/conselho diferente do cadastro da autônoma), receituário ou paciente anonimizado (também durante a espera no PSC), clínica com CNPJ ou sem CPF | `nao_permitido` (no início: `403`/`400`) | profissional |
 | outra aba assinou antes | `ja_assinado` | profissional |
-| PSC fora do ar, `HTTP` de erro ou resposta inesperada | `falha_provedor` | profissional + log |
+| PSC fora do ar, `HTTP` de erro ou resposta inesperada | `falha_provedor` | profissional + log (`Assinatura ICP-Brasil: o provedor falhou`, mensagem sem e-mail nem número longo) |
 | certificado de outro CPF | `cpf_divergente` | profissional |
 | cadeia não confiável, certificado vencido ou CMS inválido | `assinatura_invalida` | profissional |
 
