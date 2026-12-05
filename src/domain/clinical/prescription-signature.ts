@@ -99,19 +99,21 @@ const normalizeName = (name: string | null): string =>
 
 /**
  * O nome e o conselho congelados no receituário são da titular do CPF (a
- * autônoma, ADR-115)? Compara pelo conselho quando os dois têm; senão, pelo nome.
+ * autônoma, ADR-115)? Exige os dois iguais: sem conselho de um lado o caso é
+ * ambíguo (homônimas) e não assina.
  */
 export function prescriberMatchesCertificateHolder(
   frozen: SignerIdentity,
   holder: SignerIdentity,
 ): boolean {
-  const frozenRegistry = normalizeRegistry(frozen.registry);
-  const holderRegistry = normalizeRegistry(holder.registry);
-  if (frozenRegistry && holderRegistry) {
-    return frozenRegistry === holderRegistry;
-  }
-  const frozenName = normalizeName(frozen.name);
-  return frozenName !== '' && frozenName === normalizeName(holder.name);
+  const registry = normalizeRegistry(frozen.registry);
+  const name = normalizeName(frozen.name);
+  return (
+    registry !== '' &&
+    name !== '' &&
+    registry === normalizeRegistry(holder.registry) &&
+    name === normalizeName(holder.name)
+  );
 }
 
 /** O PDF não pode nomear uma profissional e levar o certificado de outra (ADR-119). */

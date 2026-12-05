@@ -69,7 +69,7 @@ async function seed() {
       patientName: 'Maria Sigilosa',
       items: [{ label: 'Curativo', frequency: 'diária' }],
       freeText: null,
-      signer: { name: 'J', registry: null },
+      signer: { name: 'J', registry: 'COREN-SP 1' },
     },
   });
   await repos.nursingPrescriptions.save(prescription);
@@ -115,6 +115,7 @@ beforeAll(async () => {
       kind: 'individual',
       cpf: CPF,
       professionalName: 'J',
+      professionalRegistry: 'COREN-SP 1',
       createdBy: 'test-fixture',
       createdAt: new Date(),
     }),

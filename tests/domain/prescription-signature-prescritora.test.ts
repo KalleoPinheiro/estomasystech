@@ -12,13 +12,22 @@ import { ForbiddenError } from '@/domain/shared/errors';
 const holder = { name: 'Jeiciele Silva', registry: 'COREN-SP 123456' };
 
 describe('Feature: prescritora impressa = titular do certificado (#958)', () => {
-  it('Dado os dois conselhos, Quando compara, Então decide pelo conselho, sem pontuação nem caixa', () => {
+  it('Dado nome e conselho iguais, Quando compara, Então aceita sem pontuação, espaço extra nem caixa', () => {
     expect(
       prescriberMatchesCertificateHolder(
-        { name: 'Outro Nome', registry: 'coren-sp 123.456' },
+        { name: '  jeiciele   SILVA ', registry: 'coren-sp 123.456' },
         holder,
       ),
     ).toBe(true);
+  });
+
+  it('Dado conselho igual e nome diferente, ou nome igual e conselho diferente, Quando compara, Então recusa', () => {
+    expect(
+      prescriberMatchesCertificateHolder(
+        { name: 'Outra Enfermeira', registry: 'COREN-SP 123456' },
+        holder,
+      ),
+    ).toBe(false);
     expect(
       prescriberMatchesCertificateHolder(
         { name: 'Jeiciele Silva', registry: 'COREN-SP 999' },
@@ -27,35 +36,35 @@ describe('Feature: prescritora impressa = titular do certificado (#958)', () => 
     ).toBe(false);
   });
 
-  it('Dado conselho faltando de um lado, Quando compara, Então decide pelo nome normalizado', () => {
+  it('Dado conselho ou nome faltando de qualquer lado (homônimas), Quando compara, Então recusa por ambiguidade', () => {
     expect(
       prescriberMatchesCertificateHolder(
-        { name: '  jeiciele   SILVA ', registry: null },
-        holder,
+        { name: 'Jeiciele Silva', registry: null },
+        { name: 'Jeiciele Silva', registry: null },
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       prescriberMatchesCertificateHolder(
         { name: 'Jeiciele Silva', registry: 'COREN-SP 123456' },
         { name: 'Jeiciele Silva', registry: '---' },
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       prescriberMatchesCertificateHolder(
-        { name: 'Outra Enfermeira', registry: null },
-        holder,
+        { name: 'Jeiciele Silva', registry: '---' },
+        { name: 'Jeiciele Silva', registry: '---' },
       ),
     ).toBe(false);
     expect(
       prescriberMatchesCertificateHolder(
-        { name: '', registry: null },
-        { name: '', registry: null },
+        { name: null, registry: 'COREN-SP 123456' },
+        { name: null, registry: 'COREN-SP 123456' },
       ),
     ).toBe(false);
     expect(
       prescriberMatchesCertificateHolder(
-        { name: null, registry: null },
-        { name: null, registry: null },
+        { name: 'Jeiciele Silva', registry: 'COREN-SP 123456' },
+        { name: null, registry: 'COREN-SP 123456' },
       ),
     ).toBe(false);
   });
