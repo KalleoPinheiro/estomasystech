@@ -105,7 +105,7 @@ export function openSignatureFlow(
   if (!value) return null;
   let flow: Partial<Record<string, unknown>>;
   try {
-    flow = JSON.parse(currentDataCipher().decrypt(value));
+    flow = JSON.parse(currentDataCipher().decrypt(value)) ?? {};
   } catch {
     return null;
   }

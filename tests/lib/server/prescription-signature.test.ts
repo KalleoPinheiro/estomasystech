@@ -254,6 +254,9 @@ describe('Feature: início da assinatura ICP-Brasil do receituário (#958)', () 
     expect(lib.openSignatureFlow(undefined, now)).toBeNull();
     expect(lib.openSignatureFlow('v1.00000000.lixo', now)).toBeNull();
     expect(
+      lib.openSignatureFlow(currentDataCipher().encrypt('null'), now),
+    ).toBeNull();
+    expect(
       lib.openSignatureFlow(
         currentDataCipher().encrypt(JSON.stringify({ ...flow, state: '' })),
         now,
