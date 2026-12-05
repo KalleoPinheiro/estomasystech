@@ -218,11 +218,21 @@ describe('Feature: prova da assinatura do receituário (#958, ADR-119)', () => {
 
   it('Dado receituário de outra empresa, Quando a linha aponta para ele, Então a chave composta recusa', async () => {
     const { prescriptionId } = await seedPrescription();
+    // As duas empresas existem: só a chave composta pode recusar.
+    await db
+      .insert(schema.clinics)
+      .values({
+        id: 'outra-clinica-fk',
+        name: 'Outra',
+        createdAt: NOW,
+        createdBy: 'test-fixture',
+      })
+      .onConflictDoNothing();
 
     await expect(
       db.insert(schema.prescriptionSignatures).values({
         prescriptionId,
-        clinicId: 'outra-clinica',
+        clinicId: 'outra-clinica-fk',
         signedBy: 'x@y.com',
         signedPdf: null,
         signedPdfSha256: 'ab'.repeat(32),
@@ -233,7 +243,11 @@ describe('Feature: prova da assinatura do receituário (#958, ADR-119)', () => {
         pscProvider: 'vidaas',
         signedAt: NOW,
       }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({
+      cause: {
+        constraint: 'fk_prescription_signatures_prescription_clinic',
+      },
+    });
   });
 
   it('Dada chave trocada, Quando recifra, Então PDF e Subject passam para a chave nova', async () => {
