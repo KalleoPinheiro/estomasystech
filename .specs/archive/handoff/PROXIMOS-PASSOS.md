@@ -37,7 +37,7 @@ Não há P1 sem dependência aberto; se surgir, passa na frente de tudo. Quem pe
 
 | # | Item | Quem | Condição |
 | --- | --- | --- | --- |
-| 1 | **#958** PoC de assinatura digital ICP-Brasil no receituário ([ADR-119](../../../docs/adr/119-assinatura-digital-icp-brasil.md) aceito: integração OAuth2 direta por hash + PAdES `AD-RB`) | A | P2; em execução (núcleo PAdES/OAuth2 + migração `0109`). Credenciais de sandbox entram por variáveis de ambiente depois. |
+| 1 | **#958** PoC de assinatura digital ICP-Brasil no receituário ([ADR-119](../../../docs/adr/119-assinatura-digital-icp-brasil.md) aceito: integração OAuth2 direta por hash + PAdES `AD-RB`) | A | P2; parte 1 (PR `#1118`: motor PAdES, verificador AD-RB e cliente VIDaaS, sem rota nem tela) na `main`. Próximo: parte 2, classe 3 (migração aditiva `0109` com RLS + `FORCE`, PDF assinado cifrado com `DATA_ENCRYPTION_KEY`, rotas OAuth2 de início/callback, entrega e UI em `@still-void/ui`, limpeza na retenção de 20 anos, `docs/engineering/integrations/vidaas.md` e confirmar com a Valid o host de homologação de `VIDAAS_BASE_URL`). Credenciais de sandbox entram por variáveis de ambiente. |
 | 2 | **#815** passivo de complexidade, um PR por domínio restante (`relatorios` e `agenda` pagos; restam 33 arquivos em `acesso`, `pacientes-prontuario` e compartilhados no `biome.json`) | B | P3, sem dependência de informação externa; toca `biome.json` (classe 3, exige clique do dono no `aprovacao-classe-3`). |
 | 3 | **#975** prontuário: melhorar a edição da anotação | A | P2 visível; entra assim que o dono enviar o print/referência do que incomoda. |
 | 4 | **#968** + `EST-16` Google Agenda na produção | B | P1 operacional; entra assim que o dono enviar print e credenciais de produção. |
