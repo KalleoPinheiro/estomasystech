@@ -1819,30 +1819,39 @@ export const nursingPrescriptions = pgTable(
  * o volume do servidor não tem cifra de disco (ADR-015). A retenção zera o PDF
  * e tira o CPF do Subject (EQP-RN-08); número, datas e hashes ficam.
  */
-export const prescriptionSignatures = pgTable('prescription_signatures', {
-  prescriptionId: text('prescription_id')
-    .primaryKey()
-    .references(() => nursingPrescriptions.id),
-  clinicId: text('clinic_id')
-    .notNull()
-    .references(() => clinics.id),
-  signedBy: text('signed_by').notNull(),
-  signedPdf: text('signed_pdf'),
-  signedPdfSha256: text('signed_pdf_sha256').notNull(),
-  signerCertSubject: text('signer_cert_subject').notNull(),
-  signerCertSerial: text('signer_cert_serial').notNull(),
-  signerCertIssuer: text('signer_cert_issuer').notNull(),
-  signaturePolicy: text('signature_policy').notNull(),
-  pscProvider: text('psc_provider').notNull(),
-  signedAt: timestamp('signed_at', {
-    withTimezone: true,
-    mode: 'date',
-  }).notNull(),
-  tsaTimestampAt: timestamp('tsa_timestamp_at', {
-    withTimezone: true,
-    mode: 'date',
-  }),
-});
+export const prescriptionSignatures = pgTable(
+  'prescription_signatures',
+  {
+    prescriptionId: text('prescription_id')
+      .primaryKey()
+      .references(() => nursingPrescriptions.id),
+    clinicId: text('clinic_id')
+      .notNull()
+      .references(() => clinics.id),
+    signedBy: text('signed_by').notNull(),
+    signedPdf: text('signed_pdf'),
+    signedPdfSha256: text('signed_pdf_sha256').notNull(),
+    signerCertSubject: text('signer_cert_subject').notNull(),
+    signerCertSerial: text('signer_cert_serial').notNull(),
+    signerCertIssuer: text('signer_cert_issuer').notNull(),
+    signaturePolicy: text('signature_policy').notNull(),
+    pscProvider: text('psc_provider').notNull(),
+    signedAt: timestamp('signed_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+    tsaTimestampAt: timestamp('tsa_timestamp_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+  },
+  (table) => [
+    index('idx_prescription_signatures_clinic').on(
+      table.clinicId,
+      table.signedAt,
+    ),
+  ],
+);
 
 /**
  * Registro do curativo em etapas (#963, T1). As etapas vão cifradas num JSON

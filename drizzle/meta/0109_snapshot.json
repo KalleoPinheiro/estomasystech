@@ -1,5 +1,5 @@
 {
-  "id": "5a2173ee-6eb1-403d-b201-6426e7f7b35e",
+  "id": "ab1229b1-24bb-4a5b-9747-a990f5f22927",
   "prevId": "98a5cc60-e760-4fdb-9015-838e751dbb12",
   "version": "7",
   "dialect": "postgresql",
@@ -6323,7 +6323,29 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_prescription_signatures_clinic": {
+          "name": "idx_prescription_signatures_clinic",
+          "columns": [
+            {
+              "expression": "clinic_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "signed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "prescription_signatures_prescription_id_nursing_prescriptions_id_fk": {
           "name": "prescription_signatures_prescription_id_nursing_prescriptions_id_fk",
