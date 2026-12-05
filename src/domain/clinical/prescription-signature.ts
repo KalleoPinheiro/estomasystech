@@ -10,9 +10,15 @@ import { ForbiddenError, ValidationError } from '../shared/errors';
 export type SignaturePolicy = 'AD-RB' | 'AD-RT' | 'AD-RA';
 export type PscProvider = 'vidaas';
 
+/**
+ * Prova da assinatura (ADR-119 § 3): só metadados, nunca chave privada, PIN ou
+ * token. O PDF assinado anda à parte, cifrado em repouso.
+ */
 export interface PrescriptionSignatureMetadata {
   prescriptionId: string;
-  signedPdfKey: string | null;
+  /** Sujeito da sessão que concluiu a assinatura (a prescritora). */
+  signedBy: string;
+  /** SHA-256 (hex) do PDF final assinado. */
   signedPdfSha256: string;
   signerCertSubject: string;
   signerCertSerial: string;
@@ -78,6 +84,48 @@ export function resolveExpectedSignerCpf(clinic: {
     );
   }
   return normalizeCpf(clinic.cpf);
+}
+
+export interface SignerIdentity {
+  name: string | null;
+  registry: string | null;
+}
+
+const normalizeRegistry = (registry: string | null): string =>
+  (registry ?? '').replace(/[^0-9a-z]/gi, '').toUpperCase();
+
+const normalizeName = (name: string | null): string =>
+  (name ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * O nome e o conselho congelados no receituário são da titular do CPF (a
+ * autônoma, ADR-115)? Exige os dois iguais: sem conselho de um lado o caso é
+ * ambíguo (homônimas) e não assina.
+ */
+export function prescriberMatchesCertificateHolder(
+  frozen: SignerIdentity,
+  holder: SignerIdentity,
+): boolean {
+  const registry = normalizeRegistry(frozen.registry);
+  const name = normalizeName(frozen.name);
+  return (
+    registry !== '' &&
+    name !== '' &&
+    registry === normalizeRegistry(holder.registry) &&
+    name === normalizeName(holder.name)
+  );
+}
+
+/** O PDF não pode nomear uma profissional e levar o certificado de outra (ADR-119). */
+export function assertPrescriberIsCertificateHolder(
+  frozen: SignerIdentity,
+  holder: SignerIdentity,
+): void {
+  if (!prescriberMatchesCertificateHolder(frozen, holder)) {
+    throw new ForbiddenError(
+      'O receituário foi emitido em nome de outra profissional; só a titular do CPF cadastrado pode assiná-lo',
+    );
+  }
 }
 
 function splitSubjectRdns(subject: string): {

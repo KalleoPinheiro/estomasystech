@@ -44,6 +44,7 @@ import type {
   LabExamRepository,
   NursingPrescriptionRepository,
   OutcomeEvaluationRepository,
+  PrescriptionSignatureRepository,
 } from '@/domain/clinical/clinical-repositories';
 import type { ProfessionalPatientLinkRepository } from '@/domain/clinical/professional-patient-link';
 import type { ConsentRecordRepository } from '@/domain/consent/consent-record';
@@ -143,6 +144,7 @@ import { DrizzleSessionPackageRepository } from './persistence/drizzle/drizzle-p
 import { DrizzlePartnerRepository } from './persistence/drizzle/drizzle-partner-repository';
 import { DrizzlePartnerShareConsentRepository } from './persistence/drizzle/drizzle-partner-share-consent-repository';
 import { DrizzlePatientRepository } from './persistence/drizzle/drizzle-patient-repository';
+import { DrizzlePrescriptionSignatureRepository } from './persistence/drizzle/drizzle-prescription-signature-repository';
 import { DrizzleProducedSessionRepository } from './persistence/drizzle/drizzle-produced-session-repository';
 import { DrizzleProfessionalRepository } from './persistence/drizzle/drizzle-professional-repository';
 import { DrizzleReminderLogRepository } from './persistence/drizzle/drizzle-reminder-log-repository';
@@ -214,6 +216,7 @@ export interface Services {
   carePlanOutcomes: CarePlanOutcomeRepository;
   carePlanInterventions: CarePlanInterventionRepository;
   nursingPrescriptions: NursingPrescriptionRepository;
+  prescriptionSignatures: PrescriptionSignatureRepository;
   outcomeEvaluations: OutcomeEvaluationRepository;
   interventionRecords: InterventionRecordRepository;
   photoStorage: PhotoStorage;
@@ -470,6 +473,11 @@ function carePlanRepositories(
       clinicId,
     ),
     nursingPrescriptions: new DrizzleNursingPrescriptionRepository(
+      db,
+      clinicId,
+      cipher,
+    ),
+    prescriptionSignatures: new DrizzlePrescriptionSignatureRepository(
       db,
       clinicId,
       cipher,

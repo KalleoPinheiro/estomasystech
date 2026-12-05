@@ -23,6 +23,7 @@ import type {
   LabExamRepository,
   NursingPrescriptionRepository,
   OutcomeEvaluationRepository,
+  PrescriptionSignatureRepository,
 } from '@/domain/clinical/clinical-repositories';
 import type { ProfessionalPatientLinkRepository } from '@/domain/clinical/professional-patient-link';
 import type { ConsentRecordRepository } from '@/domain/consent/consent-record';
@@ -115,6 +116,7 @@ export interface TransactionScope {
   carePlanOutcomes: CarePlanOutcomeRepository;
   carePlanInterventions: CarePlanInterventionRepository;
   nursingPrescriptions: NursingPrescriptionRepository;
+  prescriptionSignatures: PrescriptionSignatureRepository;
   outcomeEvaluations: OutcomeEvaluationRepository;
   interventionRecords: InterventionRecordRepository;
   nursingDiagnoses: NursingDiagnosisRepository;

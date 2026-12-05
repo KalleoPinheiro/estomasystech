@@ -10,7 +10,7 @@ import {
   Textarea,
 } from '@still-void/ui/react';
 import { useToast } from '@still-void/ui/react/client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import {
   EmptyState,
@@ -42,6 +42,7 @@ import {
   pesSentence,
 } from '@/lib/format';
 import { useApiQuery } from '@/lib/use-api-query';
+import { signatureReturnPlan } from '../signature-return';
 import {
   addCarePlanDiagnosis,
   evaluateCarePlanOutcome,
@@ -75,6 +76,11 @@ export function CarePlansSection({
 }: CarePlansSectionProps) {
   const [creating, setCreating] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+  // Retorno da assinatura ICP-Brasil (#958): abre o plano para o aviso aparecer.
+  useEffect(() => {
+    const plan = signatureReturnPlan();
+    if (plan) setExpanded(plan);
+  }, []);
 
   return (
     <div className="flex flex-col gap-4">

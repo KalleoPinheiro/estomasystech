@@ -1809,6 +1809,57 @@ export const nursingPrescriptions = pgTable(
       table.clinicId,
       table.patientId,
     ),
+    // Alvo da chave composta de `prescription_signatures` (#958, mesmo padrão do ADR-110).
+    uniqueIndex('uq_nursing_prescriptions_id_clinic').on(
+      table.id,
+      table.clinicId,
+    ),
+  ],
+);
+
+/**
+ * Assinatura ICP-Brasil do receituário (#958, ADR-119). Uma por receituário
+ * (a chave é o próprio receituário). O PDF assinado e o Subject do certificado
+ * (que traz o CPF da signatária) vão cifrados com a chave de dados (ADR-006):
+ * o volume do servidor não tem cifra de disco (ADR-015). A retenção zera o PDF
+ * e tira o CPF do Subject (EQP-RN-08); número, datas e hashes ficam.
+ */
+export const prescriptionSignatures = pgTable(
+  'prescription_signatures',
+  {
+    prescriptionId: text('prescription_id').primaryKey(),
+    clinicId: text('clinic_id')
+      .notNull()
+      .references(() => clinics.id),
+    signedBy: text('signed_by').notNull(),
+    signedPdf: text('signed_pdf'),
+    signedPdfSha256: text('signed_pdf_sha256').notNull(),
+    signerCertSubject: text('signer_cert_subject').notNull(),
+    signerCertSerial: text('signer_cert_serial').notNull(),
+    signerCertIssuer: text('signer_cert_issuer').notNull(),
+    signaturePolicy: text('signature_policy').notNull(),
+    pscProvider: text('psc_provider').notNull(),
+    signedAt: timestamp('signed_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+    tsaTimestampAt: timestamp('tsa_timestamp_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+  },
+  (table) => [
+    index('idx_prescription_signatures_clinic').on(
+      table.clinicId,
+      table.signedAt,
+    ),
+    // Chave composta com a empresa: a assinatura não aponta para receituário de
+    // outra empresa (a FK do Postgres não passa pela RLS).
+    foreignKey({
+      name: 'fk_prescription_signatures_prescription_clinic',
+      columns: [table.prescriptionId, table.clinicId],
+      foreignColumns: [nursingPrescriptions.id, nursingPrescriptions.clinicId],
+    }),
   ],
 );
 

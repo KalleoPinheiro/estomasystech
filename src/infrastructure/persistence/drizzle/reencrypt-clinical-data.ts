@@ -19,6 +19,7 @@ import {
   outcomeEvaluations,
   patientLabExams,
   patients,
+  prescriptionSignatures,
   waitlistEntries,
 } from './schema';
 
@@ -144,6 +145,16 @@ export const CIPHERED_TABLES: readonly CipheredTable[] = [
     table: nursingPrescriptions,
     key: nursingPrescriptions.id,
     columns: { content: nursingPrescriptions.content },
+  },
+  {
+    // PDF assinado (Base64) e Subject com o CPF da signatária (#958, ADR-119).
+    name: 'prescription_signatures',
+    table: prescriptionSignatures,
+    key: prescriptionSignatures.prescriptionId,
+    columns: {
+      signedPdf: prescriptionSignatures.signedPdf,
+      signerCertSubject: prescriptionSignatures.signerCertSubject,
+    },
   },
   {
     name: 'invoice_payments',

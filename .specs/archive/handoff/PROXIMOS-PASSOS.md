@@ -1,6 +1,6 @@
 # Próximos passos (fila única de passagem de bastão, ADR-109)
 
-Atualizada em 2026-12-04, depois da v0.17.0, com o backlog da v0.18.0. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
+Atualizada em 2026-12-05 (#958 parte 2), depois da v0.17.0, com o backlog da v0.18.0. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
 PR (tira o que entregou, move o que mudou, acrescenta o que surgiu). Curto, em lista, sem nome de fornecedor.
 O remoto e as issues valem se divergirem; quem notar corrige aqui.
 Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
@@ -9,7 +9,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 ## Estado
 
 - **Produção:** v0.17.0, publicada em 2026-12-04 (`e4e52ace`): anamnese estruturada em 4 partes (`#967` / `#1107` a `#1110`, migrações aditivas `0107` e `0108`, `PRO-RN-58` a `PRO-RN-61`), refinamento dos filtros da agenda (`#974` / `#1106`), correção da corrida no teste do canal de e-mail (`#933` / `#1099`), passivo de complexidade em 3 domínios (`#815`: `financeiro`, `equipe-parceiros` e `portal`, restam 44 arquivos) e discovery/ADR-119 de assinatura digital ICP-Brasil (`#958` / `#1111`, proposto, sem código). Issues `#933`, `#974` e `#967` fechadas à mão e sincronizadas em `Em produção` no Linear. Antes: v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30), v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
-- **Na `main`, fora da produção:** `#976` discovery de medição de ferida com instrumento externo ([ADR-120](../../../docs/adr/120-medicao-ferida-cutimed-wound-navigator.md) aceito em 2026-12-04: não integrar agora); `#815` passivo de complexidade pago em `relatorios` (#1115) e `agenda` (10 arquivos, #1116; restam 33 arquivos em `biome.json`). Última migração `0108`; a próxima livre é `0109` (reservar na issue).
+- **Na `main`, fora da produção:** `#976` discovery de medição de ferida com instrumento externo ([ADR-120](../../../docs/adr/120-medicao-ferida-cutimed-wound-navigator.md) aceito em 2026-12-04: não integrar agora); `#815` passivo de complexidade pago em `relatorios` (#1115) e `agenda` (10 arquivos, #1116; restam 33 arquivos em `biome.json`). Última migração `0109` (`prescription_signatures`, #958); a próxima livre é `0110` (reservar na issue).
 - **Release deploy** verifica a integridade (cifra, RLS e papéis) antes do backup: o dono não roda mais o script antes do clique.
 - **O que entrou na v0.16.0:** 2FA opcional para toda a equipe e desativação pela própria pessoa (`#1090`, ADR-118, sem migração) e título do diálogo no celular (`#1092`).
 - **O que entrou na v0.15.0:** timbre da clínica nos documentos e nos PDFs (`#965`, `#1077`, `0103`), resumo da estomia na parte
@@ -37,7 +37,7 @@ Não há P1 sem dependência aberto; se surgir, passa na frente de tudo. Quem pe
 
 | # | Item | Quem | Condição |
 | --- | --- | --- | --- |
-| 1 | **#958** PoC de assinatura digital ICP-Brasil no receituário ([ADR-119](../../../docs/adr/119-assinatura-digital-icp-brasil.md) aceito: integração OAuth2 direta por hash + PAdES `AD-RB`) | A | P2; parte 1 (PR `#1118`: motor PAdES, verificador AD-RB e cliente VIDaaS, sem rota nem tela) na `main`. Próximo: parte 2, classe 3 (migração aditiva `0109` com RLS + `FORCE`, PDF assinado cifrado com `DATA_ENCRYPTION_KEY`, rotas OAuth2 de início/callback, entrega e UI em `@still-void/ui`, limpeza na retenção de 20 anos, `docs/engineering/integrations/vidaas.md` e confirmar com a Valid o host de homologação de `VIDAAS_BASE_URL`). Credenciais de sandbox entram por variáveis de ambiente. |
+| 1 | **#958** assinatura ICP-Brasil no receituário ([ADR-119](../../../docs/adr/119-assinatura-digital-icp-brasil.md)) | A | Partes 1 (`#1118`) e 2 (classe 3: migração `0109`, rotas OAuth2, UI, retenção, [`vidaas.md`](../../../docs/engineering/integrations/vidaas.md), `PRO-RN-62`) entregues; recurso **desligado** até o credenciamento na Valid. Próximos: validar ponta a ponta em homologação com as credenciais, depois `AD-RT` (carimbo do tempo) e CPF por profissional para clínica com várias profissionais (fase 2). |
 | 2 | **#815** passivo de complexidade, um PR por domínio restante (`relatorios` e `agenda` pagos; restam 33 arquivos em `acesso`, `pacientes-prontuario` e compartilhados no `biome.json`) | B | P3, sem dependência de informação externa; toca `biome.json` (classe 3, exige clique do dono no `aprovacao-classe-3`). |
 | 3 | **#975** prontuário: melhorar a edição da anotação | A | P2 visível; entra assim que o dono enviar o print/referência do que incomoda. |
 | 4 | **#968** + `EST-16` Google Agenda na produção | B | P1 operacional; entra assim que o dono enviar print e credenciais de produção. |
@@ -52,7 +52,7 @@ Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main
 
 ## Espera o dono
 
-- **#958** (PoC de assinatura ICP-Brasil no receituário, ADR-119): credenciais de sandbox/homologação do provedor em nuvem após credenciamento para validar emissão ponta a ponta em homologação.
+- **#958** (assinatura ICP-Brasil no receituário, ADR-119): credenciamento na Valid e, depois, as variáveis `VIDAAS_CLIENT_ID`, `VIDAAS_CLIENT_SECRET`, `VIDAAS_BASE_URL` (host confirmado pela Valid) e `ICP_BRASIL_TRUST_ANCHORS` na staging, com o retorno `<APP_URL>/api/care-plans/assinatura-icp/callback` registrado na Valid ([`vidaas.md`](../../../docs/engineering/integrations/vidaas.md)).
 - **#376** (parecer jurídico, condição para paciente real), **#654** (rotina mensal de 2026-11, ainda aberta) e `EST-16` (credenciais do Google Agenda em produção).
 - Prints da **#975** e **#968**.
 - Atualizar o proxy da borda em horário calmo e endurecer o SSH do VPS, conforme combinado (`#867` fechada em 2026-11-15; reabrir se ainda não foi feito).

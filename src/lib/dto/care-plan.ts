@@ -228,6 +228,10 @@ export interface PrescriptionSummaryDto {
   id: string;
   documentNumber: string;
   issuedAt: string;
+  /** Assinado com certificado ICP-Brasil (#958): quando. Ausente se não assinado. */
+  signedAt?: string;
+  /** Quem vê pode assinar agora (a prescritora, com o recurso ligado). */
+  canSign?: true;
 }
 
 /** Meta do plano com a situação de hoje (#966, PRO-RN-56). */

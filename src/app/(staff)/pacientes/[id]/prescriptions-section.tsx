@@ -1,19 +1,37 @@
 'use client';
 
-import { Button, Textarea } from '@still-void/ui/react';
+import { Badge, Button, Textarea } from '@still-void/ui/react';
 import { useToast } from '@still-void/ui/react/client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ErrorAlert } from '@/components/feedback';
 import { apiFetch } from '@/lib/client';
 import type { PrescriptionSummaryDto } from '@/lib/dto';
 import { formatDateTime } from '@/lib/format';
 import { useApiQuery } from '@/lib/use-api-query';
+import { consumeSignatureReturn } from '../signature-return';
 
 /** Mesmo limite do domínio (`PRESCRIPTION_FREE_TEXT_MAX`), sem puxar o domínio para o cliente. */
 const FREE_TEXT_MAX = 2000;
 
 const downloadUrl = (planId: string, prescriptionId: string) =>
   `/api/care-plans/${planId}/receituarios/${prescriptionId}`;
+
+export { SIGNATURE_RESULT_MESSAGES } from '../signature-return';
+
+/** Avisa o resultado do retorno do VIDaaS deste plano (#958). */
+function useSignatureResult(planId: string, onSigned: () => void) {
+  const { toast } = useToast();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: roda só ao montar; o resultado do retorno vem uma vez, na URL.
+  useEffect(() => {
+    const result = consumeSignatureReturn(planId);
+    if (!result) return;
+    if (result.ok) onSigned();
+    toast({
+      description: result.message,
+      variant: result.ok ? 'success' : 'danger',
+    });
+  }, []);
+}
 
 /**
  * Receituário de enfermagem (#956, ADR-116): emitir grava o que vai impresso
@@ -31,7 +49,29 @@ export function PrescriptionsSection({ planId }: { planId: string }) {
   );
   const [freeText, setFreeText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [signing, setSigning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useSignatureResult(planId, refresh);
+
+  // Assinatura ICP-Brasil (#958): o servidor devolve a URL do VIDaaS e a
+  // profissional autoriza no aplicativo; o retorno traz o resultado na URL.
+  const sign = async (prescriptionId: string) => {
+    setSigning(prescriptionId);
+    setError(null);
+    try {
+      const { authorizeUrl } = await apiFetch<{ authorizeUrl: string }>(
+        `${downloadUrl(planId, prescriptionId)}/assinatura`,
+        { method: 'POST' },
+      );
+      // Mesma aba: o PSC devolve para o retorno, que volta a esta ficha.
+      window.open(authorizeUrl, '_self');
+    } catch (err) {
+      setSigning(null);
+      setError(
+        err instanceof Error ? err.message : 'Erro ao iniciar a assinatura',
+      );
+    }
+  };
 
   const issue = async () => {
     setSaving(true);
@@ -95,19 +135,43 @@ export function PrescriptionsSection({ planId }: { planId: string }) {
       </Button>
       {listError && <ErrorAlert message={listError} onRetry={refresh} />}
       {issued && issued.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm">
+        <ul className="flex flex-col gap-2 text-sm">
           {issued.map((prescription) => (
-            <li key={prescription.id}>
+            <li
+              key={prescription.id}
+              className="flex flex-wrap items-center gap-x-2 gap-y-1"
+            >
               <a
                 href={downloadUrl(planId, prescription.id)}
                 download
                 className="font-medium text-accent-ink hover:underline"
               >
                 {prescription.documentNumber}
-              </a>{' '}
+              </a>
               <span className="text-ink-3">
                 emitido em {formatDateTime(prescription.issuedAt)}
               </span>
+              {prescription.signedAt && (
+                <Badge
+                  variant="secondary"
+                  title={`Assinado em ${formatDateTime(prescription.signedAt)}`}
+                >
+                  Assinado ICP-Brasil
+                </Badge>
+              )}
+              {prescription.canSign && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={signing !== null}
+                  onClick={() => sign(prescription.id)}
+                >
+                  {signing === prescription.id
+                    ? 'Abrindo o certificado…'
+                    : 'Assinar com certificado digital'}
+                </Button>
+              )}
             </li>
           ))}
         </ul>

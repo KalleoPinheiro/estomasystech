@@ -54,6 +54,7 @@ import {
   type BlindIndexSource,
   DrizzlePatientRepository,
 } from './drizzle-patient-repository';
+import { DrizzlePrescriptionSignatureRepository } from './drizzle-prescription-signature-repository';
 import { DrizzleProducedSessionRepository } from './drizzle-produced-session-repository';
 import { DrizzleProfessionalRepository } from './drizzle-professional-repository';
 import { DrizzleScheduleAvailabilityRepository } from './drizzle-schedule-availability-repository';
@@ -113,6 +114,11 @@ export class DrizzleTransactionManager implements TransactionManager {
         this.clinicId,
       ),
       nursingPrescriptions: new DrizzleNursingPrescriptionRepository(
+        tx,
+        this.clinicId,
+        this.cipher,
+      ),
+      prescriptionSignatures: new DrizzlePrescriptionSignatureRepository(
         tx,
         this.clinicId,
         this.cipher,
