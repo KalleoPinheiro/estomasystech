@@ -78,6 +78,7 @@ Matriz de casos de exceção por domínio ([ADR-049](adr/049-matriz-de-excecoes-
 | [`engineering/integrations/retencao.md`](engineering/integrations/retencao.md) | disparo externo da retenção e anonimização (#294) |
 | [`engineering/integrations/alertas.md`](engineering/integrations/alertas.md) | cron de alertas por e-mail ao operador (#212) |
 | [`engineering/integrations/glitchtip.md`](engineering/integrations/glitchtip.md) | error tracking self-hosted sem dado pessoal (#212) |
+| [`engineering/integrations/vidaas.md`](engineering/integrations/vidaas.md) | assinatura ICP-Brasil do receituário pelo VIDaaS (#958) |
 
 ## Decisões
 

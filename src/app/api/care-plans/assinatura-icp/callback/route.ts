@@ -1,7 +1,10 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { getRepositories } from '@/infrastructure/container';
 import { SIGNATURE_CALLBACK_PATH } from '@/infrastructure/signature/signature-config';
+import { assertClinicalResourceAccessible } from '@/lib/auth/clinical-resource-scope';
 import { publicBaseUrl } from '@/lib/auth/google-calendar-oauth';
 import { requireStaffSession } from '@/lib/auth/require-session';
+import { sessionScope } from '@/lib/auth/tenant-scope';
 import { logError } from '@/lib/log-error';
 import {
   completePrescriptionSigning,
@@ -64,6 +67,18 @@ export async function GET(request: NextRequest) {
   );
   if (!flow)
     return redirectFor(request, { ok: false, reason: 'fluxo_invalido' });
+
+  try {
+    // R4 no handler (#186): o plano do fluxo precisa seguir ao alcance de quem volta.
+    await assertClinicalResourceAccessible(
+      guard.session,
+      'carePlan',
+      flow.carePlanId,
+      await getRepositories(sessionScope(guard.session)),
+    );
+  } catch {
+    return redirectFor(request, { ok: false, reason: 'nao_permitido' }, flow);
+  }
 
   const params = request.nextUrl.searchParams;
   try {

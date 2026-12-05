@@ -152,6 +152,8 @@ describe('Feature: início da assinatura pela rota (#958)', () => {
       'https://hml.vidaas.test/v0/oauth/authorize',
     );
     expect(url.searchParams.get('scope')).toBe('single_signature');
+    expect(url.searchParams.has('login_hint')).toBe(false);
+    expect(body.data.authorizeUrl).not.toContain(CPF);
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
     expect(url.searchParams.get('redirect_uri')).toBe(
       `https://app.test${SIGNATURE_CALLBACK_PATH}`,
@@ -248,6 +250,24 @@ describe('Feature: retorno do PSC pela rota (#958)', () => {
     const brokenUrl = new URL(broken.headers.get('location') ?? '');
     expect(brokenUrl.pathname).toBe(`/pacientes/${patientId}`);
     expect(brokenUrl.searchParams.get('motivo')).toBe('falha_provedor');
+  });
+
+  it('Dado profissional sem vínculo com o paciente do plano, Quando retorna, Então nao_permitido sem concluir (R4)', async () => {
+    enable();
+    const { planId, patientId, prescription } = await seed();
+    completion.result = new Error('não deveria concluir');
+
+    const response = await returnWith(
+      'code=c&state=estado',
+      flowFor(planId, patientId, prescription.id),
+      cookieHeaderFor('profissional', SIGNER, CLINIC, 'prof-sem-vinculo'),
+    );
+
+    expect(
+      new URL(response.headers.get('location') ?? '').searchParams.get(
+        'motivo',
+      ),
+    ).toBe('nao_permitido');
   });
 
   it('Dado sem sessão, Quando retorna, Então 401 sem redirecionar', async () => {

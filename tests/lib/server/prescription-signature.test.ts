@@ -160,7 +160,6 @@ describe('Feature: início da assinatura ICP-Brasil do receituário (#958)', () 
         .update(flow.codeVerifier)
         .digest('base64url'),
       redirectUri: 'https://app.test/api/care-plans/assinatura-icp/callback',
-      loginHintCpf: CPF,
     });
     expect(flow).toMatchObject({
       subject: SIGNER,

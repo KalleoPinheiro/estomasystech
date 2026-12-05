@@ -168,7 +168,8 @@ export async function beginPrescriptionSigning(
   config: PrescriptionSigningConfig,
   now: Date = new Date(),
 ): Promise<{ authorizeUrl: string; sealedFlow: string }> {
-  const { prescription, expectedCpf } = await loadSignable(
+  // O CPF já é exigido aqui (autônoma com CPF), mas só é comparado no retorno.
+  const { prescription } = await loadSignable(
     session,
     carePlanId,
     prescriptionId,
@@ -182,7 +183,7 @@ export async function beginPrescriptionSigning(
     state,
     codeChallenge,
     redirectUri: config.redirectUri,
-    loginHintCpf: expectedCpf,
+    // Sem `login_hint`: o CPF ficaria na URL (histórico do navegador e logs).
   });
   const sealedFlow = sealSignatureFlow({
     state,

@@ -1,7 +1,10 @@
 import type { NextRequest } from 'next/server';
+import { getRepositories } from '@/infrastructure/container';
 import { SIGNATURE_CALLBACK_PATH } from '@/infrastructure/signature/signature-config';
 import { fail, handleRequest } from '@/lib/api-response';
+import { assertClinicalResourceAccessible } from '@/lib/auth/clinical-resource-scope';
 import { requireStaffSession } from '@/lib/auth/require-session';
+import { sessionScope } from '@/lib/auth/tenant-scope';
 import {
   beginPrescriptionSigning,
   SIGNATURE_FLOW_COOKIE,
@@ -30,6 +33,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
   let sealed: string | null = null;
   const response = await handleRequest(async () => {
     const { id, prescriptionId } = await context.params;
+    // R4 no handler (#186): Profissional sem vínculo com o paciente do plano = 404.
+    await assertClinicalResourceAccessible(
+      guard.session,
+      'carePlan',
+      id,
+      await getRepositories(sessionScope(guard.session)),
+    );
     const started = await beginPrescriptionSigning(
       guard.session,
       id,
