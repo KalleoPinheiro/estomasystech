@@ -26,6 +26,7 @@ import {
  */
 
 const OID_SIGNED_DATA = '1.2.840.113549.1.7.2';
+const OID_CONTENT_TYPE = '1.2.840.113549.1.9.3';
 const OID_MESSAGE_DIGEST = '1.2.840.113549.1.9.4';
 const OID_SIGNING_CERT_V2 = '1.2.840.113549.1.9.16.2.47';
 const OID_SIG_POLICY_ID = '1.2.840.113549.1.9.16.2.15';
@@ -49,6 +50,8 @@ const SIG_ALGS_BY_HASH: Readonly<
     '1.2.840.113549.1.1.1',
   ]),
 };
+
+const MAX_CHAIN_DEPTH = 6;
 
 const ICP_BRASIL_POLICY_PREFIXES = [
   '2.16.76.1.7.1.11.',
@@ -130,6 +133,20 @@ function selectSignerCert(
   throw new Error('Certificado do signatário não encontrado no bloco CMS');
 }
 
+/**
+ * ESSCertIDv2 (RFC 5035): `hashAlgorithm` é opcional e vale SHA-256 quando
+ * ausente; declarado e fora da lista suportada, o atributo é recusado.
+ */
+function essCertIdHashAlgorithm(
+  fields: readonly { tag: number; content: Uint8Array }[],
+): 'sha256' | 'sha512' | undefined {
+  const algNode = fields[0];
+  if (algNode?.tag !== 0x30) return 'sha256';
+  return HASH_ALG_BY_OID[
+    decodeOid(readDerChildren(algNode.content)[0].content)
+  ];
+}
+
 function validateEssSigningCertV2(
   valuesSetContent: Uint8Array,
   signerCertDer: Uint8Array,
@@ -138,12 +155,12 @@ function validateEssSigningCertV2(
     const signingCertSeq = readDerChildren(valuesSetContent)[0];
     const certsSeq = readDerChildren(signingCertSeq.content)[0];
     const essCertId = readDerChildren(certsSeq.content)[0];
-    const certHashNode = readDerChildren(essCertId.content).find(
-      (n) => n.tag === 0x04,
-    );
-    if (!certHashNode) return false;
+    const fields = readDerChildren(essCertId.content);
+    const hashAlgorithm = essCertIdHashAlgorithm(fields);
+    const certHashNode = fields.find((n) => n.tag === 0x04);
+    if (!hashAlgorithm || !certHashNode) return false;
     const expected = new Uint8Array(
-      createHash('sha256').update(signerCertDer).digest(),
+      createHash(hashAlgorithm).update(signerCertDer).digest(),
     );
     return bytesEqual(certHashNode.content, expected);
   } catch {
@@ -162,43 +179,85 @@ function isSupportedIcpPolicy(valuesSetContent: Uint8Array): boolean {
   }
 }
 
-function readAdRbSignedAttributes(
+/** Indexa os atributos assinados por OID; atributo repetido é recusado. */
+function indexSignedAttributes(
   signedAttrsContent: Uint8Array,
-  signerCertDer: Uint8Array,
-): Uint8Array {
-  let messageDigest: Uint8Array | null = null;
-  let certV2Valid = false;
-  let policyValid = false;
-
+): Map<string, Uint8Array> {
+  const byOid = new Map<string, Uint8Array>();
   for (const attr of readDerChildren(signedAttrsContent)) {
     const [oidNode, valuesSet] = readDerChildren(attr.content);
     const oid = decodeOid(oidNode.content);
-    if (oid === OID_MESSAGE_DIGEST) {
-      messageDigest = readDerChildren(valuesSet.content)[0].content;
-    } else if (oid === OID_SIGNING_CERT_V2) {
-      certV2Valid = validateEssSigningCertV2(valuesSet.content, signerCertDer);
-    } else if (oid === OID_SIG_POLICY_ID) {
-      policyValid = isSupportedIcpPolicy(valuesSet.content);
+    if (byOid.has(oid)) {
+      throw new Error('Atributo assinado repetido na assinatura CMS');
     }
+    byOid.set(oid, valuesSet.content);
   }
+  return byOid;
+}
 
-  if (!messageDigest) {
-    throw new Error('Atributo messageDigest ausente na assinatura CMS');
+/** RFC 5652 § 5.3/§ 11: `messageDigest` e `content-type` têm um único valor. */
+function singleAttributeValue(
+  attrs: ReadonlyMap<string, Uint8Array>,
+  oid: string,
+  name: string,
+): { tag: number; content: Uint8Array } {
+  const valuesContent = attrs.get(oid);
+  if (!valuesContent) {
+    throw new Error(`Atributo ${name} ausente na assinatura CMS`);
   }
-  if (!certV2Valid) {
+  const values = readDerChildren(valuesContent);
+  if (values.length !== 1) {
+    throw new Error(`Atributo ${name} precisa de exatamente um valor no CMS`);
+  }
+  return values[0];
+}
+
+/** OID do `eContentType` do `encapContentInfo`, ou `null` se malformado. */
+function encapContentTypeOid(encapContentInfo: {
+  content: Uint8Array;
+}): string | null {
+  const oidNode = readDerChildren(encapContentInfo.content)[0];
+  return oidNode?.tag === 0x06 ? decodeOid(oidNode.content) : null;
+}
+
+function readAdRbSignedAttributes(
+  signedAttrsContent: Uint8Array,
+  signerCertDer: Uint8Array,
+  encapContentInfo: { content: Uint8Array },
+): Uint8Array {
+  const attrs = indexSignedAttributes(signedAttrsContent);
+  const messageDigest = singleAttributeValue(
+    attrs,
+    OID_MESSAGE_DIGEST,
+    'messageDigest',
+  );
+  const contentType = singleAttributeValue(
+    attrs,
+    OID_CONTENT_TYPE,
+    'content-type',
+  );
+  const signedType =
+    contentType.tag === 0x06 ? decodeOid(contentType.content) : null;
+  if (!signedType || signedType !== encapContentTypeOid(encapContentInfo)) {
+    throw new Error('Atributo content-type diverge do eContentType do CMS');
+  }
+  const certV2 = attrs.get(OID_SIGNING_CERT_V2);
+  if (!certV2 || !validateEssSigningCertV2(certV2, signerCertDer)) {
     throw new Error('Atributo signingCertificateV2 ausente ou incompatível');
   }
-  if (!policyValid) {
+  const policy = attrs.get(OID_SIG_POLICY_ID);
+  if (!policy || !isSupportedIcpPolicy(policy)) {
     throw new Error(
       'Política de assinatura ICP-Brasil ausente ou não suportada',
     );
   }
-  return messageDigest;
+  return messageDigest.content;
 }
 
 function extractSignerInfoNode(signedDataContent: Uint8Array): {
   certs: X509Certificate[];
   signerInfo: { content: Uint8Array };
+  encapContentInfo: { content: Uint8Array };
 } {
   const children = readDerChildren(signedDataContent);
   const certsNode = children.find((n) => n.tag === 0xa0);
@@ -216,7 +275,8 @@ function extractSignerInfoNode(signedDataContent: Uint8Array): {
   if (!signerInfo) {
     throw new Error('SignerInfo ausente no SignedData CMS');
   }
-  return { certs, signerInfo };
+  // SignedData: version digestAlgorithms encapContentInfo [0]certs ... signerInfos
+  return { certs, signerInfo, encapContentInfo: children[2] };
 }
 
 function parseCmsSignedData(cmsDer: Uint8Array): ParsedCms {
@@ -226,7 +286,9 @@ function parseCmsSignedData(cmsDer: Uint8Array): ParsedCms {
     throw new Error('Bloco CMS não é SignedData');
   }
   const signedData = readDerNode(signedDataWrapper.content);
-  const { certs, signerInfo } = extractSignerInfoNode(signedData.content);
+  const { certs, signerInfo, encapContentInfo } = extractSignerInfoNode(
+    signedData.content,
+  );
   const siFields = readDerChildren(signerInfo.content);
   const signerCert = selectSignerCert(certs, siFields[1]);
   const digestOid = decodeOid(readDerChildren(siFields[2].content)[0].content);
@@ -255,10 +317,37 @@ function parseCmsSignedData(cmsDer: Uint8Array): ParsedCms {
     messageDigest: readAdRbSignedAttributes(
       signedAttrsNode.content,
       signerCert.raw,
+      encapContentInfo,
     ),
     verifyPayload: wrapDerNode(0x31, signedAttrsNode.content),
     signature: signatureNode.content,
   };
+}
+
+/**
+ * Busca em profundidade: qualquer emissor elegível (AC, vigente, assinou o
+ * elo atual) pode levar à raiz configurada; um beco sem saída não reprova uma
+ * cadeia válida. A profundidade limita laços (AC autoemitida fora das raízes).
+ */
+function reachesTrustedRoot(
+  current: X509Certificate,
+  pool: readonly X509Certificate[],
+  roots: readonly X509Certificate[],
+  now: Date,
+  depth: number,
+): boolean {
+  const issued = (candidate: X509Certificate) =>
+    candidate.ca &&
+    isCertValidAt(candidate, now) &&
+    current.checkIssued(candidate) &&
+    current.verify(candidate.publicKey);
+  if (roots.some(issued)) return true;
+  if (depth >= MAX_CHAIN_DEPTH) return false;
+  return pool.some(
+    (candidate) =>
+      issued(candidate) &&
+      reachesTrustedRoot(candidate, pool, roots, now, depth + 1),
+  );
 }
 
 function assertChainTrusted(
@@ -271,31 +360,11 @@ function assertChainTrusted(
     throw new Error('Âncoras de confiança ICP-Brasil são obrigatórias');
   }
   const roots = trustedCaPems.map((pem) => new X509Certificate(pem));
-  const pool = [...embeddedCerts, ...roots];
-  let current = leaf;
-  for (let depth = 0; depth < 6; depth += 1) {
-    const trustedRoot = roots.find(
-      (root) =>
-        root.ca &&
-        isCertValidAt(root, now) &&
-        current.checkIssued(root) &&
-        current.verify(root.publicKey),
+  if (!reachesTrustedRoot(leaf, [...embeddedCerts, ...roots], roots, now, 0)) {
+    throw new Error(
+      'Cadeia do certificado não confia nas ACs ICP-Brasil configuradas',
     );
-    if (trustedRoot) return;
-    const issuer = pool.find(
-      (candidate) =>
-        candidate.ca &&
-        isCertValidAt(candidate, now) &&
-        candidate.serialNumber !== current.serialNumber &&
-        current.checkIssued(candidate) &&
-        current.verify(candidate.publicKey),
-    );
-    if (!issuer) break;
-    current = issuer;
   }
-  throw new Error(
-    'Cadeia do certificado não confia nas ACs ICP-Brasil configuradas',
-  );
 }
 
 function resolveVerifiedDigest(

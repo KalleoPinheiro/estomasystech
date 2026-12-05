@@ -241,6 +241,12 @@ export function createTestIcpIdentity(options: {
   };
 }
 
+const CERT_HASH_ALG_OIDS = {
+  sha256: '2.16.840.1.101.3.4.2.1',
+  sha512: '2.16.840.1.101.3.4.2.3',
+  unsupported: '1.3.14.3.2.26',
+} as const;
+
 export function buildFakeCmsSignedData(options: {
   digest: Uint8Array;
   signerCert: X509Certificate;
@@ -256,6 +262,18 @@ export function buildFakeCmsSignedData(options: {
   malformedSigPolicy?: boolean;
   sigPolicyOid?: string;
   wrongIssuerSerial?: number;
+  /** `signer-last` grava o certificado da signatária depois dos `extraCerts`. */
+  certsOrder?: 'signer-first' | 'signer-last';
+  /** `null` omite o atributo content-type; string troca o OID declarado. */
+  contentTypeOid?: string | null;
+  /** Valor bruto do atributo content-type (ex.: tag que não é OID). */
+  rawContentTypeValue?: Uint8Array;
+  /** `encapContentInfo` bruto do SignedData. */
+  rawEncapContentInfo?: Uint8Array;
+  duplicateMessageDigest?: boolean;
+  multiValueMessageDigest?: boolean;
+  /** Declara `hashAlgorithm` no ESSCertIDv2 (ausente = padrão SHA-256). */
+  certHashAlgorithm?: 'sha256' | 'sha512' | 'unsupported';
 }): Uint8Array {
   const alg = options.hashAlgorithm ?? 'sha256';
   const digestAlgOid =
@@ -264,32 +282,51 @@ export function buildFakeCmsSignedData(options: {
     alg === 'sha512' ? '1.2.840.113549.1.1.13' : '1.2.840.113549.1.1.11';
   const digestAlgId = derAlgId(digestAlgOid);
 
-  const attrs: Uint8Array[] = [
-    derSequence(
-      derOid('1.2.840.113549.1.9.3'),
-      derSet(derOid('1.2.840.113549.1.7.1')),
-    ),
-    derSequence(
-      derOid('1.2.840.113549.1.9.4'),
-      derSet(derNode(0x04, options.overrideDigest ?? options.digest)),
-    ),
-  ];
+  const digestValue = derNode(0x04, options.overrideDigest ?? options.digest);
+  const messageDigestAttr = derSequence(
+    derOid('1.2.840.113549.1.9.4'),
+    options.multiValueMessageDigest
+      ? derSet(digestValue, derNode(0x04, new Uint8Array(32)))
+      : derSet(digestValue),
+  );
+  const attrs: Uint8Array[] = [messageDigestAttr];
+  if (options.duplicateMessageDigest) attrs.push(messageDigestAttr);
+  if (options.contentTypeOid !== null) {
+    attrs.push(
+      derSequence(
+        derOid('1.2.840.113549.1.9.3'),
+        derSet(
+          options.rawContentTypeValue ??
+            derOid(options.contentTypeOid ?? '1.2.840.113549.1.7.1'),
+        ),
+      ),
+    );
+  }
   if (!options.omitSigningCertV2) {
+    const certHashAlg =
+      options.certHashAlgorithm === 'sha512' ? 'sha512' : 'sha256';
     const certHash =
       options.overrideCertHash ??
       new Uint8Array(
-        createHash('sha256').update(options.signerCert.raw).digest(),
+        createHash(certHashAlg).update(options.signerCert.raw).digest(),
       );
+    const declaredAlg = options.certHashAlgorithm
+      ? [derAlgId(CERT_HASH_ALG_OIDS[options.certHashAlgorithm])]
+      : [];
     let certV2Val: Uint8Array;
     if (options.malformedSigningCertV2 === 'no-hash') {
       certV2Val = derSet(
-        derSequence(derSequence(derSequence(derOid('1.2.3.4')))),
+        derSequence(
+          derSequence(derSequence(derAlgId('2.16.840.1.101.3.4.2.1'))),
+        ),
       );
     } else if (options.malformedSigningCertV2) {
       certV2Val = derSet();
     } else {
       certV2Val = derSet(
-        derSequence(derSequence(derSequence(derNode(0x04, certHash)))),
+        derSequence(
+          derSequence(derSequence(...declaredAlg, derNode(0x04, certHash))),
+        ),
       );
     }
     attrs.push(derSequence(derOid('1.2.840.113549.1.9.16.2.47'), certV2Val));
@@ -303,7 +340,8 @@ export function buildFakeCmsSignedData(options: {
     attrs.push(derSequence(derOid('1.2.840.113549.1.9.16.2.15'), policyVal));
   }
 
-  const attrsContent = concatBytes(...attrs);
+  // DER: SET OF ordenado pelos bytes codificados (X.690 11.6).
+  const attrsContent = concatBytes(...[...attrs].sort(compareBytes));
   const signature = new Uint8Array(
     cryptoSign(alg, derNode(0x31, attrsContent), options.signerPrivateKey),
   );
@@ -325,16 +363,27 @@ export function buildFakeCmsSignedData(options: {
     derNode(0x04, signature),
   );
 
-  const allCerts = [options.signerCert, ...(options.extraCerts ?? [])].map(
-    (c) => new Uint8Array(c.raw),
-  );
+  const extra = options.extraCerts ?? [];
+  const ordered =
+    options.certsOrder === 'signer-last'
+      ? [...extra, options.signerCert]
+      : [options.signerCert, ...extra];
+  const allCerts = ordered.map((c) => new Uint8Array(c.raw));
   const signedData = derSequence(
     derInt(1),
     derSet(digestAlgId),
-    derSequence(derOid('1.2.840.113549.1.7.1')),
+    options.rawEncapContentInfo ?? derSequence(derOid('1.2.840.113549.1.7.1')),
     wrapDerNode(0xa0, concatBytes(...allCerts)),
     derSet(signerInfo),
   );
   void encodeDerLength;
   return derSequence(derOid('1.2.840.113549.1.7.2'), derNode(0xa0, signedData));
+}
+
+function compareBytes(a: Uint8Array, b: Uint8Array): number {
+  const length = Math.min(a.length, b.length);
+  for (let i = 0; i < length; i += 1) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return a.length - b.length;
 }

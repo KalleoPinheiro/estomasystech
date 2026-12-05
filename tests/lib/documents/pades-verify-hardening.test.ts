@@ -246,6 +246,8 @@ describe('Feature: Endurecimento ASN.1 e PAdES ICP-Brasil (#958)', () => {
         signerCert: idB.signerCert,
         signerPrivateKey: idB.signerPrivateKey,
         extraCerts: [idA.signerCert],
+        // MARIA A primeiro: um seletor só por serial pegaria a errada.
+        certsOrder: 'signer-last',
       }),
     );
     expect(
