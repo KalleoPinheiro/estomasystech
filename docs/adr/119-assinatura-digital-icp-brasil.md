@@ -3,7 +3,7 @@ title: "ADR 119 — Assinatura digital ICP-Brasil em nuvem (A3 / PAdES) nos docu
 status: living
 audience: [dev, agent, po]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-05
 related:
   - docs/adr/116-receituario-congelado-na-emissao.md
   - docs/adr/115-cliente-autonoma-com-cpf-cifrado.md
@@ -80,6 +80,16 @@ Em 2026-12-04, o dono aprovou a **Opção A** (integração direta Valid/VIDaaS 
 2. **Política PAdES na PoC e guarda de 20 anos:** a PoC entrega assinatura **PAdES básica (`AD-RB`, `/SubFilter /ETSI.CAdES.detached`)** com motor DER/CMS nativo (`pdf-lib` + `node:crypto`) e verificação criptográfica no servidor (digest `/ByteRange`, atributo `messageDigest`, firma sobre `signedAttrs` e correspondência de CPF), mantendo a coluna `signature_policy` (`AD-RB` | `AD-RT` | `AD-RA`) e o port preparados para evoluir com carimbo RFC 3161 (`AD-RT`) e arquivamento (`AD-RA` / `PAdES-LTA`) antes de exigência regulatória de longa duração.
 3. **CPF da signatária:** a PoC inicial atende o cenário real imediato da profissional autônoma ([ADR-115](./115-cliente-autonoma-com-cpf-cifrado.md)), aproveitando o **`clinics.cpf` cifrado já existente** sem exigir mudança adicional de cadastro; o motor já extrai os **dois perfis do DOC-ICP-04** (`Subject.serialNumber`, `CN:CPF` e `otherName` OID `2.16.76.1.3.1`). Clínicas multi-profissional (`company`) entram na Fase 2 com CPF cifrado opcional em `professionals`.
 4. **Prova cifrada em repouso:** o PDF final assinado é cifrado na aplicação com `DATA_ENCRYPTION_KEY` (AES-256-GCM, [ADR-006](./006-chave-de-dados-clinicos.md) e [ADR-015](./015-servidor-sem-cifra-de-disco.md)) antes de ser gravado sob `<clinic_id>/signed-documents/prescriptions/<prescriptionId>.pdf.enc`, com metadados em `prescription_signatures` (RLS + `FORCE`) e remoção do binário + limpeza do CPF de `signer_cert_subject` na retenção de 20 anos (`EQP-RN-08`).
+
+## Implementação (2026-12-05, #958 parte 2)
+
+O desenho acima foi entregue com três ajustes de execução, registrados aqui para não divergir do código:
+
+1. **PDF assinado no banco, não em `UPLOADS_DIR`.** O binário vai cifrado (AES-256-GCM, `DATA_ENCRYPTION_KEY`) na coluna `prescription_signatures.signed_pdf`, e não em arquivo `<clinic_id>/signed-documents/…pdf.enc`. Motivos: a prova e o PDF gravam na mesma transação que a auditoria; RLS + `FORCE` e o escopo de empresa valem para o binário sem um segundo mecanismo; o backup do banco já o leva; a recifra (`CIPHERED_TABLES`) e a retenção tratam a coluna como qualquer outro texto clínico; e a staging na Vercel não depende de bucket. Um receituário assinado pesa dezenas de KB, longe de pressionar o Postgres. Por isso não existe `signed_pdf_key`; o `Subject` do certificado, que traz o CPF, também vai cifrado.
+2. **Recurso ligado só com tudo configurado.** Além de `VIDAAS_CLIENT_ID` e `VIDAAS_CLIENT_SECRET`, exige `VIDAAS_BASE_URL` explícita (o host de homologação ainda não foi confirmado pela Valid), `APP_URL` e `ICP_BRASIL_TRUST_ANCHORS` (raízes ICP-Brasil). Faltou uma, o botão não aparece e o início responde `503`.
+3. **Fluxo sem estado no servidor.** `state`, verificador PKCE e o receituário em assinatura vão num cookie `HttpOnly` cifrado, restrito ao caminho do retorno e válido por 10 minutos; nenhum token do PSC é guardado.
+
+Integração, códigos de falha e operação: [`docs/engineering/integrations/vidaas.md`](../engineering/integrations/vidaas.md). Regra do domínio: PRO-RN-62.
 
 ## Consequências
 

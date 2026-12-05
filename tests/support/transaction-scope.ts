@@ -17,6 +17,7 @@ import {
   InMemoryInterventionRecordRepository,
   InMemoryNursingPrescriptionRepository,
   InMemoryOutcomeEvaluationRepository,
+  InMemoryPrescriptionSignatureRepository,
 } from '@/infrastructure/persistence/in-memory/in-memory-care-plan-repositories';
 import {
   InMemoryAnamnesisRepository,
@@ -143,6 +144,7 @@ export function inMemoryScope(
     carePlanOutcomes: new InMemoryCarePlanOutcomeRepository(),
     carePlanInterventions: new InMemoryCarePlanInterventionRepository(),
     nursingPrescriptions: new InMemoryNursingPrescriptionRepository(),
+    prescriptionSignatures: new InMemoryPrescriptionSignatureRepository(),
     outcomeEvaluations: new InMemoryOutcomeEvaluationRepository(),
     interventionRecords: new InMemoryInterventionRecordRepository(),
     nursingDiagnoses: new InMemoryNursingDiagnosisRepository(),

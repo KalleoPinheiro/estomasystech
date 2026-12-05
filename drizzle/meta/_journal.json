@@ -764,6 +764,13 @@
       "when": 1796299140730,
       "tag": "0108_exames-laboratoriais",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796475437853,
+      "tag": "0109_assinatura-receituario",
+      "breakpoints": true
     }
   ]
 }

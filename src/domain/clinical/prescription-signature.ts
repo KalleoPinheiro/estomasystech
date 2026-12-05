@@ -10,9 +10,15 @@ import { ForbiddenError, ValidationError } from '../shared/errors';
 export type SignaturePolicy = 'AD-RB' | 'AD-RT' | 'AD-RA';
 export type PscProvider = 'vidaas';
 
+/**
+ * Prova da assinatura (ADR-119 § 3): só metadados, nunca chave privada, PIN ou
+ * token. O PDF assinado anda à parte, cifrado em repouso.
+ */
 export interface PrescriptionSignatureMetadata {
   prescriptionId: string;
-  signedPdfKey: string | null;
+  /** Sujeito da sessão que concluiu a assinatura (a prescritora). */
+  signedBy: string;
+  /** SHA-256 (hex) do PDF final assinado. */
   signedPdfSha256: string;
   signerCertSubject: string;
   signerCertSerial: string;

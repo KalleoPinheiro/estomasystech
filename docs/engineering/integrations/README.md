@@ -22,6 +22,7 @@ Todo serviço externo entra por uma **porta** em `src/application/ports/` e um *
 | Cron externo → `POST /api/reminders/run` | **entrada** | não | rota responde 503 | [cron.md](cron.md) |
 | Cron externo → `POST /api/retention/run` | **entrada** | sim em produção (LGPD) | rota responde 503 | [retencao.md](retencao.md) |
 | Cron externo → `POST /api/alerts/run` (alertas por e-mail ao operador) | **entrada** | sim em produção | rota responde 503; sem destinatário, alerta só no log | [alertas.md](alertas.md) |
+| Valid/VIDaaS (assinatura ICP-Brasil do receituário) | saída + retorno OAuth2 | não | botão de assinar não aparece; início responde 503 | [vidaas.md](vidaas.md) |
 | GlitchTip (error tracking self-hosted) | saída | não | no-op | [glitchtip.md](glitchtip.md) |
 
 **Adicionando uma integração:** copie [`docs/templates/integration.md`](../../templates/integration.md),

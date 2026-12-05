@@ -1813,6 +1813,38 @@ export const nursingPrescriptions = pgTable(
 );
 
 /**
+ * Assinatura ICP-Brasil do receituário (#958, ADR-119). Uma por receituário
+ * (a chave é o próprio receituário). O PDF assinado e o Subject do certificado
+ * (que traz o CPF da signatária) vão cifrados com a chave de dados (ADR-006):
+ * o volume do servidor não tem cifra de disco (ADR-015). A retenção zera o PDF
+ * e tira o CPF do Subject (EQP-RN-08); número, datas e hashes ficam.
+ */
+export const prescriptionSignatures = pgTable('prescription_signatures', {
+  prescriptionId: text('prescription_id')
+    .primaryKey()
+    .references(() => nursingPrescriptions.id),
+  clinicId: text('clinic_id')
+    .notNull()
+    .references(() => clinics.id),
+  signedBy: text('signed_by').notNull(),
+  signedPdf: text('signed_pdf'),
+  signedPdfSha256: text('signed_pdf_sha256').notNull(),
+  signerCertSubject: text('signer_cert_subject').notNull(),
+  signerCertSerial: text('signer_cert_serial').notNull(),
+  signerCertIssuer: text('signer_cert_issuer').notNull(),
+  signaturePolicy: text('signature_policy').notNull(),
+  pscProvider: text('psc_provider').notNull(),
+  signedAt: timestamp('signed_at', {
+    withTimezone: true,
+    mode: 'date',
+  }).notNull(),
+  tsaTimestampAt: timestamp('tsa_timestamp_at', {
+    withTimezone: true,
+    mode: 'date',
+  }),
+});
+
+/**
  * Registro do curativo em etapas (#963, T1). As etapas vão cifradas num JSON
  * só (`content`), como o receituário (ADR-116): é dado de saúde e nunca é
  * consultado por partes. Grava uma vez; corrigir é registrar outro.

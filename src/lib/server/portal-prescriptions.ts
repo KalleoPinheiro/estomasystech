@@ -7,9 +7,9 @@ import type { PatientPortalSession } from '@/lib/auth/require-session';
 import { sessionScope } from '@/lib/auth/tenant-scope';
 import type { PrescriptionSummaryDto } from '@/lib/dto';
 import {
+  deliveredPrescriptionPdf,
   type PrescriptionPdf,
-  prescriptionPdf,
-  toPrescriptionSummary,
+  withSignatures,
 } from './prescription';
 
 /**
@@ -27,9 +27,10 @@ export async function listPortalPrescriptions(
   const prescriptions = await services.nursingPrescriptions.findByPatientId(
     patient.id,
   );
-  return prescriptions
-    .filter((prescription) => prescription.content !== null)
-    .map(toPrescriptionSummary);
+  return withSignatures(
+    services,
+    prescriptions.filter((prescription) => prescription.content !== null),
+  );
 }
 
 /** PDF de um receituário do titular; leitura auditada, como a foto no portal. */
@@ -51,5 +52,5 @@ export async function renderPortalPrescription(
     resourceId: prescription.id,
     patientId: patient.id,
   });
-  return prescriptionPdf(prescription.content, prescription);
+  return deliveredPrescriptionPdf(services, prescription.content, prescription);
 }

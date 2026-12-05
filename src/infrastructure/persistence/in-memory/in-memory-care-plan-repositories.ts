@@ -12,10 +12,12 @@ import type {
   InterventionRecordRepository,
   NursingPrescriptionRepository,
   OutcomeEvaluationRepository,
+  PrescriptionSignatureRepository,
 } from '@/domain/clinical/clinical-repositories';
 import type { InterventionRecord } from '@/domain/clinical/intervention-record';
 import type { NursingPrescription } from '@/domain/clinical/nursing-prescription';
 import type { OutcomeEvaluation } from '@/domain/clinical/outcome-evaluation';
+import type { PrescriptionSignatureMetadata } from '@/domain/clinical/prescription-signature';
 
 export class InMemoryCarePlanRepository implements CarePlanRepository {
   private readonly items = new Map<string, CarePlan>();
@@ -268,5 +270,47 @@ export class InMemoryNursingPrescriptionRepository
           b.issuedAt.getTime() - a.issuedAt.getTime() ||
           b.id.localeCompare(a.id),
       );
+  }
+}
+
+/** Assinatura do receituário em memória (#958): uma por receituário, como a chave do banco. */
+export class InMemoryPrescriptionSignatureRepository
+  implements PrescriptionSignatureRepository
+{
+  private readonly items = new Map<
+    string,
+    { metadata: PrescriptionSignatureMetadata; pdf: Uint8Array }
+  >();
+
+  async save(
+    metadata: PrescriptionSignatureMetadata,
+    signedPdf: Uint8Array,
+  ): Promise<void> {
+    if (this.items.has(metadata.prescriptionId)) {
+      throw new Error('Receituário já assinado');
+    }
+    this.items.set(metadata.prescriptionId, {
+      metadata,
+      pdf: new Uint8Array(signedPdf),
+    });
+  }
+
+  async findByPrescriptionId(
+    prescriptionId: string,
+  ): Promise<PrescriptionSignatureMetadata | null> {
+    return this.items.get(prescriptionId)?.metadata ?? null;
+  }
+
+  async findByPrescriptionIds(
+    prescriptionIds: readonly string[],
+  ): Promise<PrescriptionSignatureMetadata[]> {
+    return prescriptionIds.flatMap((id) => {
+      const found = this.items.get(id);
+      return found ? [found.metadata] : [];
+    });
+  }
+
+  async readSignedPdf(prescriptionId: string): Promise<Uint8Array | null> {
+    return this.items.get(prescriptionId)?.pdf ?? null;
   }
 }

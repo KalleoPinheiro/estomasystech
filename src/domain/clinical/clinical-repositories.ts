@@ -13,6 +13,7 @@ import type { InterventionRecord } from './intervention-record';
 import type { LabExam } from './lab-exam';
 import type { NursingPrescription } from './nursing-prescription';
 import type { OutcomeEvaluation } from './outcome-evaluation';
+import type { PrescriptionSignatureMetadata } from './prescription-signature';
 
 export interface AnamnesisRepository {
   save(anamnesis: Anamnesis): Promise<void>;
@@ -109,6 +110,25 @@ export interface NursingPrescriptionRepository {
   findByCarePlanId(carePlanId: string): Promise<NursingPrescription[]>;
   /** Todos os do paciente (portal), do mais novo para o mais antigo. */
   findByPatientId(patientId: string): Promise<NursingPrescription[]>;
+}
+
+/**
+ * Assinatura ICP-Brasil do receituário (#958, ADR-119): uma por receituário.
+ * Gravar de novo o mesmo receituário falha (a chave é o receituário).
+ */
+export interface PrescriptionSignatureRepository {
+  save(
+    metadata: PrescriptionSignatureMetadata,
+    signedPdf: Uint8Array,
+  ): Promise<void>;
+  findByPrescriptionId(
+    prescriptionId: string,
+  ): Promise<PrescriptionSignatureMetadata | null>;
+  findByPrescriptionIds(
+    prescriptionIds: readonly string[],
+  ): Promise<PrescriptionSignatureMetadata[]>;
+  /** PDF assinado; `null` sem assinatura ou depois da retenção. */
+  readSignedPdf(prescriptionId: string): Promise<Uint8Array | null>;
 }
 
 export interface OutcomeEvaluationRepository {

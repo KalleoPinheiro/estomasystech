@@ -13,6 +13,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
+import { stripCpfFromCertSubject } from '@/domain/clinical/prescription-signature';
 import {
   ANONYMIZED_CONDITION_TITLE,
   ANONYMIZED_INVOICE_DESCRIPTION,
@@ -55,6 +56,7 @@ import {
   partnerShareConsents,
   patientLabExams,
   patients,
+  prescriptionSignatures,
   userAccounts,
   userMfa,
   waitlistEntries,
@@ -172,6 +174,7 @@ export class DrizzleRetentionRepository implements RetentionRepository {
       await deleteOrphanGuardian(tx, clinicId, before?.guardianId ?? null);
       await clearClinicalText(tx, clinicId, patientId);
       await clearCarePlanText(tx, clinicId, patientId);
+      await clearPrescriptionSignatures(tx, this.cipher, clinicId, patientId);
       await clearSchedulingText(tx, clinicId, patientId);
       await clearBillingText(tx, clinicId, patientId);
       const accounts = await tx
@@ -567,6 +570,52 @@ async function clearCarePlanText(tx: Tx, clinicId: string, patientId: string) {
         eq(nursingPrescriptions.patientId, patientId),
       ),
     );
+}
+
+/**
+ * Assinatura ICP-Brasil dos receituários do paciente (#958, ADR-119): o PDF
+ * assinado sai (tem o nome e a prescrição) e o CPF sai do Subject do
+ * certificado; nome e conselho da profissional ficam (EQP-RN-08), com número,
+ * datas e hashes. O Subject está cifrado: decifra, limpa e recifra.
+ */
+async function clearPrescriptionSignatures(
+  tx: Tx,
+  cipher: FieldCipher,
+  clinicId: string,
+  patientId: string,
+) {
+  const rows = await tx
+    .select({
+      prescriptionId: prescriptionSignatures.prescriptionId,
+      subject: prescriptionSignatures.signerCertSubject,
+    })
+    .from(prescriptionSignatures)
+    .innerJoin(
+      nursingPrescriptions,
+      eq(nursingPrescriptions.id, prescriptionSignatures.prescriptionId),
+    )
+    .where(
+      and(
+        eq(prescriptionSignatures.clinicId, clinicId),
+        eq(nursingPrescriptions.patientId, patientId),
+      ),
+    );
+  for (const row of rows) {
+    await tx
+      .update(prescriptionSignatures)
+      .set({
+        signedPdf: null,
+        signerCertSubject: cipher.encrypt(
+          stripCpfFromCertSubject(cipher.decrypt(row.subject)),
+        ),
+      })
+      .where(
+        and(
+          eq(prescriptionSignatures.clinicId, clinicId),
+          eq(prescriptionSignatures.prescriptionId, row.prescriptionId),
+        ),
+      );
+  }
 }
 
 /**

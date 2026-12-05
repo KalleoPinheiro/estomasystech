@@ -29,6 +29,8 @@ export function MyPrescriptions({
               </a>{' '}
               <span className="text-ink-3">
                 de {formatDate(prescription.issuedAt)}
+                {prescription.signedAt &&
+                  ', assinado digitalmente (ICP-Brasil)'}
               </span>
             </li>
           ))}

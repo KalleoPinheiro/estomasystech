@@ -2,6 +2,7 @@ import 'server-only';
 import type { TransactionScope } from '@/application/ports/transaction-manager';
 import { AuditEvent } from '@/domain/audit/audit-event';
 import { isClinicInfoComplete } from '@/domain/clinic/clinic';
+import type { PrescriptionSignatureRepository } from '@/domain/clinical/clinical-repositories';
 import {
   EMPTY_PRESCRIPTION_MESSAGE,
   NursingPrescription,
@@ -33,6 +34,7 @@ import type {
 import { formatDate } from '@/lib/format';
 import { carePlanDetailFrom, getCarePlanDetailFor } from './data/care-plan';
 import { clinicInfoFrom } from './data/clinic-info';
+import { signingConfig } from './prescription-signature';
 
 /**
  * Receituário de enfermagem (#956, ADR-116). Emitir grava o conteúdo impresso
@@ -67,6 +69,61 @@ export const toPrescriptionSummary = (
   documentNumber: prescription.documentNumber,
   issuedAt: prescription.issuedAt.toISOString(),
 });
+
+/**
+ * Resumos com a assinatura ICP-Brasil (#958): `signedAt` só no assinado e
+ * `canSign` só para quem pode assinar agora (a prescritora, com o recurso
+ * ligado). Sem assinatura nem recurso, o resumo é o de sempre.
+ */
+export async function withSignatures(
+  repos: { prescriptionSignatures: PrescriptionSignatureRepository },
+  prescriptions: NursingPrescription[],
+  signer: { session: Session; enabled: boolean } | null = null,
+): Promise<PrescriptionSummaryDto[]> {
+  const signatures = await repos.prescriptionSignatures.findByPrescriptionIds(
+    prescriptions.map((prescription) => prescription.id),
+  );
+  const signedAt = new Map<string, string>(
+    signatures.map((signature) => [
+      signature.prescriptionId,
+      signature.signedAt.toISOString(),
+    ]),
+  );
+  return prescriptions.map((prescription) => {
+    const summary = toPrescriptionSummary(prescription);
+    const signed = signedAt.get(prescription.id);
+    if (signed) return { ...summary, signedAt: signed };
+    const canSign =
+      signer?.enabled === true &&
+      prescription.content !== null &&
+      prescription.issuedBy === signer.session.subject &&
+      SIGNER_ROLES.has(signer.session.role);
+    return canSign ? { ...summary, canSign: true } : summary;
+  });
+}
+
+const SIGNER_ROLES: ReadonlySet<Session['role']> = new Set([
+  'profissional',
+  'company_admin',
+]);
+
+/** PDF assinado quando há; senão, desenhado do conteúdo congelado. */
+export async function deliveredPrescriptionPdf(
+  repos: { prescriptionSignatures: PrescriptionSignatureRepository },
+  content: PrescriptionContent,
+  prescription: NursingPrescription,
+): Promise<PrescriptionPdf> {
+  const signed = await repos.prescriptionSignatures.readSignedPdf(
+    prescription.id,
+  );
+  if (signed) {
+    return {
+      bytes: signed,
+      fileName: `receituario-${prescription.documentNumber}-assinado.pdf`,
+    };
+  }
+  return prescriptionPdf(content, prescription);
+}
 
 function assertPrintable(
   clinic: ClinicInfoDto,
@@ -209,7 +266,10 @@ export async function listPrescriptionsFor(
   }
   const prescriptions =
     await repos.nursingPrescriptions.findByCarePlanId(carePlanId);
-  return prescriptions.map(toPrescriptionSummary);
+  return withSignatures(repos, prescriptions, {
+    session,
+    enabled: signingConfig() !== null,
+  });
 }
 
 /** PDF de um receituário emitido, desenhado do conteúdo gravado na emissão. */
@@ -233,7 +293,7 @@ export async function renderPrescriptionFor(
   if (!prescription.content) {
     throw new ValidationError(ANONYMIZED_PRESCRIPTION_MESSAGE);
   }
-  return prescriptionPdf(prescription.content, prescription);
+  return deliveredPrescriptionPdf(repos, prescription.content, prescription);
 }
 
 /** Desenha o PDF do conteúdo gravado na emissão: nunca do plano atual. */
