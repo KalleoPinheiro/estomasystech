@@ -201,7 +201,8 @@ edge (como na #658).
 
 **O que roda:** `scripts/staging/validacao-logada.mjs` (Playwright, fora do Actions, ADR-042). Entra com Admin,
 Atendente e Profissional (§ 4, login real por e-mail e senha), percorre o menu de cada papel (mais `/configuracoes/*` e
-`/auditoria` no Admin) em **360, 390, 768 e 1280** e, em cada tela, exige: status < 400 sem redirecionamento
+`/auditoria` no Admin) em **360, 390, 768 e 1280** e, em cada tela, exige (cada rota é carregada uma vez, em 360, e as
+outras larguras só redimensionam a mesma página, para não gastar a cota de CPU da Vercel no Hobby): status < 400 sem redirecionamento
 inesperado; `console.error`/`console.warn` e `pageerror` = 0 (#543); violação de CSP = 0; nenhuma resposta 4xx/5xx de
 `/api/*`; sem rolagem horizontal. Grava uma captura por tela e `resultados.json`; sai com código 1 se houver achado.
 
