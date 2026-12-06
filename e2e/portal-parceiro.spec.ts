@@ -76,7 +76,10 @@ test.describe("portal do parceiro", () => {
 
     // 4. A equipe revoga pela ficha (sessão de Admin do storageState).
     await page.goto(`/pacientes/${referred.id}`);
-    const panel = page.locator("[data-partner-consent-panel]");
+    // Só o painel dentro do <main>: no carregamento por streaming (loading.tsx), o mesmo
+    // painel chega antes num <div hidden id="S:0"> fora do <main> e, por um instante,
+    // existem duas cópias (falhou assim no Release deploy da v0.18.0).
+    const panel = page.locator("#conteudo-principal [data-partner-consent-panel]");
     // As rotas `partner-consent` e `.../revoke` só são chamadas aqui: no
     // servidor dev, a primeira chamada compila a rota, o que no runner do CI
     // passa dos 10s padrão (falhou assim no CI da #303).
