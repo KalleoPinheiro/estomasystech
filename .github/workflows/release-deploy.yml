@@ -7,7 +7,7 @@ name: Release deploy
 # Ordem: `validar` (sem segredo de produção; confere o disparo, a staging e ENSAIA a migração num Postgres
 # descartável) -> clique do dono no Environment `producao` -> `producao` -> `fumaca`.
 # - `validar`: disparo na main, versão em package.json e CHANGELOG, a staging automática já validou este SHA exato
-#   (#851) e o ensaio da migração (ADR-113): o mesmo caminho de produção, do banco da versão anterior ao esquema
+#   (#851; com `sem_staging`, no lugar dela, build de produção + E2E completo do SHA) e o ensaio da migração (ADR-113): o mesmo caminho de produção, do banco da versão anterior ao esquema
 #   novo, com os hashes conferidos contra o migrador do drizzle-orm. Sem isso nada é publicado.
 # - `producao` (Environment `producao`: revisor único, só `main`): o clique de aprovação é o único ato humano.
 #   Confere que a main não avançou; confere o canal de migração e que o token do Coolify consegue reverter;
@@ -36,6 +36,10 @@ on:
         description: "Só conferências: sem backup, tag, deploy nem Release; a fumaça não confere a versão"
         type: boolean
         default: false
+      sem_staging:
+        description: "Staging fora do ar: em vez de exigir a staging verde, roda build de produção + E2E completo neste SHA"
+        type: boolean
+        default: false
 
 concurrency:
   group: release-deploy
@@ -48,7 +52,8 @@ jobs:
   validar:
     name: Validar (main, versão, staging e ensaio da migração)
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # 25 min bastam sem o sem_staging; com ele, o build de produção e o E2E completo somam até ~60 min.
+    timeout-minutes: 90
     permissions:
       contents: read
       actions: read
@@ -111,6 +116,7 @@ jobs:
       # #851: só se publica o SHA exato que a staging automática validou (workflow Staging, push na main,
       # concluído com sucesso = deploy, health e validação logada verdes).
       - name: Conferir que a staging validou este SHA
+        if: inputs.sem_staging != true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -124,6 +130,17 @@ jobs:
           fi
           echo "A staging validou ${SHA}."
 
+      # Saída para a staging fora do ar (Vercel Hobby pausada por cota, 2026-12-06): o dono marca sem_staging e a
+      # prova passa a ser o build de produção + o E2E completo deste SHA, mais abaixo. Fica registrado no resumo.
+      - name: Registrar a publicação sem staging
+        if: inputs.sem_staging == true
+        shell: bash
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          echo "::warning title=Publicação sem staging::sem_staging marcado: a staging não foi exigida para ${SHA}; valem o build de produção e o E2E completo deste run."
+          echo "Publicação **sem staging** para \`${SHA}\`: prova = build de produção + E2E completo neste run." >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
@@ -133,6 +150,19 @@ jobs:
         run: |
           npm i -g "npm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
           npm ci --no-audit --no-fund
+
+      - name: Instalar o Chromium do E2E (sem staging)
+        if: inputs.sem_staging == true
+        run: npx playwright install --with-deps chromium
+
+      - name: Build de produção (sem staging)
+        if: inputs.sem_staging == true
+        run: npm run build
+
+      # A mesma suíte que o PR roda contra o build de produção (gate-pr.yml, e2e-prod), inteira e sem shard.
+      - name: E2E completo contra o build de produção (sem staging)
+        if: inputs.sem_staging == true
+        run: npx playwright test -c playwright.prod.config.ts
 
       # ADR-113: o postmortem da v0.9.1 (código novo, banco velho). Banco da tag anterior -> migração pelo caminho
       # real (detectar, simular, aplicar, repetir) -> hashes iguais aos do drizzle-orm. Sem segredo, sem produção.
