@@ -387,7 +387,7 @@ describe('Feature: publicar com a staging fora do ar (sem_staging)', () => {
     );
   });
 
-  it('Dado sem_staging ligado, Então o validar faz build de produção e roda o E2E completo, sem filtro nem shard', () => {
+  it('Dado sem_staging ligado, Então o validar faz build de produção e roda o E2E completo, sem filtro, nos 3 shards do PR', () => {
     for (const nome of [
       'Registrar a publicação sem staging',
       'Instalar o Chromium do E2E (sem staging)',
@@ -396,12 +396,12 @@ describe('Feature: publicar com a staging fora do ar (sem_staging)', () => {
     ]) {
       expect(condicao(nome), nome).toBe('if: inputs.sem_staging == true');
     }
-    const { lines, i } = linhaDoPasso(
-      'E2E completo contra o build de produção (sem staging)',
+    const e2e = passo('validar', 'E2E completo contra o build de produção');
+    expect(e2e).toContain('for shard in 1 2 3; do');
+    expect(e2e).toContain(
+      'npx playwright test -c playwright.prod.config.ts --shard="${shard}/3" || falhou=1',
     );
-    expect(lines[i + 2]?.trim()).toBe(
-      'run: npx playwright test -c playwright.prod.config.ts',
-    );
+    expect(e2e).toContain('exit "$falhou"');
   });
 
   it('Dado sem_staging ligado, Então o E2E roda antes do ensaio da migração e o produção continua dependendo do validar', () => {

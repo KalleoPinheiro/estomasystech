@@ -159,10 +159,17 @@ jobs:
         if: inputs.sem_staging == true
         run: npm run build
 
-      # A mesma suíte que o PR roda contra o build de produção (gate-pr.yml, e2e-prod), inteira e sem shard.
+      # A mesma suíte que o PR roda contra o build de produção (gate-pr.yml, e2e-prod), inteira e nos MESMOS 3 shards,
+      # um depois do outro: cada shard sobe o próprio servidor com banco PGlite novo. Sem shard, o banco acumula os
+      # dados de ~500 testes e quatro deles falham por colisão (CPF repetido, lista longa), não por defeito.
       - name: E2E completo contra o build de produção (sem staging)
         if: inputs.sem_staging == true
-        run: npx playwright test -c playwright.prod.config.ts
+        run: |
+          falhou=0
+          for shard in 1 2 3; do
+            npx playwright test -c playwright.prod.config.ts --shard="${shard}/3" || falhou=1
+          done
+          exit "$falhou"
 
       # ADR-113: o postmortem da v0.9.1 (código novo, banco velho). Banco da tag anterior -> migração pelo caminho
       # real (detectar, simular, aplicar, repetir) -> hashes iguais aos do drizzle-orm. Sem segredo, sem produção.
