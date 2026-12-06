@@ -56,15 +56,23 @@ async function login(browser, email) {
   return { state, routes: [...new Set(hrefs.filter((href) => href.startsWith("/")))] };
 }
 
-async function visit(page, route, problems, apiFail) {
-  let status = null;
+// Altura do viewport por largura: telas de celular mais baixas, como nas capturas antigas.
+const heightFor = (width) => (width >= 768 ? 900 : 780);
+
+async function load(page, route, problems) {
   try {
     const response = await page.goto(`${BASE}${route}`, { waitUntil: "load" });
-    status = response?.status() ?? null;
     await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+    return response?.status() ?? null;
   } catch (error) {
     problems.push(`[goto] ${error.message}`);
+    return null;
   }
+}
+
+// Mede a tela já carregada. Trocar a largura não recarrega: o layout responsivo é CSS e `matchMedia`,
+// então cada rota custa UMA ida ao servidor em vez de quatro (cota de CPU da Vercel no Hobby).
+async function measure(page, status, problems, apiFail) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const h1 = await page.locator("h1").first().innerText().catch(() => "");
   return { status, overflow, h1, final: new URL(page.url()).pathname, problems: [...problems], apiFail: [...apiFail] };
@@ -96,27 +104,37 @@ for (const [role, email] of Object.entries(ROLES)) {
   const { state, routes: menu } = await login(browser, email);
   const routes = role === "admin" ? [...new Set([...menu, ...ADMIN_EXTRA])] : menu;
   console.log(`${role}: ${routes.length} rotas`);
-  for (const width of WIDTHS) {
-    const context = await browser.newContext({
-      viewport: { width, height: width >= 768 ? 900 : 780 },
-      storageState: state,
-      extraHTTPHeaders,
-    });
-    const page = await context.newPage();
-    const problems = [];
-    const apiFail = [];
-    await watch(page, problems, apiFail);
-    for (const route of routes) {
-      problems.length = 0;
-      apiFail.length = 0;
-      const found = await visit(page, route, problems, apiFail);
-      const slug = route === "/" ? "inicio" : route.replace(/^\//, "").replaceAll("/", "-");
+  const context = await browser.newContext({
+    viewport: { width: WIDTHS[0], height: heightFor(WIDTHS[0]) },
+    storageState: state,
+    extraHTTPHeaders,
+  });
+  const page = await context.newPage();
+  const problems = [];
+  const apiFail = [];
+  await watch(page, problems, apiFail);
+  for (const route of routes) {
+    problems.length = 0;
+    apiFail.length = 0;
+    await page.setViewportSize({ width: WIDTHS[0], height: heightFor(WIDTHS[0]) });
+    const status = await load(page, route, problems);
+    // Achados da navegação valem para todas as larguras; os de cada redimensionamento, só para a sua.
+    const navProblems = [...problems];
+    const navApiFail = [...apiFail];
+    const slug = route === "/" ? "inicio" : route.replace(/^\//, "").replaceAll("/", "-");
+    for (const width of WIDTHS) {
+      problems.splice(0, problems.length, ...navProblems);
+      apiFail.splice(0, apiFail.length, ...navApiFail);
+      await page.setViewportSize({ width, height: heightFor(width) });
+      // Um quadro para o navegador aplicar o layout da nova largura antes de medir.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const found = await measure(page, status, problems, apiFail);
       await page.screenshot({ path: `${OUT}/${role}-${width}-${slug}.png` });
       results.push({ role, width, route, ...found });
-      await pause();
     }
-    await context.close();
+    await pause();
   }
+  await context.close();
 }
 await browser.close();
 fs.writeFileSync(`${OUT}/resultados.json`, JSON.stringify(results, null, 1));

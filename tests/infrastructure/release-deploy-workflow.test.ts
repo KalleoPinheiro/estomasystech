@@ -361,3 +361,53 @@ describe('Feature: integridade da produção verificada pelo workflow, não à m
     expect(trecho).not.toMatch(/run:[^\n]*secrets\./);
   });
 });
+
+describe('Feature: publicar com a staging fora do ar (sem_staging)', () => {
+  const validar = bloco('validar');
+  const linhaDoPasso = (nome: string) => {
+    const lines = validar.split('\n');
+    const i = lines.findIndex((l) => l.includes(`name: ${nome}`));
+    expect(i, `passo ${nome}`).toBeGreaterThanOrEqual(0);
+    return { lines, i };
+  };
+  const condicao = (nome: string) => {
+    const { lines, i } = linhaDoPasso(nome);
+    return lines[i + 1]?.trim();
+  };
+
+  it('Dado o input sem_staging, Então é booleano e desligado por padrão', () => {
+    expect(source).toMatch(
+      /sem_staging:\n\s+description: [^\n]+\n\s+type: boolean\n\s+default: false/,
+    );
+  });
+
+  it('Dado sem_staging desligado, Então a conferência da staging continua obrigatória', () => {
+    expect(condicao('Conferir que a staging validou')).toBe(
+      'if: inputs.sem_staging != true',
+    );
+  });
+
+  it('Dado sem_staging ligado, Então o validar faz build de produção e roda o E2E completo, sem filtro nem shard', () => {
+    for (const nome of [
+      'Registrar a publicação sem staging',
+      'Instalar o Chromium do E2E (sem staging)',
+      'Build de produção (sem staging)',
+      'E2E completo contra o build de produção (sem staging)',
+    ]) {
+      expect(condicao(nome), nome).toBe('if: inputs.sem_staging == true');
+    }
+    const { lines, i } = linhaDoPasso(
+      'E2E completo contra o build de produção (sem staging)',
+    );
+    expect(lines[i + 2]?.trim()).toBe(
+      'run: npx playwright test -c playwright.prod.config.ts',
+    );
+  });
+
+  it('Dado sem_staging ligado, Então o E2E roda antes do ensaio da migração e o produção continua dependendo do validar', () => {
+    expect(
+      validar.indexOf('name: E2E completo contra o build de produção'),
+    ).toBeLessThan(validar.indexOf('name: Ensaiar a migração'));
+    expect(bloco('producao')).toContain('needs: validar');
+  });
+});

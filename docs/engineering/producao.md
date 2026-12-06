@@ -268,6 +268,13 @@ proposital enquanto as migrações não têm `down`
    (backup), `VPS_MIGRATE_SSH_KEY` (migração, § 4.9), `VPS_KNOWN_HOSTS`, `VPS_HOST`, `COOLIFY_URL`,
    `COOLIFY_TOKEN` (**read, write e deploy**) e `COOLIFY_APP_UUID`; `RELEASE_CUT_TOKEN` segue do repositório
    (rotação: § 6).
+   **Staging fora do ar (`sem_staging`).** Se a staging não pode validar o SHA por motivo que não é do código (ex.:
+   2026-12-06, Vercel Hobby pausada por estourar a cota de CPU), o dono dispara o *Release deploy* com
+   `sem_staging` marcado. O job `validar` deixa de exigir a staging e, no lugar dela, faz o build de produção e roda o
+   **E2E completo** (`playwright.prod.config.ts`, sem filtro nem shard) neste mesmo SHA; o resto (versão, ensaio da
+   migração e do rollback, clique, integridade, backup, migração, fumaça e rollback automático) segue igual. O run deixa
+   um aviso e uma linha no resumo. Use primeiro com `dry_run` também marcado. Não é o caminho normal: com a staging no ar,
+   deixe desmarcado.
    **Verificação de integridade automática (passo *Verificar a integridade da produção*).** Antes do backup, o job
    manda as consultas de `scripts/release/integridade-producao.sql` ao comando `integridade` da chave de migração
    (`deploy/migrate/ci-migrate.sh`), que as roda como o dono numa transação `READ ONLY` terminada em `ROLLBACK`. São as
