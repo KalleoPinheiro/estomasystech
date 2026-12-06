@@ -118,8 +118,13 @@ for (const [role, email] of Object.entries(ROLES)) {
     apiFail.length = 0;
     await page.setViewportSize({ width: WIDTHS[0], height: heightFor(WIDTHS[0]) });
     const status = await load(page, route, problems);
+    // Achados da navegação valem para todas as larguras; os de cada redimensionamento, só para a sua.
+    const navProblems = [...problems];
+    const navApiFail = [...apiFail];
     const slug = route === "/" ? "inicio" : route.replace(/^\//, "").replaceAll("/", "-");
     for (const width of WIDTHS) {
+      problems.splice(0, problems.length, ...navProblems);
+      apiFail.splice(0, apiFail.length, ...navApiFail);
       await page.setViewportSize({ width, height: heightFor(width) });
       // Um quadro para o navegador aplicar o layout da nova largura antes de medir.
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
