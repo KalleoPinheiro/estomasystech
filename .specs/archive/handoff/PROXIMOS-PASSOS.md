@@ -1,6 +1,6 @@
 # Próximos passos (fila única de passagem de bastão, ADR-109)
 
-Atualizada em 2026-12-05 (#958 parte 2), depois da v0.17.0, com o backlog da v0.18.0. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
+Atualizada em 2026-12-06, depois da v0.18.0. É o **único** arquivo de passagem de bastão: quem chega lê, quem sai atualiza no mesmo
 PR (tira o que entregou, move o que mudou, acrescenta o que surgiu). Curto, em lista, sem nome de fornecedor.
 O remoto e as issues valem se divergirem; quem notar corrige aqui.
 Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
@@ -8,8 +8,9 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 
 ## Estado
 
-- **Produção:** v0.17.0, publicada em 2026-12-04 (`e4e52ace`): anamnese estruturada em 4 partes (`#967` / `#1107` a `#1110`, migrações aditivas `0107` e `0108`, `PRO-RN-58` a `PRO-RN-61`), refinamento dos filtros da agenda (`#974` / `#1106`), correção da corrida no teste do canal de e-mail (`#933` / `#1099`), passivo de complexidade em 3 domínios (`#815`: `financeiro`, `equipe-parceiros` e `portal`, restam 44 arquivos) e discovery/ADR-119 de assinatura digital ICP-Brasil (`#958` / `#1111`, proposto, sem código). Issues `#933`, `#974` e `#967` fechadas à mão e sincronizadas em `Em produção` no Linear. Antes: v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30), v0.13.0 (2026-11-29) e v0.12.0 (2026-11-23).
-- **Na `main`, fora da produção:** `#976` discovery de medição de ferida com instrumento externo ([ADR-120](../../../docs/adr/120-medicao-ferida-cutimed-wound-navigator.md) aceito em 2026-12-04: não integrar agora); `#815` passivo de complexidade pago em `relatorios` (#1115) e `agenda` (10 arquivos, #1116; restam 33 arquivos em `biome.json`). Última migração `0109` (`prescription_signatures`, #958); a próxima livre é `0110` (reservar na issue).
+- **Produção:** v0.18.0, publicada em 2026-12-06 (`54e6357d`, tag `v0.18.0`): assinatura ICP-Brasil do receituário pela autônoma (`#958` / `#1118` e `#1119`, migração `0109`, `PRO-RN-62`), **desligada** até as variáveis do VIDaaS; também o ADR-120 (`#976`) e o passivo de complexidade em `relatorios` e `agenda` (`#815`, restam 33 arquivos em `biome.json`). `#958` fechada à mão e EST-157 em `Em produção`. Antes: v0.17.0 (2026-12-04), v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30) e v0.13.0 (2026-11-29).
+- **Na `main`, fora da produção:** nada visível para a clínica. Última migração `0109`; a próxima livre é `0110` (reservar na issue).
+- **Staging (Vercel) pausada** por cota de CPU desde 2026-12-06. Enquanto isso, publicar com `sem_staging` no *Release deploy*: o `validar` faz build de produção e roda o E2E completo nos 3 shards do PR (`#1121`, `#1122`). Ensaiar antes com `dry_run`.
 - **Release deploy** verifica a integridade (cifra, RLS e papéis) antes do backup: o dono não roda mais o script antes do clique.
 - **O que entrou na v0.16.0:** 2FA opcional para toda a equipe e desativação pela própria pessoa (`#1090`, ADR-118, sem migração) e título do diálogo no celular (`#1092`).
 - **O que entrou na v0.15.0:** timbre da clínica nos documentos e nos PDFs (`#965`, `#1077`, `0103`), resumo da estomia na parte
