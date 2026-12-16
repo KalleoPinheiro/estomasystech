@@ -1,0 +1,16 @@
+import type { Fluxo } from './tipos';
+
+/**
+ * Fluxos de evidência por nome (`npm run verify -- --fluxo <nome>`). Mapa estático porque `import()`
+ * só aceita caminho literal (AGENTS.md § Imports dinâmicos). Fluxo novo: um arquivo nesta pasta e
+ * uma linha aqui, no mesmo PR da entrega que ele prova.
+ */
+export const FLUXOS = {
+  'cadastro-de-paciente': () => import('./cadastro-de-paciente'),
+} as const satisfies Record<string, () => Promise<{ default: Fluxo }>>;
+
+export type NomeDoFluxo = keyof typeof FLUXOS;
+
+export function ehFluxo(nome: string): nome is NomeDoFluxo {
+  return Object.hasOwn(FLUXOS, nome);
+}

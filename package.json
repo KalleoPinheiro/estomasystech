@@ -37,6 +37,7 @@
     "test:e2e:dev": "playwright test",
     "test:console": "npm run build && playwright test -c playwright.prod.config.ts console-limpo && playwright test -c playwright.console.config.ts",
     "test:e2e:ui": "playwright test --ui",
+    "verify": "tsx scripts/verify/run.ts",
     "import-taxonomy": "tsx scripts/import-taxonomy.ts",
     "check:sv": "bash scripts/check-sv-adoption.sh",
     "check:docs": "tsx scripts/check-docs.ts",

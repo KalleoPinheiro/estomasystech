@@ -32,6 +32,7 @@ Arquitetura em camadas `app → application → domain ← infrastructure`:
 | `npm run check:testes` | `pre-push` e CI | regra 8: falha se um teste foi enfraquecido |
 | `npm run test:mutacao` | mudou regra em `src/domain/**` ou `src/application/**` | roda no CI só nos arquivos alterados |
 | `npm run test:e2e` | fluxos de UI | o mesmo E2E roda no CI em todo PR |
+| `npm run verify -- --fluxo <nome>` | antes de declarar pronta uma entrega de tela ou fluxo | prints 360/1280, vídeo e testes no PR; só dados sintéticos ([skill `verify`](.claude/skills/verify/SKILL.md)) |
 | `npm run test:integracao` | persistência, migração, concorrência | Postgres real; roda no CI |
 | `npm run db:migrate` | schema mudou | drizzle-kit |
 | `npm run release:prepare -- --rollback=redeploy\|backup` | quando o dono quiser publicar | consome os changesets numa branch curta; ver Fluxo, passo 5 |
