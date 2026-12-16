@@ -5,21 +5,21 @@
 ▲ Next.js 16.4.5
 - Local:         http://localhost:3000
 - Network:       http://192.0.2.2:3000
-✓ Ready in 114ms
-✓ Running next.config.ts took 41ms
+✓ Ready in 149ms
+✓ Running next.config.ts took 82ms
 ⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
-{"time":"2026-12-16T23:33:24.741Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 2a80b64f-3545-41a1-b204-1edba755610a)","requestId":"83ff99d1-c562-4506-8ae3-49d24ec431f1","error":{"name":"TypeError","message":"fetch failed","cause":{"name":"Error","message":"getaddrinfo ENOTFOUND api.resend.com","stack":"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)","code":"ENOTFOUND"}}}
-{"time":"2026-12-16T23:33:27.966Z","level":"info","msg":"web-vital","requestId":"26bdf096-1909-4ca2-9bbf-550a4cf574ba","metric":"FCP","value":119.8,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
-{"time":"2026-12-16T23:33:27.966Z","level":"info","msg":"web-vital","requestId":"26bdf096-1909-4ca2-9bbf-550a4cf574ba","metric":"TTFB","value":203,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
-{"time":"2026-12-16T23:33:27.966Z","level":"info","msg":"web-vital","requestId":"26bdf096-1909-4ca2-9bbf-550a4cf574ba","metric":"LCP","value":296,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
-{"time":"2026-12-16T23:33:27.966Z","level":"info","msg":"web-vital","requestId":"26bdf096-1909-4ca2-9bbf-550a4cf574ba","metric":"CLS","value":0,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
-{"time":"2026-12-16T23:33:27.966Z","level":"info","msg":"web-vital","requestId":"26bdf096-1909-4ca2-9bbf-550a4cf574ba","metric":"INP","value":56,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
-{"time":"2026-12-16T23:33:27.974Z","level":"info","msg":"web-vital","requestId":"4cf89c23-c5b3-4c19-b339-db95e499b97a","metric":"CLS","value":0,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
-{"time":"2026-12-16T23:33:27.974Z","level":"info","msg":"web-vital","requestId":"4cf89c23-c5b3-4c19-b339-db95e499b97a","metric":"LCP","value":119.8,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
-{"time":"2026-12-16T23:33:30.354Z","level":"info","msg":"web-vital","requestId":"38741563-4d4b-4abf-a4bb-c26e12ba2fd7","metric":"FCP","value":179.4,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
-{"time":"2026-12-16T23:33:30.354Z","level":"info","msg":"web-vital","requestId":"38741563-4d4b-4abf-a4bb-c26e12ba2fd7","metric":"TTFB","value":37.1,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
-{"time":"2026-12-16T23:33:30.354Z","level":"info","msg":"web-vital","requestId":"38741563-4d4b-4abf-a4bb-c26e12ba2fd7","metric":"LCP","value":140,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
-{"time":"2026-12-16T23:33:30.354Z","level":"info","msg":"web-vital","requestId":"38741563-4d4b-4abf-a4bb-c26e12ba2fd7","metric":"CLS","value":0,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
-{"time":"2026-12-16T23:33:30.354Z","level":"info","msg":"web-vital","requestId":"38741563-4d4b-4abf-a4bb-c26e12ba2fd7","metric":"INP","value":56,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
-{"time":"2026-12-16T23:33:30.359Z","level":"info","msg":"web-vital","requestId":"9682577e-ca08-41d4-88ba-e993c3ede6d4","metric":"CLS","value":0,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
-{"time":"2026-12-16T23:33:30.359Z","level":"info","msg":"web-vital","requestId":"9682577e-ca08-41d4-88ba-e993c3ede6d4","metric":"LCP","value":179.4,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
+{"time":"2026-12-16T23:56:41.919Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 8b78bc0e-2264-4950-aec8-ed2e21734ff4)","requestId":"ba00e481-d80d-4522-9394-376a0f341df0","error":{"name":"TypeError","message":"fetch failed","cause":{"name":"Error","message":"getaddrinfo ENOTFOUND api.resend.com","stack":"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)","code":"ENOTFOUND"}}}
+{"time":"2026-12-16T23:56:45.249Z","level":"info","msg":"web-vital","requestId":"bf452cc7-6f7d-4880-9cc0-834aab039ce4","metric":"FCP","value":121.4,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
+{"time":"2026-12-16T23:56:45.249Z","level":"info","msg":"web-vital","requestId":"bf452cc7-6f7d-4880-9cc0-834aab039ce4","metric":"TTFB","value":238.4,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
+{"time":"2026-12-16T23:56:45.249Z","level":"info","msg":"web-vital","requestId":"bf452cc7-6f7d-4880-9cc0-834aab039ce4","metric":"LCP","value":356,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
+{"time":"2026-12-16T23:56:45.249Z","level":"info","msg":"web-vital","requestId":"bf452cc7-6f7d-4880-9cc0-834aab039ce4","metric":"CLS","value":0,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
+{"time":"2026-12-16T23:56:45.249Z","level":"info","msg":"web-vital","requestId":"bf452cc7-6f7d-4880-9cc0-834aab039ce4","metric":"INP","value":64,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
+{"time":"2026-12-16T23:56:45.266Z","level":"info","msg":"web-vital","requestId":"2a368448-63f8-4d5b-b4bf-2a320daa3c91","metric":"CLS","value":0,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
+{"time":"2026-12-16T23:56:45.266Z","level":"info","msg":"web-vital","requestId":"2a368448-63f8-4d5b-b4bf-2a320daa3c91","metric":"LCP","value":121.4,"rating":"good","route":"/pacientes/:id","width":350,"role":"company_admin"}
+{"time":"2026-12-16T23:56:47.684Z","level":"info","msg":"web-vital","requestId":"d2b129dd-87b9-4a95-ab43-75be5496651c","metric":"FCP","value":163.9,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
+{"time":"2026-12-16T23:56:47.684Z","level":"info","msg":"web-vital","requestId":"d2b129dd-87b9-4a95-ab43-75be5496651c","metric":"TTFB","value":33.5,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
+{"time":"2026-12-16T23:56:47.684Z","level":"info","msg":"web-vital","requestId":"d2b129dd-87b9-4a95-ab43-75be5496651c","metric":"LCP","value":144,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
+{"time":"2026-12-16T23:56:47.684Z","level":"info","msg":"web-vital","requestId":"d2b129dd-87b9-4a95-ab43-75be5496651c","metric":"CLS","value":0,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
+{"time":"2026-12-16T23:56:47.684Z","level":"info","msg":"web-vital","requestId":"d2b129dd-87b9-4a95-ab43-75be5496651c","metric":"INP","value":64,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
+{"time":"2026-12-16T23:56:47.689Z","level":"info","msg":"web-vital","requestId":"103a541e-e475-4dbb-ba55-f1d5feb729d5","metric":"CLS","value":0,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}
+{"time":"2026-12-16T23:56:47.689Z","level":"info","msg":"web-vital","requestId":"103a541e-e475-4dbb-ba55-f1d5feb729d5","metric":"LCP","value":163.9,"rating":"good","route":"/pacientes/:id","width":1300,"role":"company_admin"}

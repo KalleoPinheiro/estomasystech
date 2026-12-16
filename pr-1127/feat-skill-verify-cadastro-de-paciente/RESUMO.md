@@ -2,12 +2,17 @@
 ## Evidência (skill verify): ✅ APROVADO
 
 **Fluxo:** Cadastrar um paciente pela tela e abrir o prontuário dele  
-**Commit:** `a816fc7e5dbf` na `feat/skill-verify`, em 16/12/2026, 20:33:31  
+**Commit:** `00f42ed1acfe` na `feat/skill-verify`, em 16/12/2026, 20:56:48  
 **Dados:** sintéticos, banco em memória criado só para esta execução (nenhum dado real de paciente).
 
 ### Testes
 
-_Testes não rodados nesta execução (`--sem-testes`)._
+| | Verificação | Comando | Tempo | Saída |
+| --- | --- | --- | --- | --- |
+| ✅ | Tipos | `npm run typecheck` | 16 s | [log](testes/tipos.log) |
+| ✅ | Lint | `npm run lint` | 3 s | [log](testes/lint.log) |
+| ✅ | Testes do que mudou | `npx vitest run --changed origin/main` | 632 s | [log](testes/testes-do-que-mudou.log) |
+| ✅ | Integridade dos testes (regra 8) | `npm run check:testes` | 1 s | [log](testes/integridade-dos-testes-regra-8.log) |
 
 ### Telas
 

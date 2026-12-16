@@ -1,0 +1,317 @@
+$ npm run lint
+
+
+> estomasystech@0.18.0 lint
+> biome check
+
+The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+Diagnostics not shown: 60.
+Checked 2040 files in 2s. No fixes applied.
+Found 79 warnings.
+Found 1 info.
+tests/support/agenda-app.tsx:327:26 lint/complexity/noUselessFragments  FIXABLE  ━━━━━━━━━━━━━━━━━━━
+
+  i This fragment is unnecessary.
+  
+    325 │     searchParams: Promise.resolve(toSearchParams(url)),
+    326 │   });
+  > 327 │   return renderWithToast(<>{suspenseFallbacks(tree)}</>);
+        │                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    328 │ }
+    329 │ 
+  
+  i A fragment is redundant if it contains only one child, or if it is the child of a html element, and is not a keyed fragment.
+  
+  i Unsafe fix: Remove the Fragment
+  
+    327 │ ··return·renderWithToast(<>{suspenseFallbacks(tree)}</>);
+        │                          ---                       ----  
+
+src/app/(staff)/auditoria/page.tsx:100:31 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━━
+
+  ! Excessive complexity of 11 detected (max: 10).
+  
+     98 │  * largura (ADR-085).
+     99 │  */
+  > 100 │ export default async function AuditPage(props?: {
+        │                               ^^^^^^^^^
+    101 │   searchParams?: Promise<Record<string, string | string[] | undefined>>;
+    102 │ }) {
+  
+  i Please refactor this function to reduce its complexity score from 11 to the max allowed complexity 10.
+  
+
+src/app/(staff)/configuracoes/accounts-section.tsx:163:5 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 15 detected (max: 10).
+  
+    161 │     account: UserAccountDto,
+    162 │     path: 'resend-invite' | 'reset-link',
+  > 163 │   ) => {
+        │     ^^^
+    164 │     try {
+    165 │       const result = await apiFetch<AccessLinkResult>(
+  
+  i Please refactor this function to reduce its complexity score from 15 to the max allowed complexity 10.
+  
+
+src/app/(staff)/configuracoes/accounts-section.tsx:525:55 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 17 detected (max: 10).
+  
+    523 │   };
+    524 │ 
+  > 525 │   const handleSubmit = async (event: React.FormEvent) => {
+        │                                                       ^^^
+    526 │     event.preventDefault();
+    527 │     const missing = missingLinkMessage(role, professionalId, recordId);
+  
+  i Please refactor this function to reduce its complexity score from 17 to the max allowed complexity 10.
+  
+
+src/app/(staff)/configuracoes/calendar-integration-section.tsx:40:17 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 11 detected (max: 10).
+  
+    38 │  * `calendar`/`reason` (evita repetir a cada re-render).
+    39 │  */
+  > 40 │ export function CalendarIntegrationSection() {
+       │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    41 │   const { toast } = useToast();
+    42 │   const searchParams = useSearchParams();
+  
+  i Please refactor this function to reduce its complexity score from 11 to the max allowed complexity 10.
+  
+
+src/app/(staff)/configuracoes/calendar-integration-section.tsx:50:16 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 13 detected (max: 10).
+  
+    48 │   const notifiedKey = useRef<string | null>(null);
+    49 │ 
+  > 50 │   useEffect(() => {
+       │                ^^^
+    51 │     if (!calendarParam) return;
+    52 │     const key = `${calendarParam}:${reasonParam ?? ''}`;
+  
+  i Please refactor this function to reduce its complexity score from 13 to the max allowed complexity 10.
+  
+
+src/app/(staff)/majority-review-card.tsx:53:42 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 11 detected (max: 10).
+  
+    51 │   const [submittingId, setSubmittingId] = useState<string | null>(null);
+    52 │ 
+  > 53 │   const keep = async (patientId: string) => {
+       │                                          ^^^
+    54 │     setSubmittingId(patientId);
+    55 │     try {
+  
+  i Please refactor this function to reduce its complexity score from 11 to the max allowed complexity 10.
+  
+
+src/app/(staff)/pacientes/[id]/care-plans-section.tsx:111:29 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 16 detected (max: 10).
+  
+    109 │       ) : (
+    110 │         <ul className="flex flex-col gap-3">
+  > 111 │           {plans.map((plan) => {
+        │                             ^^^
+    112 │             const condition = conditions.find(
+    113 │               (item) => item.id === plan.conditionId,
+  
+  i Please refactor this function to reduce its complexity score from 16 to the max allowed complexity 10.
+  
+
+src/app/(staff)/pacientes/[id]/conditions-section.tsx:194:39 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 34 detected (max: 10).
+  
+    192 │       ) : (
+    193 │         <ul className="flex flex-col gap-3">
+  > 194 │           {conditions.map((condition) => {
+        │                                       ^^^
+    195 │             const woundNumber = numbers.get(condition.id);
+    196 │             const conditionAssessments = assessments[condition.id] ?? [];
+  
+  i Please refactor this function to reduce its complexity score from 34 to the max allowed complexity 10.
+  
+
+src/app/(staff)/pacientes/[id]/conditions-section.tsx:355:55 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 13 detected (max: 10).
+  
+    353 │   const [saving, setSaving] = useState(false);
+    354 │ 
+  > 355 │   const handleSubmit = async (event: React.FormEvent) => {
+        │                                                       ^^^
+    356 │     event.preventDefault();
+    357 │     setSaving(true);
+  
+  i Please refactor this function to reduce its complexity score from 13 to the max allowed complexity 10.
+  
+
+src/app/(staff)/pacientes/[id]/conditions-section.tsx:532:43 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 18 detected (max: 10).
+  
+    530 │       </TableHeader>
+    531 │       <TableBody>
+  > 532 │         {conditionAssessments.flatMap((a) => [
+        │                                           ^^^
+    533 │           <TableRow
+    534 │             key={a.id}
+  
+  i Please refactor this function to reduce its complexity score from 18 to the max allowed complexity 10.
+  
+
+src/app/(staff)/pacientes/[id]/evolutions-section.tsx:88:17 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 13 detected (max: 10).
+  
+    86 │ }
+    87 │ 
+  > 88 │ export function EvolutionsSection({
+       │                 ^^^^^^^^^^^^^^^^^
+    89 │   patientId,
+    90 │   evolutions,
+  
+  i Please refactor this function to reduce its complexity score from 13 to the max allowed complexity 10.
+  
+
+src/app/(staff)/pacientes/[id]/guardian-panel.tsx:255:17 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 11 detected (max: 10).
+  
+    253 │  * desvinculam e excluem. O Profissional só vê.
+    254 │  */
+  > 255 │ export function GuardianPanel({
+        │                 ^^^^^^^^^^^^^
+    256 │   patient,
+    257 │   onChanged,
+  
+  i Please refactor this function to reduce its complexity score from 11 to the max allowed complexity 10.
+  
+
+src/app/(staff)/pacientes/[id]/patient-record-client.tsx:355:17 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 12 detected (max: 10).
+  
+    353 │  * local deixou de ser a fonte da verdade.
+    354 │  */
+  > 355 │ export function PatientRecordClient(props: PatientRecordClientProps) {
+        │                 ^^^^^^^^^^^^^^^^^^^
+    356 │   const { patient, canExport } = props;
+    357 │   const id = patient.id;
+  
+  i Please refactor this function to reduce its complexity score from 12 to the max allowed complexity 10.
+  
+
+src/app/(staff)/pacientes/[id]/patient-record-client.tsx:507:10 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 16 detected (max: 10).
+  
+    505 │ }
+    506 │ 
+  > 507 │ function RecordTabPanel({
+        │          ^^^^^^^^^^^^^^
+    508 │   tab,
+    509 │   patientId,
+  
+  i Please refactor this function to reduce its complexity score from 16 to the max allowed complexity 10.
+  
+
+src/app/(staff)/pacientes/patients-client.tsx:70:35 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 14 detected (max: 10).
+  
+    68 │         </TableHeader>
+    69 │         <TableBody>
+  > 70 │           {patients.map((patient) => (
+       │                                   ^^^
+    71 │             <TableRow
+    72 │               key={patient.id}
+  
+  i Please refactor this function to reduce its complexity score from 14 to the max allowed complexity 10.
+  
+
+src/app/(staff)/pacientes/patients-client.tsx:210:58 lint/complexity/noExcessiveCognitiveComplexity ━━━━━━━━━━
+
+  ! Excessive complexity of 19 detected (max: 10).
+  
+    208 │     : 'Nenhum paciente cadastrado.';
+    209 │ 
+  > 210 │   const handleSubmit = async (values: PatientFormValues) => {
+        │                                                          ^^^
+    211 │     const payload = {
+    212 │       fullName: values.fullName,
+  
+  i Please refactor this function to reduce its complexity score from 19 to the max allowed complexity 10.
+  
+
+tests/scripts/seed-tema-vizinha.test.ts:38:7 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    36 │     const neighbor = await clinics.findById(NEIGHBOR_CLINIC_ID);
+    37 │     await clinics.saveTheme(
+  > 38 │       neighbor!.withTheme({ mode: 'system', accent: 'violet' }),
+       │       ^^^^^^^^^
+    39 │     );
+    40 │ 
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+     36  36 │       const neighbor = await clinics.findById(NEIGHBOR_CLINIC_ID);
+     37  37 │       await clinics.saveTheme(
+     38     │ - ······neighbor!.withTheme({·mode:·'system',·accent:·'violet'·}),
+         38 │ + ······neighbor?.withTheme({·mode:·'system',·accent:·'violet'·}),
+     39  39 │       );
+     40  40 │   
+  
+
+tests/scripts/seed-tema-vizinha.test.ts:58:7 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    56 │     const neighbor = await clinics.findById(NEIGHBOR_CLINIC_ID);
+    57 │     await clinics.saveTheme(
+  > 58 │       neighbor!.withTheme({ mode: 'light', accent: 'mint' }),
+       │       ^^^^^^^^^
+    59 │     );
+    60 │ 
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+     56  56 │       const neighbor = await clinics.findById(NEIGHBOR_CLINIC_ID);
+     57  57 │       await clinics.saveTheme(
+     58     │ - ······neighbor!.withTheme({·mode:·'light',·accent:·'mint'·}),
+         58 │ + ······neighbor?.withTheme({·mode:·'light',·accent:·'mint'·}),
+     59  59 │       );
+     60  60 │   
+  
+
+tests/scripts/seed-tema-vizinha.test.ts:77:7 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    76 │     await main.clinics.saveTheme(
+  > 77 │       mainClinic!.withTheme({ mode: 'dark', accent: 'cyan' }),
+       │       ^^^^^^^^^^^
+    78 │     );
+    79 │ 
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+     75  75 │   
+     76  76 │       await main.clinics.saveTheme(
+     77     │ - ······mainClinic!.withTheme({·mode:·'dark',·accent:·'cyan'·}),
+         77 │ + ······mainClinic?.withTheme({·mode:·'dark',·accent:·'cyan'·}),
+     78  78 │       );
+     79  79 │   
+  
+
+
+exit 0

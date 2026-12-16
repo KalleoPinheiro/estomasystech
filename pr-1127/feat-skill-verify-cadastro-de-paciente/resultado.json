@@ -1,9 +1,42 @@
 {
   "titulo": "Cadastrar um paciente pela tela e abrir o prontuário dele",
   "branch": "feat/skill-verify",
-  "commit": "a816fc7e5dbf8abb9514dccc2d21d250b83b3b0a",
-  "quando": "16/12/2026, 20:33:31",
-  "testes": [],
+  "commit": "00f42ed1acfea3f487ce378ff9b04d4f1c5b8ee0",
+  "quando": "16/12/2026, 20:56:48",
+  "testes": [
+    {
+      "nome": "Tipos",
+      "comando": "npm run typecheck",
+      "ok": true,
+      "segundos": 15.715,
+      "log": "testes/tipos.log",
+      "cauda": "> estomasystech@0.18.0 typecheck\n> tsc --noEmit"
+    },
+    {
+      "nome": "Lint",
+      "comando": "npm run lint",
+      "ok": true,
+      "segundos": 3.113,
+      "log": "testes/lint.log",
+      "cauda": "  > 58 │       neighbor!.withTheme({ mode: 'light', accent: 'mint' }),\n       │       ^^^^^^^^^\n    59 │     );\n    60 │ \n  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator\n     56  56 │       const neighbor = await clinics.findById(NEIGHBOR_CLINIC_ID);\n     57  57 │       await clinics.saveTheme(\n     58     │ - ······neighbor!.withTheme({·mode:·'light',·accent:·'mint'·}),\n         58 │ + ······neighbor?.withTheme({·mode:·'light',·accent:·'mint'·}),\n     59  59 │       );\n     60  60 │   \ntests/scripts/seed-tema-vizinha.test.ts:77:7 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━\n  ! Forbidden non-null assertion.\n    76 │     await main.clinics.saveTheme(\n  > 77 │       mainClinic!.withTheme({ mode: 'dark', accent: 'cyan' }),\n       │       ^^^^^^^^^^^\n    78 │     );\n    79 │ \n  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator\n     75  75 │   \n     76  76 │       await main.clinics.saveTheme(\n     77     │ - ······mainClinic!.withTheme({·mode:·'dark',·accent:·'cyan'·}),\n         77 │ + ······mainClinic?.withTheme({·mode:·'dark',·accent:·'cyan'·}),\n     78  78 │       );\n     79  79 │   "
+    },
+    {
+      "nome": "Testes do que mudou",
+      "comando": "npx vitest run --changed origin/main",
+      "ok": true,
+      "segundos": 632.063,
+      "log": "testes/testes-do-que-mudou.log",
+      "cauda": " RUN  v4.1.12 /home/claude/estomasystech\n Test Files  959 passed (959)\n      Tests  10767 passed (10767)\n   Start at  23:46:03\n   Duration  630.77s (transform 35.36s, setup 110.43s, import 512.81s, tests 946.34s, environment 138.68s)\nfatal: no upstream configured for branch 'staging'"
+    },
+    {
+      "nome": "Integridade dos testes (regra 8)",
+      "comando": "npm run check:testes",
+      "ok": true,
+      "segundos": 1.17,
+      "log": "testes/integridade-dos-testes-regra-8.log",
+      "cauda": "> estomasystech@0.18.0 check:testes\n> tsx scripts/gate/check-test-integrity.ts\n✓ integridade dos testes: nenhum teste enfraquecido."
+    }
+  ],
   "larguras": [
     {
       "largura": 360,

@@ -1,0 +1,14 @@
+$ npx vitest run --changed origin/main
+
+
+ RUN  v4.1.12 /home/claude/estomasystech
+
+
+ Test Files  959 passed (959)
+      Tests  10767 passed (10767)
+   Start at  23:46:03
+   Duration  630.77s (transform 35.36s, setup 110.43s, import 512.81s, tests 946.34s, environment 138.68s)
+
+fatal: no upstream configured for branch 'staging'
+
+exit 0

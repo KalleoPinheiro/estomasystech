@@ -1,0 +1,9 @@
+$ npm run check:testes
+
+
+> estomasystech@0.18.0 check:testes
+> tsx scripts/gate/check-test-integrity.ts
+
+✓ integridade dos testes: nenhum teste enfraquecido.
+
+exit 0
