@@ -8,6 +8,8 @@ import {
   ARQUIVO_SCHEMA,
   ARQUIVOS_COM_EXCECAO,
   CAMINHO_LITERAL,
+  colunaCifravel,
+  colunasNovas,
   diretivas,
   entradasDaLista,
   globPodeCasar,
@@ -19,6 +21,7 @@ import {
   regrasDe,
   tabelaSqlNoSchema,
   tabelasCitadas,
+  virgulaAntesDeFechoEmString,
 } from '../../scripts/release/conteudo-sensivel-lib';
 
 const fixture = (nome: string) =>
@@ -608,9 +611,15 @@ describe('exceção por conteúdo · brechas achadas na revisão (ADR-121)', () 
   });
 
   it('Dado pgTable novo de tabela clínica com nome próprio, Quando julga, Então desce de classe', () => {
-    const schema = `${SCHEMA}\nexport const staffDirectory = pgTable(\n  'staff_directory',\n  {},\n);\n`;
+    const schema = `${SCHEMA}\nexport const staffDirectory = pgTable(\n  'staff_directory',\n  { id: uuid('id'), role: text('role') },\n);\n`;
+    const soRole = comApelido.replace(
+      'columns: { role: staffDirectory.role, emailHash: staffDirectory.emailHash },',
+      'columns: { role: staffDirectory.role },',
+    );
+    expect(soRole).not.toBe(comApelido);
+    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, soRole, schema)).toBe(true);
     expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comApelido, schema)).toBe(
-      true,
+      false,
     );
   });
 
@@ -849,6 +858,7 @@ describe('exceção por conteúdo · brechas da revisão rodada 2 (ADR-121)', ()
       'Object.assign(woundPhotos, { caption: userAccounts.passwordHash });',
       'delete woundPhotos.caption;',
       'export const fotos = [woundPhotos];',
+      'export const legenda = woundPhotos.caption;',
     ]) {
       const schema = `${SCHEMA_COM_FOTOS}\n${extra}\n`;
       expect(
@@ -856,7 +866,7 @@ describe('exceção por conteúdo · brechas da revisão rodada 2 (ADR-121)', ()
         extra,
       ).toBe(false);
     }
-    const leitura = `${SCHEMA_COM_FOTOS}\nexport type Foto = typeof woundPhotos.$inferSelect;\nexport const legenda = woundPhotos.caption;\n`;
+    const leitura = `${SCHEMA_COM_FOTOS}\nexport type Foto = typeof woundPhotos.$inferSelect;\nexport const outra = pgTable('outra', { c: uuid('c').references(() => woundPhotos.id) });\n`;
     expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comFotos(), leitura)).toBe(
       true,
     );
@@ -1004,5 +1014,181 @@ describe('exceção por conteúdo · brechas da revisão rodada 2 (ADR-121)', ()
         biome([override(['src/b.ts'])]),
       ),
     ).toBe(true);
+  });
+});
+
+describe('exceção por conteúdo · brechas da revisão rodada 3 (ADR-121)', () => {
+  const comFotos = (colunas: string) =>
+    inserir(
+      inserir(RECIFRA_BASE, FIM_DA_LISTA, [
+        '  {',
+        "    name: 'wound_photos',",
+        '    table: woundPhotos,',
+        '    key: woundPhotos.id,',
+        `    columns: { ${colunas} },`,
+        '  },',
+      ]),
+      FIM_DO_IMPORT,
+      ['  woundPhotos,'],
+    );
+  const schemaFotos = (campos: string, extra = '') =>
+    `${SCHEMA}\nexport const woundPhotos = pgTable(\n  'wound_photos',\n  { id: uuid('id'), ${campos} },${extra}\n);\n`;
+
+  it('Dado índice cego, vínculo ou nome de tabela permitida na lista, Quando julga, Então não desce de classe', () => {
+    const entradaPatients = (colunas: string) =>
+      inserir(RECIFRA_BASE, FIM_DA_LISTA, [
+        '  {',
+        "    name: 'patients',",
+        '    table: patients,',
+        '    key: patients.id,',
+        `    columns: { ${colunas} },`,
+        '  },',
+      ]);
+    for (const colunas of [
+      'cpfHash: patients.cpfHash',
+      'clinicId: patients.clinicId',
+      'fullName: patients.fullName',
+    ]) {
+      expect(
+        listaDeCifraSoAcrescida(RECIFRA_BASE, entradaPatients(colunas), SCHEMA),
+        colunas,
+      ).toBe(false);
+    }
+  });
+
+  it('Dado coluna cifrável e coluna proibida no schema, Quando confere, Então só a de texto livre passa', () => {
+    expect(colunaCifravel(SCHEMA, 'patients', 'notes')).toBe(true);
+    expect(colunaCifravel(SCHEMA, 'patients', 'cpf')).toBe(true);
+    expect(colunaCifravel(SCHEMA, 'patients', 'cpfHash')).toBe(false);
+    expect(colunaCifravel(SCHEMA, 'patients', 'clinicId')).toBe(false);
+    expect(colunaCifravel(SCHEMA, 'guardians', 'phone')).toBe(false);
+    expect(colunaCifravel(SCHEMA, 'patients', 'naoExiste')).toBe(false);
+    expect(colunaCifravel(SCHEMA, 'naoExiste', 'notes')).toBe(false);
+    const caso = (campo: string, extra = '') =>
+      colunaCifravel(schemaFotos(campo, extra), 'woundPhotos', 'caption');
+    expect(caso("caption: text('caption')")).toBe(true);
+    expect(caso("caption: text('caption').notNull().default('')")).toBe(true);
+    expect(caso("caption: text('caption').unique()")).toBe(false);
+    expect(
+      caso("caption: text('caption').references(() => patients.notes)"),
+    ).toBe(false);
+    expect(caso("caption: integer('caption')")).toBe(false);
+    expect(caso("caption: text('user_name')")).toBe(false);
+    expect(caso('caption: text(NOME)')).toBe(false);
+    expect(
+      caso(
+        "caption: text('caption')",
+        "\n  (t) => [index('idx_fotos').on(t.caption)],",
+      ),
+    ).toBe(false);
+    const referenciada = `${schemaFotos("caption: text('caption')")}\nexport const outra = pgTable('outra', { c: text('c').references(() => woundPhotos.caption) });\n`;
+    expect(colunaCifravel(referenciada, 'woundPhotos', 'caption')).toBe(false);
+    const textoFalso = schemaFotos("caption: text('caption')").replace(
+      /\btext,/,
+      'text as texto,',
+    );
+    expect(textoFalso).not.toBe(schemaFotos("caption: text('caption')"));
+    expect(colunaCifravel(textoFalso, 'woundPhotos', 'caption')).toBe(false);
+  });
+
+  it('Dado coluna nova proibida em item existente, Quando julga, Então não desce de classe', () => {
+    const l = linhas(RECIFRA_BASE);
+    const i = l.indexOf('      subjective: evolutionNotes.subjective,');
+    expect(i).toBeGreaterThan(0);
+    l.splice(i + 1, 0, '      patientId: evolutionNotes.patientId,');
+    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, juntar(l), SCHEMA)).toBe(
+      false,
+    );
+    expect(
+      listaDeCifraSoAcrescida(
+        RECIFRA_BASE,
+        comFotos('caption: woundPhotos.caption'),
+        schemaFotos("caption: text('caption')"),
+      ),
+    ).toBe(true);
+    expect(
+      listaDeCifraSoAcrescida(
+        RECIFRA_BASE,
+        comFotos('phone: woundPhotos.phone'),
+        schemaFotos("phone: text('phone')"),
+      ),
+    ).toBe(false);
+  });
+
+  it('Dado linhas novas, Quando lista as colunas a cifrar, Então ignora key e comentário', () => {
+    expect(
+      colunasNovas([
+        '    key: a.id,',
+        '    columns: { x: a.x, y: a.y },',
+        '      z: b.z,',
+        '    // w: c.w',
+      ]),
+    ).toEqual([
+      ['a', 'x'],
+      ['a', 'y'],
+      ['b', 'z'],
+    ]);
+  });
+
+  it('Dado schema que troca a tabela por cadeia de propriedades ou argumento, Quando julga, Então não desce de classe', () => {
+    const base = schemaFotos("caption: text('caption')");
+    for (const extra of [
+      "Object.assign(woundPhotos.id.table, { [Symbol.for('drizzle:Name')]: 'user_accounts' });",
+      "Object.assign(woundPhotos.caption, { name: 'password_hash' });",
+      'export const coluna = woundPhotos.caption;',
+      'if (process.argv.length > 99) woundPhotos.caption.name = "x";',
+    ]) {
+      expect(
+        listaDeCifraSoAcrescida(
+          RECIFRA_BASE,
+          comFotos('caption: woundPhotos.caption'),
+          `${base}\n${extra}\n`,
+        ),
+        extra,
+      ).toBe(false);
+    }
+  });
+
+  it('Dado config do Biome aninhada, Quando classifica, Então é classe 3', () => {
+    for (const arquivo of [
+      'src/lib/biome.json',
+      'src/domain/biome.jsonc',
+      '.biome.json',
+      'biome.jsonc',
+    ]) {
+      const r = classificarRisco({
+        arquivos: [arquivo],
+        migracao: null,
+        pacotesAlterados: [],
+        scriptsAlterados: [],
+      });
+      expect(r.classe, arquivo).toBe(3);
+    }
+  });
+
+  it('Dado vírgula antes de fecho dentro de string do biome.json, Quando julga, Então não desce de classe', () => {
+    expect(virgulaAntesDeFechoEmString('{ "a": "x,]" }')).toBe(true);
+    expect(virgulaAntesDeFechoEmString('{ "a": ["x", "y",] } // ",]"')).toBe(
+      false,
+    );
+    const biome = (inc: string[]) =>
+      JSON.stringify({
+        linter: { rules: { suspicious: { noConsole: 'error' } } },
+        overrides: [
+          {
+            includes: inc,
+            linter: { rules: { suspicious: { noConsole: 'warn' } } },
+          },
+        ],
+      });
+    expect(
+      lintSoEndurecido(biome(['src/a.ts', 'src/b.ts']), biome(['src/b.ts'])),
+    ).toBe(true);
+    expect(
+      lintSoEndurecido(
+        biome(['src/a.ts', 'src/b,}.ts']),
+        biome(['src/b,}.ts']),
+      ),
+    ).toBe(false);
   });
 });

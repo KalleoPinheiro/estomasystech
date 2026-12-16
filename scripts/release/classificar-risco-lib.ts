@@ -104,8 +104,9 @@ export const CAMINHOS_SENSIVEIS: readonly RegraCaminho[] = [
   },
   {
     regra: 'portao',
-    padrao: /^(vitest(\.[a-z]+)?\.config\.mts|stryker\.config\.json|playwright(\.[a-z]+)?\.config\.ts|biome\.json)$/,
-    detalhe: 'configuração de teste, cobertura, mutação ou lint (limiares)',
+    padrao:
+      /^(vitest(\.[a-z]+)?\.config\.mts|stryker\.config\.json|playwright(\.[a-z]+)?\.config\.ts)$|(^|\/)\.?biome\.jsonc?$/,
+    detalhe: 'configuração de teste, cobertura, mutação ou lint (limiares; biome aninhado também, ADR-121)',
   },
 ];
 

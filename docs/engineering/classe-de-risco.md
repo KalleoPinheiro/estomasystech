@@ -50,7 +50,7 @@ Lista única em `CAMINHOS_SENSIVEIS` (`scripts/release/classificar-risco-lib.ts`
 | `dados-de-producao` | `scripts/backup*.sh`, `scripts/restore*.sh` (backup e restauração) |
 | `imagem-e-deploy` | `Dockerfile`, `deploy/` |
 | `workflow` | `.github/workflows/`, `.github/CODEOWNERS` |
-| `portao` | `scripts/gate/`, `scripts/gate-cloud*`, `scripts/release/`, `scripts/check-*` e `scripts/docker-smoke.sh` (executados pelo `ci.yml`), `.gate/`, `.husky/`, `.claude/hooks/`, `.claude/settings.json`, `vitest*.config.mts`, `stryker.config.json`, `playwright*.config.ts` (`playwright.config.ts`, `playwright.prod.config.ts`, `playwright.console.config.ts` e o mesmo formato), `biome.json` |
+| `portao` | `scripts/gate/`, `scripts/gate-cloud*`, `scripts/release/`, `scripts/check-*` e `scripts/docker-smoke.sh` (executados pelo `ci.yml`), `.gate/`, `.husky/`, `.claude/hooks/`, `.claude/settings.json`, `vitest*.config.mts`, `stryker.config.json`, `playwright*.config.ts` (`playwright.config.ts`, `playwright.prod.config.ts`, `playwright.console.config.ts` e o mesmo formato), `biome.json` e `biome.jsonc`, na raiz ou aninhados (ADR-121) |
 | `portao` (comandos) | mudança em `package.json > scripts` de `check:*`, `test*`, `gate*`, `lint*`, `typecheck*`, `build*` |
 | `dependencia-sensivel` | mudança em `package.json`, ou de runtime (`dev` fora) no `package-lock.json`, de `next`, `drizzle-orm`, `drizzle-kit`, `pg`, `@aws-sdk/client-s3`, `googleapis`, `sharp` ou de pacote com `argon`, `bcrypt`, `jose`, `jsonwebtoken`, `crypto`, `oauth`, `passport`, `auth`, `helmet` no nome |
 
@@ -65,7 +65,7 @@ conteúdos ausente, segue classe 3.
 
 | Regra | Arquivo | Só desce quando |
 | --- | --- | --- |
-| `cifra-lista-acrescida` | `reencrypt-clinical-data.ts` | só há linhas novas no import de `./schema` e em `CIPHERED_TABLES`, nas formas fixas, cada item segue `{ name, table, key, columns }` sem chave repetida nem diretiva nova, e cada tabela citada é um `pgTable` do `schema.ts`, lido pela árvore do TypeScript, com nome igual ao `name` e fora de identidade, auth ou auditoria |
+| `cifra-lista-acrescida` | `reencrypt-clinical-data.ts` | só há linhas novas no import de `./schema` e em `CIPHERED_TABLES`, nas formas fixas, cada item segue `{ name, table, key, columns }` sem chave repetida nem diretiva nova, e cada tabela citada é um `pgTable` do `schema.ts`, lido pela árvore do TypeScript, com nome igual ao `name` e fora de identidade, auth ou auditoria; cada coluna nova é `text` livre, sem chave, vínculo, índice cego, contato ou nome |
 | `lint-endurecido` | `biome.json` | só saem caminhos literais (sem curinga nem `!`) do `includes` de overrides de relaxamento (`warn`/`off`), sobrando ao menos um, e o arquivo retirado cai numa regra `error` igual ou mais estrita |
 
 ### Migração

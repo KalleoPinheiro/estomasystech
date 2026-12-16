@@ -61,7 +61,7 @@ A classe da PR continua sendo a maior entre os arquivos: a mesma PR com outro ca
 
 ## Revisão adversarial
 
-Uma revisão independente, com reprodução executada, achou três brechas na primeira versão. As três estão
+Três rodadas de revisão independente, cada achado com reprodução executada. A primeira achou três brechas na primeira versão. As três estão
 fechadas e cada uma virou teste:
 
 1. Apelido no `schema.ts` (`export { userAccounts as staffDirectory }`, arquivo de classe 1) escapava da lista de
@@ -83,12 +83,28 @@ A segunda rodada achou mais três, também com reprodução executada, e todas v
    repetida, sem item quebrado no meio e sem diretiva nova.
 6. Um glob tirado do `includes` (`src/legacy/**`) era comparado como se fosse caminho. Agora só sai caminho literal.
 
+A terceira e última rodada achou mais quatro, com reprodução executada, e todas viraram teste:
+
+7. Coluna errada numa tabela permitida (`patients.cpfHash`, `patients.clinicId`, `guardians.phone`): só o nome
+   da tabela era conferido. Agora cada coluna nova tem de ser `text('nome')` com no máximo `.notNull()` e
+   `.default()`, sem nome de chave, vínculo, índice cego, contato ou nome de pessoa, fora de índice e sem
+   referência de outra tabela.
+8. `Object.assign(guardians.id.table, …)` no schema trocava a tabela vista pelo job. Agora o schema só pode citar
+   a tabela como `() => tabela.coluna` ou `[tabela.coluna]` numa opção, além de posição de tipo.
+9. Config do Biome aninhada (`src/x/biome.jsonc` com `"root": false`) afrouxava o lint em classe 1. Agora qualquer
+   `biome.json`/`biome.jsonc`, em qualquer pasta, é caminho do portão (classe 3).
+10. O leitor de JSONC tirava `,` antes de `]`/`}` também dentro de string. Agora string com isso não desce de classe.
+
 ## Risco aceito
 
-Uma entrada nova na lista de recifragem que aponte para uma coluna que não é texto clínico cifrado (por exemplo
-uma chave estrangeira ou um índice cego de uma tabela clínica), sem nenhum nome proibido, entra sem clique. O dano aparece só na próxima recifragem manual. A mitigação é a segunda
-parte do pedido: o resumo de classe 3 no disparo da release passa a listar também as entradas
-`cifra-lista-acrescida` do período.
+O `schema.ts` é classe 1 hoje, antes e depois desta decisão, e é código que a recifragem executa. Uma mudança
+no schema feita para enganar o job em tempo de execução (por exemplo, trocar o nome da tabela de uma entrada que
+**já** está na lista) passa sem clique mesmo sem tocar a recifragem. Esta exceção não amplia isso: as formas que
+a revisão achou (cadeia `tabela.coluna.table`, `Object.assign`, atribuição) também barram a descida. Tornar o
+`schema.ts` sensível levaria toda migração aditiva para classe 3, o que é decisão do dono, fora deste ADR.
+
+A segunda parte do pedido mitiga o resto: o resumo de classe 3 no disparo da release passa a listar também as
+entradas `cifra-lista-acrescida` do período.
 
 ## Opções consideradas
 

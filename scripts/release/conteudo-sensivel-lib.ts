@@ -12,7 +12,7 @@
  * Falha fechada: conteúdo ausente, ilegível ou fora da forma exata não desce de classe. Funções puras.
  */
 import ts from 'typescript';
-import { parseJsonc } from '../gate/gate-config';
+import { parseJsonc, stripComments } from '../gate/gate-config';
 
 export interface ParConteudo {
   arquivo: string;
@@ -168,45 +168,25 @@ function nomeDeclarado(n: ts.Node): string | null {
 
 /** `pgTable` vem de `drizzle-orm/pg-core` sem apelido e nada mais no arquivo declara esse nome. */
 function pgTableLegitimo(sf: ts.SourceFile): boolean {
-  let doDrizzle = 0;
-  let declaracoes = 0;
-  visitar(sf, (n) => {
-    if (nomeDeclarado(n) === 'pgTable') declaracoes++;
-    if (
-      ts.isImportSpecifier(n) &&
-      n.name.text === 'pgTable' &&
-      !n.propertyName &&
-      !n.isTypeOnly &&
-      ts.isStringLiteral(n.parent.parent.parent.moduleSpecifier) &&
-      n.parent.parent.parent.moduleSpecifier.text === 'drizzle-orm/pg-core' &&
-      !n.parent.parent.isTypeOnly
-    ) {
-      doDrizzle++;
-    }
-  });
-  return doDrizzle === 1 && declaracoes === 1;
+  return importadoDoDrizzle(sf, 'pgTable') && declaracoesDe(sf, 'pgTable') === 1;
 }
 
-/** A referência a `ident` só lê: `ident.coluna` fora de atribuição, ou posição de tipo (`typeof ident`). */
+/**
+ * A referência a `ident` é uma das formas que o schema usa: `() => ident.coluna` (chave estrangeira),
+ * `[ident.coluna]` dentro de uma opção (`foreignColumns`) ou posição de tipo (`typeof ident`). Qualquer outra,
+ * como `ident.coluna.table`, argumento de função, atribuição ou `delete`, poderia trocar a tabela ou a coluna
+ * que a recifragem enxerga em tempo de execução.
+ */
 function referenciaSoLeitura(id: ts.Identifier): boolean {
   const p = id.parent;
   if ((ts.isPropertyAccessExpression(p) || ts.isPropertyAssignment(p) || ts.isPropertySignature(p)) && p.name === id) {
     return true;
   }
-  if (ts.isQualifiedName(p) && p.right === id) return true;
-  if (ts.isQualifiedName(p) && p.left === id) return true;
-  if (ts.isTypeQueryNode(p) && p.exprName === id) return true;
-  if (!ts.isPropertyAccessExpression(p) || p.expression !== id) return false;
-  let alvo: ts.Node = p;
-  while (ts.isPropertyAccessExpression(alvo.parent) && alvo.parent.expression === alvo) alvo = alvo.parent;
-  const pai = alvo.parent;
-  const op = ts.isBinaryExpression(pai) && pai.left === alvo ? pai.operatorToken.kind : null;
-  if (op !== null && op >= ts.SyntaxKind.FirstAssignment && op <= ts.SyntaxKind.LastAssignment) return false;
-  if (ts.isDeleteExpression(pai)) return false;
-  if ((ts.isPrefixUnaryExpression(pai) || ts.isPostfixUnaryExpression(pai)) && pai.operand === alvo) {
-    return pai.operator !== ts.SyntaxKind.PlusPlusToken && pai.operator !== ts.SyntaxKind.MinusMinusToken;
-  }
-  return true;
+  if (ts.isQualifiedName(p) || (ts.isTypeQueryNode(p) && p.exprName === id)) return true;
+  if (!ts.isPropertyAccessExpression(p) || p.expression !== id || !ts.isIdentifier(p.name)) return false;
+  const pai = p.parent;
+  if (ts.isArrowFunction(pai)) return pai.body === p;
+  return ts.isArrayLiteralExpression(pai) && ts.isPropertyAssignment(pai.parent) && pai.parent.initializer === pai;
 }
 
 /**
@@ -217,13 +197,16 @@ function referenciaSoLeitura(id: ts.Identifier): boolean {
  */
 export function tabelaSqlNoSchema(schema: string, ident: string): string | null {
   const sf = arvore(schema, 'schema.ts');
-  if (!sf || !pgTableLegitimo(sf)) return null;
-  let sql: string | null = null;
-  let declaracoes = 0;
-  let declaracaoValida: ts.Identifier | null = null;
-  visitar(sf, (n) => {
-    if (nomeDeclarado(n) === ident) declaracoes++;
-  });
+  const chamada = sf ? chamadaDaTabela(sf, ident) : null;
+  const nome = chamada?.arguments[0];
+  return nome && ts.isStringLiteral(nome) ? nome.text : null;
+}
+
+/** A chamada `pgTable('nome', …)` que declara `ident`, nas condições de `tabelaSqlNoSchema`; senão `null`. */
+function chamadaDaTabela(sf: ts.SourceFile, ident: string): ts.CallExpression | null {
+  if (!pgTableLegitimo(sf) || declaracoesDe(sf, ident) !== 1) return null;
+  let chamada: ts.CallExpression | null = null;
+  let nomeDeclarado: ts.Identifier | null = null;
   for (const s of sf.statements) {
     if (!ts.isVariableStatement(s) || !exportado(s)) continue;
     if (!(s.declarationList.flags & ts.NodeFlags.Const) || s.declarationList.declarations.length !== 1) continue;
@@ -233,15 +216,91 @@ export function tabelaSqlNoSchema(schema: string, ident: string): string | null 
     if (!ini || !ts.isCallExpression(ini) || !ts.isIdentifier(ini.expression) || ini.expression.text !== 'pgTable') continue;
     const nome = ini.arguments[0];
     if (!nome || !ts.isStringLiteral(nome) || !/^[a-z][a-z0-9_]*$/.test(nome.text)) continue;
-    sql = nome.text;
-    declaracaoValida = d.name;
+    chamada = ini;
+    nomeDeclarado = d.name;
   }
-  if (declaracoes !== 1 || sql === null) return null;
+  if (chamada === null) return null;
   let soLeitura = true;
   visitar(sf, (n) => {
-    if (ts.isIdentifier(n) && n.text === ident && n !== declaracaoValida && !referenciaSoLeitura(n)) soLeitura = false;
+    if (ts.isIdentifier(n) && n.text === ident && n !== nomeDeclarado && !referenciaSoLeitura(n)) soLeitura = false;
   });
-  return soLeitura ? sql : null;
+  return soLeitura ? chamada : null;
+}
+
+function declaracoesDe(sf: ts.SourceFile, nome: string): number {
+  let total = 0;
+  visitar(sf, (n) => {
+    if (nomeDeclarado(n) === nome) total++;
+  });
+  return total;
+}
+
+/** Coluna que não pode ser cifrada: chave, vínculo, índice cego, contato ou nome (a busca e o login dependem dela). */
+const COLUNA_PROIBIDA = /(^id$|id$|_id$|hash|email|phone|telefone|token|password|secret|name$|_name$|^name|nome)/i;
+/** Métodos aceitos depois de `text('coluna')`: nada de `references`, `primaryKey`, `unique`. */
+const METODOS_DE_COLUNA = new Set(['notNull', 'default']);
+
+/**
+ * `true` só se `tabela.coluna` é, no schema, `coluna: text('nome_sql')` com no máximo `.notNull()` e `.default(…)`,
+ * nome fora de chave, vínculo, índice cego, contato ou nome de pessoa, e a coluna não aparece em índice ou
+ * restrição da própria tabela nem é referenciada por outra (`tabela.coluna` em qualquer lugar do schema).
+ * Fecha a coluna errada numa tabela permitida (revisão rodada 3).
+ */
+export function colunaCifravel(schema: string, tabela: string, coluna: string): boolean {
+  const sf = arvore(schema, 'schema.ts');
+  const chamada = sf ? chamadaDaTabela(sf, tabela) : null;
+  const campos = chamada?.arguments[1];
+  if (!sf || !chamada || !campos || !ts.isObjectLiteralExpression(campos) || COLUNA_PROIBIDA.test(coluna)) return false;
+  if (!importadoDoDrizzle(sf, 'text') || declaracoesDe(sf, 'text') !== 1) return false;
+  const achadas = campos.properties.filter((p) => p.name && ts.isIdentifier(p.name) && p.name.text === coluna);
+  const prop = achadas[0];
+  if (achadas.length !== 1 || !prop || !ts.isPropertyAssignment(prop)) return false;
+  let e: ts.Expression = prop.initializer;
+  while (ts.isCallExpression(e) && ts.isPropertyAccessExpression(e.expression)) {
+    if (!METODOS_DE_COLUNA.has(e.expression.name.text)) return false;
+    e = e.expression.expression;
+  }
+  const sql = ts.isCallExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'text' ? e.arguments[0] : null;
+  if (!sql || !ts.isStringLiteral(sql) || COLUNA_PROIBIDA.test(sql.text)) return false;
+  let usada = false;
+  const extras = chamada.arguments.slice(2);
+  visitar(sf, (n) => {
+    if (!ts.isPropertyAccessExpression(n) || n.name.text !== coluna) return;
+    const deFora = ts.isIdentifier(n.expression) && n.expression.text === tabela;
+    if (deFora || extras.some((x) => n.pos >= x.pos && n.end <= x.end)) usada = true;
+  });
+  return !usada;
+}
+
+/** `nome` importado de `drizzle-orm/pg-core` sem apelido. */
+function importadoDoDrizzle(sf: ts.SourceFile, nome: string): boolean {
+  let achou = 0;
+  visitar(sf, (n) => {
+    if (
+      ts.isImportSpecifier(n) &&
+      n.name.text === nome &&
+      !n.propertyName &&
+      !n.isTypeOnly &&
+      !n.parent.parent.isTypeOnly &&
+      ts.isStringLiteral(n.parent.parent.parent.moduleSpecifier) &&
+      n.parent.parent.parent.moduleSpecifier.text === 'drizzle-orm/pg-core'
+    ) {
+      achou++;
+    }
+  });
+  return achou === 1;
+}
+
+/** Pares `tabela.coluna` que as linhas novas mandam cifrar (o `key:` só localiza a linha, não é cifrado). */
+export function colunasNovas(novas: readonly string[]): [string, string][] {
+  const pares: [string, string][] = [];
+  for (const l of novas) {
+    if (/^ +\/\/ /.test(l) || /^ +key: /.test(l)) continue;
+    for (const m of l.matchAll(/[A-Za-z_]\w*: ([A-Za-z_]\w*)\.([A-Za-z_]\w*)/g)) {
+      if (m[1] && m[2]) pares.push([m[1], m[2]]);
+    }
+  }
+  return pares;
 }
 
 /** Comentário que muda o que o compilador ou o lint veem (`@ts-`, `biome-ignore`, `eslint`, `///`...). */
@@ -353,7 +412,7 @@ export function listaDeCifraSoAcrescida(base: string, head: string, schema: stri
   return tabelasCitadas([...noImport, ...naLista]).every((t) => {
     const sql = schema === null ? null : tabelaSqlNoSchema(schema, t);
     return sql !== null && !IDENT_PROIBIDO.test(sql) && entradas.every((e) => e.tabela !== t || e.nome === sql);
-  });
+  }) && colunasNovas([...noImport, ...naLista]).every(([t, c]) => schema !== null && colunaCifravel(schema, t, c));
 }
 
 /* ---------- Lint endurecido no biome.json ---------- */
@@ -480,10 +539,20 @@ function positivasRemovidas(base: readonly string[], head: readonly string[]): s
   return head.some((e) => !e.startsWith('!')) ? removidas.map((e) => e.replace(/\\([[\]])/g, '$1')) : null;
 }
 
+/**
+ * String JSON com `,` antes de `]` ou `}`: o `parseJsonc` tira essa vírgula também dentro de string e leria um
+ * glob diferente do que o Biome lê (revisão rodada 3). Falha fechada: não desce de classe.
+ */
+export function virgulaAntesDeFechoEmString(texto: string): boolean {
+  const semComentario = stripComments(texto, 'ts');
+  return [...semComentario.matchAll(/"(?:[^"\\]|\\.)*"/g)].some((m) => /,\s*[\]}]/.test(m[0]));
+}
+
 const igual = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** `true` só quando o HEAD é a base com arquivos positivos tirados do `includes` de overrides de relaxamento. */
 export function lintSoEndurecido(base: string, head: string): boolean {
+  if (virgulaAntesDeFechoEmString(base) || virgulaAntesDeFechoEmString(head)) return false;
   let b: unknown;
   let h: unknown;
   try {
