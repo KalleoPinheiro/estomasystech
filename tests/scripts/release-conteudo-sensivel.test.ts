@@ -7,6 +7,9 @@ import {
   ARQUIVO_RECIFRA,
   ARQUIVO_SCHEMA,
   ARQUIVOS_COM_EXCECAO,
+  CAMINHO_LITERAL,
+  diretivas,
+  entradasDaLista,
   globPodeCasar,
   excecaoPorConteudo,
   linhasInseridas,
@@ -212,16 +215,20 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
     }
   });
 
-  it('Propriedade: entradas novas em lugares aleatórios da lista são aceitas', () => {
+  it('Propriedade: entradas novas entre itens aleatórios da lista são aceitas', () => {
     const l = linhas(RECIFRA_BASE);
     const ini = l.indexOf(
       'export const CIPHERED_TABLES: readonly CipheredTable[] = [',
     );
     const fim = l.indexOf(FIM_DA_LISTA, ini);
+    const fronteiras = [ini + 1];
+    for (let j = ini + 1; j < fim; j++)
+      if (l[j] === '  },') fronteiras.push(j + 1);
+    expect(fronteiras.length).toBeGreaterThan(5);
     for (const semente of SEMENTES) {
       const r = prng(semente);
       const head = [...l];
-      const onde = ini + 1 + Math.floor(r() * (fim - ini));
+      const onde = fronteiras[Math.floor(r() * fronteiras.length)] ?? ini + 1;
       head.splice(onde, 0, ...ENTRADA_NOVA);
       expect(
         listaDeCifraSoAcrescida(RECIFRA_BASE, juntar(head), SCHEMA_COM_FOTOS),
@@ -668,9 +675,12 @@ describe('exceção por conteúdo · brechas achadas na revisão (ADR-121)', () 
   });
 
   it('Dado schema com declaração repetida ou nome calculado, Quando resolve, Então null', () => {
-    const decl = "export const t = pgTable(\n  't_a',\n  {},\n);\n";
+    const decl =
+      "import { pgTable } from 'drizzle-orm/pg-core';\nexport const t = pgTable(\n  't_a',\n  {},\n);\n";
     expect(tabelaSqlNoSchema(decl, 't')).toBe('t_a');
-    expect(tabelaSqlNoSchema(decl + decl, 't')).toBeNull();
+    expect(
+      tabelaSqlNoSchema(`${decl}export const t = pgTable('t_a', {});\n`, 't'),
+    ).toBeNull();
     expect(
       tabelaSqlNoSchema('export const t = pgTable(NOME, {});', 't'),
     ).toBeNull();
@@ -777,4 +787,222 @@ describe('exceção por conteúdo · brechas achadas na revisão (ADR-121)', () 
       expect(globPodeCasar(padrao, arquivo)).toBe(casa);
     },
   );
+});
+
+describe('exceção por conteúdo · brechas da revisão rodada 2 (ADR-121)', () => {
+  const ENTRADA_STAFF = [
+    '  {',
+    "    name: 'staff_directory',",
+    '    table: staffDirectory,',
+    '    key: staffDirectory.id,',
+    '    columns: { role: staffDirectory.role },',
+    '  },',
+  ];
+  const comStaff = inserir(
+    inserir(RECIFRA_BASE, FIM_DA_LISTA, ENTRADA_STAFF),
+    FIM_DO_IMPORT,
+    ['  staffDirectory,'],
+  );
+  const comFotos = (entrada: string[] = ENTRADA_NOVA) =>
+    inserir(inserir(RECIFRA_BASE, FIM_DA_LISTA, entrada), FIM_DO_IMPORT, [
+      '  woundPhotos,',
+    ]);
+  const PATIENTS_COLUNAS =
+    '    columns: { notes: patients.notes, cpf: patients.cpf },';
+
+  it('Dado pgTable composto com a tabela de identidade (&&), Quando julga, Então não desce de classe', () => {
+    const schema = `${SCHEMA}\nexport const staffDirectory = pgTable('staff_directory', {}) && userAccounts;\n`;
+    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comStaff, schema)).toBe(false);
+  });
+
+  it('Dado declaração comentada seguida de apelido, Quando julga, Então não desce de classe', () => {
+    const schema = `${SCHEMA}\n/*\nexport const staffDirectory = pgTable('staff_directory', {});\n*/\nexport const staffDirectory = userAccounts;\n`;
+    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comStaff, schema)).toBe(false);
+  });
+
+  it('Dado pgTable redeclarado ou importado com apelido no schema, Quando resolve, Então null', () => {
+    expect(tabelaSqlNoSchema(SCHEMA_COM_FOTOS, 'woundPhotos')).toBe(
+      'wound_photos',
+    );
+    const falso = `${SCHEMA_COM_FOTOS}\nfunction pgTable(_n: string, _c: unknown) { return userAccounts; }\n`;
+    expect(tabelaSqlNoSchema(falso, 'woundPhotos')).toBeNull();
+    const apelido = SCHEMA_COM_FOTOS.replace(
+      /\bpgTable,/,
+      'pgTable as pgTableReal,',
+    );
+    expect(apelido).not.toBe(SCHEMA_COM_FOTOS);
+    expect(tabelaSqlNoSchema(apelido, 'woundPhotos')).toBeNull();
+  });
+
+  it('Dado schema que não parseia, Quando resolve, Então null', () => {
+    expect(
+      tabelaSqlNoSchema(
+        `${SCHEMA_COM_FOTOS}\nexport const = ;\n`,
+        'woundPhotos',
+      ),
+    ).toBeNull();
+  });
+
+  it('Dado coluna da tabela nova trocada por atribuição no schema, Quando julga, Então não desce de classe', () => {
+    for (const extra of [
+      'woundPhotos.caption = userAccounts.passwordHash;',
+      'Object.assign(woundPhotos, { caption: userAccounts.passwordHash });',
+      'delete woundPhotos.caption;',
+      'export const fotos = [woundPhotos];',
+    ]) {
+      const schema = `${SCHEMA_COM_FOTOS}\n${extra}\n`;
+      expect(
+        listaDeCifraSoAcrescida(RECIFRA_BASE, comFotos(), schema),
+        extra,
+      ).toBe(false);
+    }
+    const leitura = `${SCHEMA_COM_FOTOS}\nexport type Foto = typeof woundPhotos.$inferSelect;\nexport const legenda = woundPhotos.caption;\n`;
+    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comFotos(), leitura)).toBe(
+      true,
+    );
+  });
+
+  it('Dado diretiva com chave columns duplicada que apagaria o cpf, Quando julga, Então não desce de classe', () => {
+    const duplicada = (diretiva: string | null) => {
+      const l = linhas(RECIFRA_BASE);
+      const i = l.indexOf(PATIENTS_COLUNAS);
+      if (i < 0) throw new Error('âncora ausente');
+      l.splice(
+        i + 1,
+        0,
+        ...(diretiva ? [diretiva] : []),
+        '    columns: { notes: patients.notes },',
+      );
+      return juntar(l);
+    };
+    expect(
+      listaDeCifraSoAcrescida(
+        RECIFRA_BASE,
+        duplicada(
+          '    // biome-ignore lint/suspicious/noDuplicateObjectKeys: x',
+        ),
+        SCHEMA,
+      ),
+    ).toBe(false);
+    expect(
+      listaDeCifraSoAcrescida(
+        RECIFRA_BASE,
+        duplicada('    // @ts-expect-error'),
+        SCHEMA,
+      ),
+    ).toBe(false);
+    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, duplicada(null), SCHEMA)).toBe(
+      false,
+    );
+  });
+
+  it('Dado só uma diretiva nova num comentário da lista, Quando julga, Então não desce de classe', () => {
+    const entrada = [...ENTRADA_NOVA];
+    entrada.splice(1, 0, '    // @ts-ignore');
+    expect(
+      listaDeCifraSoAcrescida(
+        RECIFRA_BASE,
+        comFotos(entrada),
+        SCHEMA_COM_FOTOS,
+      ),
+    ).toBe(false);
+    const nota = [...ENTRADA_NOVA];
+    nota.splice(1, 0, '    // fotos de ferida (LGPD art. 11)');
+    expect(
+      listaDeCifraSoAcrescida(RECIFRA_BASE, comFotos(nota), SCHEMA_COM_FOTOS),
+    ).toBe(true);
+  });
+
+  it('Dado entrada nova no meio de um item existente, Quando julga, Então não desce de classe', () => {
+    const l = linhas(RECIFRA_BASE);
+    const i = l.indexOf(PATIENTS_COLUNAS);
+    l.splice(i, 0, ...ENTRADA_NOVA);
+    const head = inserir(juntar(l), FIM_DO_IMPORT, ['  woundPhotos,']);
+    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, head, SCHEMA_COM_FOTOS)).toBe(
+      false,
+    );
+  });
+
+  it('Dado entrada com coluna de outra tabela ou nome diferente do SQL, Quando julga, Então não desce de classe', () => {
+    const outraTabela = ENTRADA_NOVA.map((l) =>
+      l.includes('columns:') ? '    columns: { caption: patients.cpf },' : l,
+    );
+    expect(
+      listaDeCifraSoAcrescida(
+        RECIFRA_BASE,
+        comFotos(outraTabela),
+        SCHEMA_COM_FOTOS,
+      ),
+    ).toBe(false);
+    const outroNome = ENTRADA_NOVA.map((l) =>
+      l.includes('name:') ? "    name: 'patients'," : l,
+    );
+    expect(
+      listaDeCifraSoAcrescida(
+        RECIFRA_BASE,
+        comFotos(outroNome),
+        SCHEMA_COM_FOTOS,
+      ),
+    ).toBe(false);
+  });
+
+  it('Dado a lista real, Quando lê os itens, Então cada um tem nome e tabela', () => {
+    const itens = entradasDaLista(RECIFRA_BASE, RECIFRA_HEAD);
+    expect(itens?.length).toBeGreaterThan(5);
+    expect(itens).toContainEqual({ nome: 'patients', tabela: 'patients' });
+    expect(
+      entradasDaLista(RECIFRA_BASE, `${RECIFRA_HEAD}\nconst = ;`),
+    ).toBeNull();
+  });
+
+  it('Dado comentários e strings, Quando procura diretivas, Então só pega comentário de verdade', () => {
+    expect(diretivas("const u = 'http://x // @ts-ignore'; // nota")).toEqual(
+      [],
+    );
+    expect(
+      diretivas('/* @ts-ignore */ const a = 1;\n/// <reference path="x" />'),
+    ).toEqual(['/* @ts-ignore */', '/// <reference path="x" />']);
+  });
+
+  it('Dado glob tirado do includes de relaxamento, Quando julga, Então não desce de classe', () => {
+    const override = (includes: string[]) => ({
+      includes,
+      linter: { rules: { suspicious: { noConsole: 'warn' } } },
+    });
+    const biome = (overrides: unknown[]) =>
+      JSON.stringify({
+        linter: { rules: { suspicious: { noConsole: 'error' } } },
+        overrides,
+      });
+    const offAntes = {
+      includes: ['src/legacy/old/*.ts'],
+      linter: { rules: { suspicious: { noConsole: 'off' } } },
+    };
+    expect(
+      lintSoEndurecido(
+        biome([offAntes, override(['src/legacy/**', 'src/b.ts'])]),
+        biome([offAntes, override(['src/b.ts'])]),
+      ),
+    ).toBe(false);
+    for (const glob of [
+      'src/legacy/**',
+      'src/*.ts',
+      'src/{a,b}.ts',
+      'src/a?.ts',
+      '!src/c.ts',
+    ]) {
+      const base = biome([override([glob, 'src/b.ts'])]);
+      const head = biome([override(['src/b.ts'])]);
+      expect(lintSoEndurecido(base, head), glob).toBe(false);
+    }
+    const rota = 'src/app/\\[id\\]/page.tsx';
+    expect(CAMINHO_LITERAL.test(rota)).toBe(true);
+    expect(CAMINHO_LITERAL.test('src/app/[id]/page.tsx')).toBe(false);
+    expect(
+      lintSoEndurecido(
+        biome([override([rota, 'src/b.ts'])]),
+        biome([override(['src/b.ts'])]),
+      ),
+    ).toBe(true);
+  });
 });

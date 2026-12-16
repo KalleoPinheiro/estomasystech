@@ -11,6 +11,7 @@
  * Por quê: em um mês, 12 das 43 PRs de classe 3 foram só isso (lista de cifra acrescida ou lint endurecido).
  * Falha fechada: conteúdo ausente, ilegível ou fora da forma exata não desce de classe. Funções puras.
  */
+import ts from 'typescript';
 import { parseJsonc } from '../gate/gate-config';
 
 export interface ParConteudo {
@@ -124,16 +125,207 @@ export function tabelasCitadas(novas: readonly string[]): string[] {
   return [...nomes].sort();
 }
 
+/* ---------- Leitura pela árvore do TypeScript (revisão rodada 2) ---------- */
+
+/** Árvore do arquivo, só se ele parseia sem erro de sintaxe; não executa nada. */
+function arvore(texto: string, nome: string): ts.SourceFile | null {
+  const sf = ts.createSourceFile(nome, texto, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const diag = (sf as unknown as { parseDiagnostics?: readonly unknown[] }).parseDiagnostics;
+  return diag && diag.length === 0 ? sf : null;
+}
+
+function visitar(no: ts.Node, f: (n: ts.Node) => void): void {
+  f(no);
+  no.forEachChild((filho) => visitar(filho, f));
+}
+
+const exportado = (s: ts.Statement): boolean =>
+  ts.canHaveModifiers(s) && (ts.getModifiers(s) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+
+/** Nome declarado pelo nó (variável, função, classe, parâmetro, import...), se houver. */
+function nomeDeclarado(n: ts.Node): string | null {
+  if (
+    (ts.isVariableDeclaration(n) ||
+      ts.isFunctionDeclaration(n) ||
+      ts.isClassDeclaration(n) ||
+      ts.isParameter(n) ||
+      ts.isBindingElement(n) ||
+      ts.isImportSpecifier(n) ||
+      ts.isImportClause(n) ||
+      ts.isNamespaceImport(n) ||
+      ts.isImportEqualsDeclaration(n) ||
+      ts.isEnumDeclaration(n) ||
+      ts.isModuleDeclaration(n) ||
+      ts.isInterfaceDeclaration(n) ||
+      ts.isTypeAliasDeclaration(n)) &&
+    n.name &&
+    ts.isIdentifier(n.name)
+  ) {
+    return n.name.text;
+  }
+  return null;
+}
+
+/** `pgTable` vem de `drizzle-orm/pg-core` sem apelido e nada mais no arquivo declara esse nome. */
+function pgTableLegitimo(sf: ts.SourceFile): boolean {
+  let doDrizzle = 0;
+  let declaracoes = 0;
+  visitar(sf, (n) => {
+    if (nomeDeclarado(n) === 'pgTable') declaracoes++;
+    if (
+      ts.isImportSpecifier(n) &&
+      n.name.text === 'pgTable' &&
+      !n.propertyName &&
+      !n.isTypeOnly &&
+      ts.isStringLiteral(n.parent.parent.parent.moduleSpecifier) &&
+      n.parent.parent.parent.moduleSpecifier.text === 'drizzle-orm/pg-core' &&
+      !n.parent.parent.isTypeOnly
+    ) {
+      doDrizzle++;
+    }
+  });
+  return doDrizzle === 1 && declaracoes === 1;
+}
+
+/** A referência a `ident` só lê: `ident.coluna` fora de atribuição, ou posição de tipo (`typeof ident`). */
+function referenciaSoLeitura(id: ts.Identifier): boolean {
+  const p = id.parent;
+  if ((ts.isPropertyAccessExpression(p) || ts.isPropertyAssignment(p) || ts.isPropertySignature(p)) && p.name === id) {
+    return true;
+  }
+  if (ts.isQualifiedName(p) && p.right === id) return true;
+  if (ts.isQualifiedName(p) && p.left === id) return true;
+  if (ts.isTypeQueryNode(p) && p.exprName === id) return true;
+  if (!ts.isPropertyAccessExpression(p) || p.expression !== id) return false;
+  let alvo: ts.Node = p;
+  while (ts.isPropertyAccessExpression(alvo.parent) && alvo.parent.expression === alvo) alvo = alvo.parent;
+  const pai = alvo.parent;
+  const op = ts.isBinaryExpression(pai) && pai.left === alvo ? pai.operatorToken.kind : null;
+  if (op !== null && op >= ts.SyntaxKind.FirstAssignment && op <= ts.SyntaxKind.LastAssignment) return false;
+  if (ts.isDeleteExpression(pai)) return false;
+  if ((ts.isPrefixUnaryExpression(pai) || ts.isPostfixUnaryExpression(pai)) && pai.operand === alvo) {
+    return pai.operator !== ts.SyntaxKind.PlusPlusToken && pai.operator !== ts.SyntaxKind.MinusMinusToken;
+  }
+  return true;
+}
+
 /**
- * Nome SQL da tabela `ident` no `schema.ts`, só se ela for declarada ali uma única vez como
- * `export const ident = pgTable('nome', …)`, com o nome literal; senão `null`. Fecha a brecha do apelido
- * (`export { userAccounts as outroNome }`), que escaparia da lista de nomes proibidos: sem declaração própria
- * não desce de classe, e declaração mais apelido com o mesmo nome é identificador duplicado no TypeScript.
+ * Nome SQL da tabela `ident` no `schema.ts`: exige uma única declaração de topo `export const ident =
+ * pgTable('nome', …)`, com a chamada nua ao `pgTable` legítimo e o nome literal; e que todo outro uso de `ident`
+ * no arquivo só leia (`ident.coluna`, `typeof ident`). Fecha o apelido (`= userAccounts`), a expressão
+ * composta (`pgTable(...) && userAccounts`), a declaração comentada e a troca de colunas por atribuição.
  */
 export function tabelaSqlNoSchema(schema: string, ident: string): string | null {
-  const decl = new RegExp(`^export const ${ident} = pgTable\\(\\s*'([a-z][a-z0-9_]*)'`, 'gm');
-  const achados = [...schema.matchAll(decl)];
-  return achados.length === 1 ? (achados[0]?.[1] ?? null) : null;
+  const sf = arvore(schema, 'schema.ts');
+  if (!sf || !pgTableLegitimo(sf)) return null;
+  let sql: string | null = null;
+  let declaracoes = 0;
+  let declaracaoValida: ts.Identifier | null = null;
+  visitar(sf, (n) => {
+    if (nomeDeclarado(n) === ident) declaracoes++;
+  });
+  for (const s of sf.statements) {
+    if (!ts.isVariableStatement(s) || !exportado(s)) continue;
+    if (!(s.declarationList.flags & ts.NodeFlags.Const) || s.declarationList.declarations.length !== 1) continue;
+    const d = s.declarationList.declarations[0];
+    if (!d || !ts.isIdentifier(d.name) || d.name.text !== ident || d.type || d.exclamationToken) continue;
+    const ini = d.initializer;
+    if (!ini || !ts.isCallExpression(ini) || !ts.isIdentifier(ini.expression) || ini.expression.text !== 'pgTable') continue;
+    const nome = ini.arguments[0];
+    if (!nome || !ts.isStringLiteral(nome) || !/^[a-z][a-z0-9_]*$/.test(nome.text)) continue;
+    sql = nome.text;
+    declaracaoValida = d.name;
+  }
+  if (declaracoes !== 1 || sql === null) return null;
+  let soLeitura = true;
+  visitar(sf, (n) => {
+    if (ts.isIdentifier(n) && n.text === ident && n !== declaracaoValida && !referenciaSoLeitura(n)) soLeitura = false;
+  });
+  return soLeitura ? sql : null;
+}
+
+/** Comentário que muda o que o compilador ou o lint veem (`@ts-`, `biome-ignore`, `eslint`, `///`...). */
+const COMENTARIO_DIRETIVA = /^\/\/\/|@ts-|biome-ignore|eslint|prettier-ignore|@jsx|#!/i;
+
+/** Comentários do arquivo que são diretivas, na ordem, lidos pelo scanner do TypeScript (string não conta). */
+export function diretivas(texto: string): string[] {
+  const sc = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, texto);
+  const achadas: string[] = [];
+  for (let t = sc.scan(); t !== ts.SyntaxKind.EndOfFileToken; t = sc.scan()) {
+    const comentario = t === ts.SyntaxKind.SingleLineCommentTrivia || t === ts.SyntaxKind.MultiLineCommentTrivia;
+    if (comentario && COMENTARIO_DIRETIVA.test(sc.getTokenText())) achadas.push(sc.getTokenText());
+  }
+  return achadas;
+}
+
+/** Nomes das propriedades de um objeto literal só com `chave: valor` simples e sem repetição; senão `null`. */
+function propriedades(o: ts.ObjectLiteralExpression): Map<string, ts.Expression> | null {
+  const mapa = new Map<string, ts.Expression>();
+  for (const p of o.properties) {
+    if (!ts.isPropertyAssignment(p) || !ts.isIdentifier(p.name) || mapa.has(p.name.text)) return null;
+    mapa.set(p.name.text, p.initializer);
+  }
+  return mapa;
+}
+
+export interface EntradaDaLista {
+  nome: string;
+  tabela: string;
+}
+
+const colunaDe = (e: ts.Expression | undefined, tabela: string): boolean =>
+  !!e &&
+  ts.isPropertyAccessExpression(e) &&
+  ts.isIdentifier(e.expression) &&
+  e.expression.text === tabela &&
+  ts.isIdentifier(e.name);
+
+/**
+ * Cada item de `CIPHERED_TABLES` no HEAD é `{ name: 'literal', table: T, key: T.c, columns: { k: T.c, … } }`, sem
+ * chave repetida, espalhamento ou nome calculado, e todas as colunas são da própria `T`. O import de `./schema`
+ * não tem apelido. Nenhum comentário do arquivo é diretiva. Fecha a chave `columns` duplicada que apagaria
+ * colunas já cifradas. As diretivas do HEAD têm de ser as mesmas da base. `null` se algo foge disso.
+ */
+export function entradasDaLista(base: string, texto: string): EntradaDaLista[] | null {
+  const sf = arvore(texto, 'reencrypt.ts');
+  if (!sf || diretivas(texto).join('\n') !== diretivas(base).join('\n')) return null;
+  let lista: ts.ArrayLiteralExpression | null = null;
+  let listas = 0;
+  let importOk = true;
+  for (const s of sf.statements) {
+    if (ts.isImportDeclaration(s) && ts.isStringLiteral(s.moduleSpecifier) && s.moduleSpecifier.text === './schema') {
+      const nomes = s.importClause?.namedBindings;
+      if (!nomes || !ts.isNamedImports(nomes) || nomes.elements.some((e) => e.propertyName)) importOk = false;
+    }
+    if (!ts.isVariableStatement(s)) continue;
+    for (const d of s.declarationList.declarations) {
+      if (ts.isIdentifier(d.name) && d.name.text === 'CIPHERED_TABLES') {
+        listas++;
+        if (d.initializer && ts.isArrayLiteralExpression(d.initializer)) lista = d.initializer;
+      }
+    }
+  }
+  if (!importOk || listas !== 1 || !lista) return null;
+  const entradas: EntradaDaLista[] = [];
+  for (const el of lista.elements) {
+    const entrada = ts.isObjectLiteralExpression(el) ? entradaDe(el) : null;
+    if (!entrada) return null;
+    entradas.push(entrada);
+  }
+  return entradas;
+}
+
+function entradaDe(el: ts.ObjectLiteralExpression): EntradaDaLista | null {
+  const p = propriedades(el);
+  if (!p || p.size !== 4) return null;
+  const nome = p.get('name');
+  const tabela = p.get('table');
+  const colunas = p.get('columns');
+  if (!nome || !ts.isStringLiteral(nome) || !tabela || !ts.isIdentifier(tabela)) return null;
+  if (!colunaDe(p.get('key'), tabela.text) || !colunas || !ts.isObjectLiteralExpression(colunas)) return null;
+  const cols = propriedades(colunas);
+  const ok = !!cols && cols.size > 0 && [...cols.values()].every((c) => colunaDe(c, tabela.text));
+  return ok ? { nome: nome.text, tabela: tabela.text } : null;
 }
 
 /**
@@ -156,9 +348,11 @@ export function listaDeCifraSoAcrescida(base: string, head: string, schema: stri
   const naLista = linhasInseridas(fatia(b, bl), fatia(h, hl));
   if (noImport === null || naLista === null) return false;
   if (!noImport.every(linhaDeImportAceita) || !naLista.every(linhaDaListaAceita)) return false;
+  const entradas = entradasDaLista(base, head);
+  if (entradas === null) return false;
   return tabelasCitadas([...noImport, ...naLista]).every((t) => {
     const sql = schema === null ? null : tabelaSqlNoSchema(schema, t);
-    return sql !== null && !IDENT_PROIBIDO.test(sql);
+    return sql !== null && !IDENT_PROIBIDO.test(sql) && entradas.every((e) => e.tabela !== t || e.nome === sql);
   });
 }
 
@@ -272,14 +466,18 @@ function saidaEndurece(raiz: Record<string, unknown>, overrides: readonly unknow
   });
 }
 
+/** Caminho de arquivo sem curinga: nada de `* ? { } !`, e colchete só escapado (`\\[id\\]` das rotas Next). */
+export const CAMINHO_LITERAL = /^(?:[^*?{}![\]\\]|\\[[\]])+$/;
+
 /**
- * Entradas tiradas de `base` para chegar a `head` (na mesma ordem), se todas forem positivas (sem `!`) e
+ * Entradas tiradas de `base` para chegar a `head` (na mesma ordem), já sem o escape, se todas forem caminhos
+ * literais (sem `!` nem curinga: um glob tirado poderia esconder arquivos que outro override pega) e
  * sobrar ao menos uma positiva: `includes` só de negações poderia valer para o resto do projeto.
  */
 function positivasRemovidas(base: readonly string[], head: readonly string[]): string[] | null {
   const removidas = linhasInseridas(head, base);
-  if (removidas === null || removidas.some((e) => e.startsWith('!'))) return null;
-  return head.some((e) => !e.startsWith('!')) ? removidas : null;
+  if (removidas === null || !removidas.every((e) => CAMINHO_LITERAL.test(e))) return null;
+  return head.some((e) => !e.startsWith('!')) ? removidas.map((e) => e.replace(/\\([[\]])/g, '$1')) : null;
 }
 
 const igual = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);

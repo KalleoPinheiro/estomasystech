@@ -39,8 +39,8 @@ delas, classe 3, como hoje.
 
 | Regra | Arquivo | Condição (todas) |
 | --- | --- | --- |
-| `cifra-lista-acrescida` | `src/infrastructure/persistence/drizzle/reencrypt-clinical-data.ts` | Fora do bloco `import { … } from './schema';` e da lista `CIPHERED_TABLES`, o texto é idêntico. Dentro deles, nenhuma linha da base muda ou sai (só inserção). Linha nova no import é um nome por linha, sem `as`. Linha nova na lista é uma das formas fixas (`{`, `},`, `name: 'snake_case',`, `table: ident,`, `key: tabela.coluna,`, `chave: tabela.coluna,`, `columns: { … }` só de pares assim, comentário `//`), sem caractere de controle nem separador de linha invisível (`\r`, U+2028, U+2029). Cada tabela citada pelas linhas novas é declarada no `schema.ts` do head uma única vez como `export const t = pgTable('nome', …)`, com nome literal. Nem as linhas novas nem o nome SQL citam identidade, auth, token, MFA, sessão, auditoria, consentimento ou infraestrutura (`user`, `account`, `auth`, `token`, `mfa`, `session`, `password`, `secret`, `audit`, `consent`, `ratelimit`, `jobrun`, `release`, `clinics`). |
-| `lint-endurecido` | `biome.json` | Base e head são JSONC legível, com o mesmo número de overrides. A única diferença é a retirada de entradas **positivas** do `includes` de overrides **de relaxamento** (só `includes` e `linter.rules`, nenhuma regra em `error` nem `enabled: true`), na mesma ordem, sobrando ao menos uma positiva. Para cada regra do override, a regra no `linter.rules` de cima está em `error` com limites numéricos iguais ou menores, e nenhum override anterior que mexe na mesma regra pode casar com um arquivo retirado (glob lido por cima: padrão que o classificador não entende conta como casando). |
+| `cifra-lista-acrescida` | `src/infrastructure/persistence/drizzle/reencrypt-clinical-data.ts` | Fora do bloco `import { … } from './schema';` e da lista `CIPHERED_TABLES`, o texto é idêntico. Dentro deles, nenhuma linha da base muda ou sai (só inserção). Linha nova no import é um nome por linha, sem `as`. Linha nova na lista é uma das formas fixas (`{`, `},`, `name: 'snake_case',`, `table: ident,`, `key: tabela.coluna,`, `chave: tabela.coluna,`, `columns: { … }` só de pares assim, comentário `//`), sem caractere de controle nem separador de linha invisível (`\r`, U+2028, U+2029). O head, lido pela árvore do TypeScript (sem executar), parseia sem erro e cada item de `CIPHERED_TABLES` é `{ name: 'literal', table: T, key: T.c, columns: { k: T.c, … } }`, sem chave repetida, espalhamento ou coluna de outra tabela. O arquivo não ganha comentário-diretiva (`@ts-`, `biome-ignore`, `eslint`, `///`). Cada tabela citada pelas linhas novas é declarada no `schema.ts` do head, também lido pela árvore, uma única vez como `export const t = pgTable('nome', …)`: chamada nua ao `pgTable` importado de `drizzle-orm/pg-core` sem apelido nem redeclaração, nome literal igual ao `name` do item, e todo outro uso de `t` no schema só lê (`t.coluna`, `typeof t`). Nem as linhas novas nem o nome SQL citam identidade, auth, token, MFA, sessão, auditoria, consentimento ou infraestrutura (`user`, `account`, `auth`, `token`, `mfa`, `session`, `password`, `secret`, `audit`, `consent`, `ratelimit`, `jobrun`, `release`, `clinics`). |
+| `lint-endurecido` | `biome.json` | Base e head são JSONC legível, com o mesmo número de overrides. A única diferença é a retirada de caminhos **literais** (sem `!` nem curinga; colchete só escapado, como `\\[id\\]`) do `includes` de overrides **de relaxamento** (só `includes` e `linter.rules`, nenhuma regra em `error` nem `enabled: true`), na mesma ordem, sobrando ao menos uma positiva. Para cada regra do override, a regra no `linter.rules` de cima está em `error` com limites numéricos iguais ou menores, e nenhum override anterior que mexe na mesma regra pode casar com um arquivo retirado (glob lido por cima: padrão que o classificador não entende conta como casando). |
 
 A classe da PR continua sendo a maior entre os arquivos: a mesma PR com outro caminho sensível segue classe 3.
 `stryker.config.json`, configs do Vitest e do Playwright e os outros arquivos de cifra ficam como estão.
@@ -71,6 +71,17 @@ fechadas e cada uma virou teste:
    Agora linha nova com caractere de controle ou separador invisível não desce de classe.
 3. Override `warn` por cima de um `off` anterior: tirar o arquivo do `warn` o levava ao `off`. Agora conta o
    override anterior e a regra de cima.
+
+A segunda rodada achou mais três, também com reprodução executada, e todas viraram teste:
+
+4. O schema era lido como texto: `export const staffDirectory = pgTable('staff_directory', {}) && userAccounts;`, ou
+   uma declaração dentro de `/* … */` seguida de `export const staffDirectory = userAccounts;`, passavam com
+   `tsc` e lint verdes. Agora o schema é lido pela árvore do TypeScript, e atribuição, `Object.assign` ou
+   `delete` sobre a tabela no schema também barram.
+5. Um comentário `// biome-ignore …` ou `// @ts-expect-error` deixava inserir uma segunda chave `columns:` num item
+   existente, o que apagaria `patients.cpf` da recifragem. Agora a lista também é lida pela árvore: sem chave
+   repetida, sem item quebrado no meio e sem diretiva nova.
+6. Um glob tirado do `includes` (`src/legacy/**`) era comparado como se fosse caminho. Agora só sai caminho literal.
 
 ## Risco aceito
 
