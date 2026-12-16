@@ -34,6 +34,9 @@ const RECIFRA_HEAD = fixture('recifra-pr1119-head.ts.txt');
 const SCHEMA = fixture('schema-pr1119-head.ts.txt');
 /** Schema com a tabela clínica fictícia das entradas novas dos testes. */
 const SCHEMA_COM_FOTOS = `${SCHEMA}\nexport const woundPhotos = pgTable(\n  'wound_photos',\n  { id: uuid('id'), caption: text('caption') },\n);\n`;
+/** Schema mínimo para as propriedades de muitas sementes: só o que a entrada nova cita (ler o real 200 vezes é lento). */
+const SCHEMA_MINIMO =
+  "import { pgTable, text, uuid } from 'drizzle-orm/pg-core';\nexport const woundPhotos = pgTable(\n  'wound_photos',\n  { id: uuid('id'), caption: text('caption') },\n);\n";
 const BIOME_BASE = fixture('biome-pr1116-base.json.txt');
 const BIOME_HEAD = fixture('biome-pr1116-head.json.txt');
 
@@ -234,7 +237,7 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
       const onde = fronteiras[Math.floor(r() * fronteiras.length)] ?? ini + 1;
       head.splice(onde, 0, ...ENTRADA_NOVA);
       expect(
-        listaDeCifraSoAcrescida(RECIFRA_BASE, juntar(head), SCHEMA_COM_FOTOS),
+        listaDeCifraSoAcrescida(RECIFRA_BASE, juntar(head), SCHEMA_MINIMO),
         `semente ${semente}`,
       ).toBe(true);
     }

@@ -248,9 +248,13 @@ const METODOS_DE_COLUNA = new Set(['notNull', 'default']);
  */
 export function colunaCifravel(schema: string, tabela: string, coluna: string): boolean {
   const sf = arvore(schema, 'schema.ts');
-  const chamada = sf ? chamadaDaTabela(sf, tabela) : null;
+  return sf !== null && colunaCifravelNa(sf, tabela, coluna);
+}
+
+function colunaCifravelNa(sf: ts.SourceFile, tabela: string, coluna: string): boolean {
+  const chamada = chamadaDaTabela(sf, tabela);
   const campos = chamada?.arguments[1];
-  if (!sf || !chamada || !campos || !ts.isObjectLiteralExpression(campos) || COLUNA_PROIBIDA.test(coluna)) return false;
+  if (!chamada || !campos || !ts.isObjectLiteralExpression(campos) || COLUNA_PROIBIDA.test(coluna)) return false;
   if (!importadoDoDrizzle(sf, 'text') || declaracoesDe(sf, 'text') !== 1) return false;
   const achadas = campos.properties.filter((p) => p.name && ts.isIdentifier(p.name) && p.name.text === coluna);
   const prop = achadas[0];
