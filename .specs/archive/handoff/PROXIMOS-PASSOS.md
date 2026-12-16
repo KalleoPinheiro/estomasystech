@@ -28,6 +28,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
   Novo agendamento na tela Hoje (`#973`), ações da lista de pacientes (`#971`, `#1009`), categoria do insumo (`#1015`) e a 1ª etapa da
   contração do nascimento (`#1005`, PR `#1006`). Issues fechadas à mão: o `Closes #N` do squash não fecha; conferir a cada release.
 - **CodeRabbit:** no plano grátis tem limite horário por organização (avisou limite no PR `#1112`). Avaliar todos os comentários quando ele revisar antes do merge.
+- **Regras `deny` do Claude Code (2026-12-16):** `.claude/settings.json` nega push forçado, push na `main`, `rm -rf` e os scripts de produção em toda sessão, inclusive na nuvem, onde os hooks não rodam. Detalhe em `docs/engineering/conventions.md` (regra 8).
 - **Fluxo ADR-109:** branch curta da `main`, um PR para a `main` por sessão, CI como revisor, squash automático em PR comum com
   CI verde. Classe 3 espera o clique no Environment `aprovacao-classe-3`, com o link do job e só com o CI verde. Staging publica
   sozinha a cada merge na `main`. Produção sai pelo workflow *Release deploy*, com o clique no Environment `producao`.
