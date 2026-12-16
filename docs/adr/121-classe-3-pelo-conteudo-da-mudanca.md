@@ -39,8 +39,8 @@ delas, classe 3, como hoje.
 
 | Regra | Arquivo | Condição (todas) |
 | --- | --- | --- |
-| `cifra-lista-acrescida` | `src/infrastructure/persistence/drizzle/reencrypt-clinical-data.ts` | Fora do bloco `import { … } from './schema';` e da lista `CIPHERED_TABLES`, o texto é idêntico. Dentro deles, nenhuma linha da base muda ou sai (só inserção). Linha nova no import é um nome por linha, sem `as`. Linha nova na lista é uma das formas fixas (`{`, `},`, `name: 'snake_case',`, `chave: ident` ou `ident.ident`, `columns: { … }` só de pares assim, comentário `//`). Nenhuma linha nova cita identidade, auth, token, MFA, sessão, auditoria, consentimento ou infraestrutura (`user`, `account`, `auth`, `token`, `mfa`, `session`, `password`, `secret`, `audit`, `consent`, `ratelimit`, `jobrun`, `release`, `clinics`). |
-| `lint-endurecido` | `biome.json` | Base e head são JSONC legível, com o mesmo número de overrides. A única diferença é a retirada de entradas **positivas** do `includes` de overrides **de relaxamento** (só `includes` e `linter.rules`, nenhuma regra em `error` nem `enabled: true`), na mesma ordem, sobrando ao menos uma positiva. |
+| `cifra-lista-acrescida` | `src/infrastructure/persistence/drizzle/reencrypt-clinical-data.ts` | Fora do bloco `import { … } from './schema';` e da lista `CIPHERED_TABLES`, o texto é idêntico. Dentro deles, nenhuma linha da base muda ou sai (só inserção). Linha nova no import é um nome por linha, sem `as`. Linha nova na lista é uma das formas fixas (`{`, `},`, `name: 'snake_case',`, `table: ident,`, `key: tabela.coluna,`, `chave: tabela.coluna,`, `columns: { … }` só de pares assim, comentário `//`), sem caractere de controle nem separador de linha invisível (`\r`, U+2028, U+2029). Cada tabela citada pelas linhas novas é declarada no `schema.ts` do head uma única vez como `export const t = pgTable('nome', …)`, com nome literal. Nem as linhas novas nem o nome SQL citam identidade, auth, token, MFA, sessão, auditoria, consentimento ou infraestrutura (`user`, `account`, `auth`, `token`, `mfa`, `session`, `password`, `secret`, `audit`, `consent`, `ratelimit`, `jobrun`, `release`, `clinics`). |
+| `lint-endurecido` | `biome.json` | Base e head são JSONC legível, com o mesmo número de overrides. A única diferença é a retirada de entradas **positivas** do `includes` de overrides **de relaxamento** (só `includes` e `linter.rules`, nenhuma regra em `error` nem `enabled: true`), na mesma ordem, sobrando ao menos uma positiva. Para cada regra do override, a regra no `linter.rules` de cima está em `error` com limites numéricos iguais ou menores, e nenhum override anterior que mexe na mesma regra pode casar com um arquivo retirado (glob lido por cima: padrão que o classificador não entende conta como casando). |
 
 A classe da PR continua sendo a maior entre os arquivos: a mesma PR com outro caminho sensível segue classe 3.
 `stryker.config.json`, configs do Vitest e do Playwright e os outros arquivos de cifra ficam como estão.
@@ -59,10 +59,23 @@ A classe da PR continua sendo a maior entre os arquivos: a mesma PR com outro ca
 - **Lint.** Tirar arquivo de uma exceção só deixa a regra padrão valer para ele. Pôr arquivo, tirar negação ou
   mexer em nível continua classe 3, e o `check:testes` segue julgando o `biome.json` como antes.
 
+## Revisão adversarial
+
+Uma revisão independente, com reprodução executada, achou três brechas na primeira versão. As três estão
+fechadas e cada uma virou teste:
+
+1. Apelido no `schema.ts` (`export { userAccounts as staffDirectory }`, arquivo de classe 1) escapava da lista de
+   nomes proibidos e levaria a recifragem a cifrar a coluna de login. Agora a tabela tem de ser um `pgTable` com
+   nome SQL literal, e o nome SQL também passa pela lista.
+2. `\r`, U+2028 ou U+2029 dentro de um comentário `//` terminam a linha para o TypeScript e escondiam código.
+   Agora linha nova com caractere de controle ou separador invisível não desce de classe.
+3. Override `warn` por cima de um `off` anterior: tirar o arquivo do `warn` o levava ao `off`. Agora conta o
+   override anterior e a regra de cima.
+
 ## Risco aceito
 
-Uma entrada nova na lista de recifragem que aponte para uma coluna que não é texto clínico cifrado, mas sem
-nenhum nome proibido, entra sem clique. O dano aparece só na próxima recifragem manual. A mitigação é a segunda
+Uma entrada nova na lista de recifragem que aponte para uma coluna que não é texto clínico cifrado (por exemplo
+uma chave estrangeira ou um índice cego de uma tabela clínica), sem nenhum nome proibido, entra sem clique. O dano aparece só na próxima recifragem manual. A mitigação é a segunda
 parte do pedido: o resumo de classe 3 no disparo da release passa a listar também as entradas
 `cifra-lista-acrescida` do período.
 

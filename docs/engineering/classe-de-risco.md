@@ -65,8 +65,8 @@ conteúdos ausente, segue classe 3.
 
 | Regra | Arquivo | Só desce quando |
 | --- | --- | --- |
-| `cifra-lista-acrescida` | `reencrypt-clinical-data.ts` | só há linhas novas no import de `./schema` e em `CIPHERED_TABLES`, nas formas fixas, sem tabela de identidade, auth ou auditoria |
-| `lint-endurecido` | `biome.json` | só saem arquivos positivos do `includes` de overrides de relaxamento (`warn`/`off`), sobrando ao menos um |
+| `cifra-lista-acrescida` | `reencrypt-clinical-data.ts` | só há linhas novas no import de `./schema` e em `CIPHERED_TABLES`, nas formas fixas, e cada tabela citada é um `pgTable` do `schema.ts` com nome fora de identidade, auth ou auditoria |
+| `lint-endurecido` | `biome.json` | só saem arquivos positivos do `includes` de overrides de relaxamento (`warn`/`off`), sobrando ao menos um, e o arquivo retirado cai numa regra `error` igual ou mais estrita |
 
 ### Migração
 

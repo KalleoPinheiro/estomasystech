@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { detectBase } from '../gate/base';
-import { ARQUIVOS_COM_EXCECAO } from './conteudo-sensivel-lib';
+import { ARQUIVO_RECIFRA, ARQUIVO_SCHEMA, ARQUIVOS_COM_EXCECAO } from './conteudo-sensivel-lib';
 import {
   classificarRisco,
   flagsDesconhecidas,
@@ -141,11 +141,14 @@ const pacotesLock = arquivos.includes('package-lock.json')
 
 /** Par base (merge-base, o mesmo ponto do diff) e HEAD dos caminhos com exceção por conteúdo (ADR-121). */
 const mergeBase = git(['merge-base', base, head ?? 'HEAD']);
-const conteudos = ARQUIVOS_COM_EXCECAO.filter((c) => arquivos.includes(c)).map((arquivo) => ({
+const par = (arquivo: string) => ({
   arquivo,
   base: mergeBase.ok ? blob(mergeBase.out.trim(), arquivo) : null,
   head: head ? blob(head, arquivo) : lerDisco(arquivo),
-}));
+});
+const conteudos = ARQUIVOS_COM_EXCECAO.filter((c) => arquivos.includes(c)).map(par);
+// A lista de recifragem só desce de classe com as tabelas resolvidas no schema do head.
+if (arquivos.includes(ARQUIVO_RECIFRA)) conteudos.push(par(ARQUIVO_SCHEMA));
 
 const resultado =
   head && arquivos.length === 0

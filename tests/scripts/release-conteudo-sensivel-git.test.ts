@@ -12,6 +12,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   ARQUIVO_BIOME,
   ARQUIVO_RECIFRA,
+  ARQUIVO_SCHEMA,
 } from '../../scripts/release/conteudo-sensivel-lib';
 
 // Fora da mutação (sobe tsx em subprocesso), como release-reaproveitar-aprovacao-git (ADR-117).
@@ -22,6 +23,7 @@ const fixture = (nome: string) =>
   );
 const RECIFRA_BASE = fixture('recifra-pr1119-base.ts.txt');
 const RECIFRA_HEAD = fixture('recifra-pr1119-head.ts.txt');
+const SCHEMA = fixture('schema-pr1119-head.ts.txt');
 const BIOME_BASE = fixture('biome-pr1116-base.json.txt');
 const BIOME_HEAD = fixture('biome-pr1116-head.json.txt');
 
@@ -73,6 +75,7 @@ describe('exceção por conteúdo · linha de comando', () => {
     escrever('package.json', '{"name":"x","version":"1.0.0"}\n');
     escrever(ARQUIVO_RECIFRA, RECIFRA_BASE);
     escrever(ARQUIVO_BIOME, BIOME_BASE);
+    escrever(ARQUIVO_SCHEMA, SCHEMA);
     git('add', '-A');
     git('commit', '-q', '-m', 'base');
 
