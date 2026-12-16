@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { corpoComEvidencia, type Endereco } from './lib';
+import { corpoComEvidencia } from './lib';
 
 export const BRANCH_DE_EVIDENCIA = 'evidencias';
 
@@ -73,12 +73,10 @@ function copiarEvidencia(origem: string, destino: string): void {
 export interface Publicacao {
   sha: string;
   pasta: string;
-  endereco: Endereco;
 }
 
-/** Sobe a pasta de evidência para `evidencias:pr-<N>/<nome>/` e devolve como endereçar cada arquivo. */
+/** Sobe a pasta de evidência para `evidencias:pr-<N>/<nome>/`. */
 export function publicarEvidencia(raiz: string, saida: string, pr: number, nome: string): Publicacao {
-  const repo = repositorio(raiz);
   const arvore = prepararArvore(raiz);
   try {
     const pasta = `pr-${pr}/${nome}`;
@@ -87,14 +85,7 @@ export function publicarEvidencia(raiz: string, saida: string, pr: number, nome:
     git(arvore, ['add', '--all']);
     git(arvore, ['commit', '--quiet', '-m', `evidencia: PR #${pr} (${nome})`]);
     git(arvore, ['push', '--quiet', 'origin', `HEAD:refs/heads/${BRANCH_DE_EVIDENCIA}`]);
-    const sha = git(arvore, ['rev-parse', 'HEAD']);
-    const endereco: Endereco = (relativo) => {
-      const caminho = `${pasta}/${relativo}`.split('/').map(encodeURIComponent).join('/');
-      return relativo.endsWith('.mp4') || relativo.endsWith('.log') || relativo.endsWith('.webm')
-        ? `https://github.com/${repo}/blob/${sha}/${caminho}`
-        : `https://raw.githubusercontent.com/${repo}/${sha}/${caminho}`;
-    };
-    return { sha, pasta, endereco };
+    return { sha: git(arvore, ['rev-parse', 'HEAD']), pasta };
   } finally {
     git(raiz, ['worktree', 'remove', '--force', arvore]);
     if (existsSync(arvore)) rmSync(arvore, { recursive: true, force: true });

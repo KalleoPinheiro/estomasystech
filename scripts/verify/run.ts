@@ -18,7 +18,7 @@ import { semear, subirApp } from './app';
 import { ehFluxo, FLUXOS } from './fluxos';
 import type { Fluxo } from './fluxos/tipos';
 import { abrirNavegador, fluxoDeRotas, gravarLargura } from './navegador';
-import { LARGURAS, lerArgumentos, type Opcoes, type Resultado, resumoMarkdown, slug, veredito } from './lib';
+import { blocoDoPr, LARGURAS, lerArgumentos, type Opcoes, type Resultado, resumoMarkdown, slug, veredito } from './lib';
 import { atualizarCorpoDoPr, publicarEvidencia } from './publicar';
 import { rodar, verificacaoE2e, verificacoes } from './testes';
 
@@ -118,9 +118,7 @@ async function principal(): Promise<number> {
 function publicar(saida: string, pr: number, resultado: Resultado): void {
   passo(`publicando a evidência no PR #${pr}`);
   const publicacao = publicarEvidencia(RAIZ, saida, pr, path.basename(saida));
-  const bloco = resumoMarkdown(resultado, publicacao.endereco);
-  writeFileSync(path.join(saida, 'RESUMO-publicado.md'), bloco);
-  atualizarCorpoDoPr(RAIZ, pr, bloco);
+  atualizarCorpoDoPr(RAIZ, pr, blocoDoPr(resultado, publicacao.pasta));
   console.log(`Evidência em evidencias@${publicacao.sha.slice(0, 12)}:${publicacao.pasta} e no corpo do PR #${pr}.`);
 }
 

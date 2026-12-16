@@ -13,7 +13,7 @@ O que a skill entrega, numa pasta `verify-evidencia/<branch>-<fluxo>/` (ignorada
 - `prints/`: print da página inteira em cada momento do fluxo, em **360 px** e em **1280 px**.
 - `video/`: o fluxo gravado em cada largura, em `.mp4` e em `.gif` (o gif aparece no PR).
 - `testes/`: o log de cada verificação e o log do servidor.
-- `resultado.json` e `RESUMO.md`: veredito, tempos, achados (erro de console, API 4xx/5xx,
+- `resultado.json` e `RESUMO.md` (com prints e gifs por caminho relativo): veredito, tempos, achados (erro de console, API 4xx/5xx,
   página que transborda a largura) e a tabela de testes.
 
 O veredito é **APROVADO** só se todos os testes passam, o fluxo roda até o fim, não há achado
@@ -52,8 +52,13 @@ Opções:
 
 Depois de abrir o PR, rode de novo com `--publicar <número>`. O bloco de evidência fica entre
 `<!-- verify:inicio -->` e `<!-- verify:fim -->` no corpo do PR e é trocado a cada execução,
-então o PR sempre mostra a última evidência. A branch `evidencias` é órfã: não tem código, não
-dispara nenhum workflow e nunca vai para a `main`.
+então o PR sempre mostra a última evidência. O bloco leva o veredito, a tabela de testes, uma
+linha por largura e o caminho do `RESUMO.md` publicado; não leva links nem HTML, porque o
+caminho de escrita no GitHub das sessões na nuvem neutraliza os dois no corpo do PR. Os prints,
+gifs, vídeos e logs ficam em `pr-<N>/<branch>-<fluxo>/` na branch `evidencias`, e o
+`RESUMO.md` de lá mostra tudo ao ser aberto no GitHub. A branch `evidencias` é órfã: não tem
+código, não dispara nenhum workflow e nunca vai para a `main`. Não tente contornar a
+neutralização dos links (montar a URL em pedaços, codificar, etc.).
 
 ## Escrever um fluxo
 

@@ -151,14 +151,18 @@ export function veredito(resultado: Resultado): Veredito {
 /** Onde cada arquivo de evidência pode ser aberto: caminho local ou URL publicada. */
 export type Endereco = (caminhoRelativo: string) => string;
 
-function linhaDeTeste(teste: ResultadoTeste, endereco: Endereco): string {
+function linhaDeTeste(teste: ResultadoTeste, endereco: Endereco | null): string {
   const sinal = teste.ok ? '✅' : '❌';
-  return `| ${sinal} | ${teste.nome} | \`${teste.comando}\` | ${teste.segundos.toFixed(0)} s | [log](${endereco(teste.log)}) |`;
+  const base = `| ${sinal} | ${teste.nome} | \`${teste.comando}\` | ${teste.segundos.toFixed(0)} s |`;
+  return endereco ? `${base} [log](${endereco(teste.log)}) |` : base;
 }
 
-function blocoDeTestes(resultado: Resultado, endereco: Endereco): string[] {
+/** `endereco` nulo tira a coluna de log (o bloco do PR não leva links). */
+function blocoDeTestes(resultado: Resultado, endereco: Endereco | null): string[] {
   if (resultado.testes.length === 0) return ['_Testes não rodados nesta execução (`--sem-testes`)._'];
-  const linhas = ['| | Verificação | Comando | Tempo | Saída |', '| --- | --- | --- | --- | --- |'];
+  const linhas = endereco
+    ? ['| | Verificação | Comando | Tempo | Saída |', '| --- | --- | --- | --- | --- |']
+    : ['| | Verificação | Comando | Tempo |', '| --- | --- | --- | --- |'];
   linhas.push(...resultado.testes.map((teste) => linhaDeTeste(teste, endereco)));
   for (const teste of resultado.testes.filter((item) => !item.ok)) {
     linhas.push('', `<details><summary>Fim da saída de ${teste.nome}</summary>`, '', '```text', teste.cauda, '```', '', '</details>');
@@ -180,11 +184,9 @@ function blocoDeLargura(largura: ResultadoLargura, endereco: Endereco): string[]
   return linhas;
 }
 
-/** Resumo em Markdown entre as marcas `verify:inicio`/`verify:fim`, pronto para o corpo do PR. */
-export function resumoMarkdown(resultado: Resultado, endereco: Endereco): string {
+function cabecalho(resultado: Resultado): string[] {
   const resultadoFinal = veredito(resultado);
-  const linhas = [
-    MARCA_INICIO,
+  return [
     `## Evidência (skill verify): ${resultadoFinal === 'APROVADO' ? '✅' : '❌'} ${resultadoFinal}`,
     '',
     `**Fluxo:** ${resultado.titulo}  `,
@@ -193,11 +195,50 @@ export function resumoMarkdown(resultado: Resultado, endereco: Endereco): string
     '',
     '### Testes',
     '',
+  ];
+}
+
+/** Resumo completo, com prints, gifs e vídeos por caminho relativo: é o `RESUMO.md` da pasta de evidência. */
+export function resumoMarkdown(resultado: Resultado, endereco: Endereco): string {
+  const linhas = [
+    MARCA_INICIO,
+    ...cabecalho(resultado),
     ...blocoDeTestes(resultado, endereco),
     '',
     '### Telas',
     '',
     ...resultado.larguras.flatMap((largura) => blocoDeLargura(largura, endereco)),
+    MARCA_FIM,
+  ];
+  return linhas.join('\n');
+}
+
+function linhaDaLargura(largura: ResultadoLargura): string {
+  const problemas = [
+    largura.erroDoFluxo ? `o fluxo quebrou (\`${largura.erroDoFluxo}\`)` : null,
+    largura.transbordo > 0 ? `a tela rola na horizontal (${largura.transbordo} px a mais)` : null,
+    largura.achados.length > 0 ? `${largura.achados.length} achado(s) no navegador` : null,
+  ].filter((item): item is string => item !== null);
+  const sinal = problemas.length === 0 ? '✅' : '❌';
+  const midia = `${largura.prints.length} print(s)${largura.video ? ' e vídeo' : ''}`;
+  return `- ${sinal} **${largura.largura} px:** ${midia}${problemas.length > 0 ? `; ${problemas.join('; ')}` : ', sem achados'}.`;
+}
+
+/**
+ * Bloco para o corpo do PR, sem links nem HTML: o caminho de escrita no GitHub das sessões na
+ * nuvem neutraliza os dois. Aponta para o `RESUMO.md` publicado, que mostra prints e gifs no GitHub.
+ */
+export function blocoDoPr(resultado: Resultado, pasta: string): string {
+  const linhas = [
+    MARCA_INICIO,
+    ...cabecalho(resultado),
+    ...blocoDeTestes(resultado, null),
+    '',
+    '### Telas',
+    '',
+    ...resultado.larguras.map(linhaDaLargura),
+    '',
+    `Prints, gifs, vídeos e logs: branch \`evidencias\`, arquivo \`${pasta}/RESUMO.md\` (o GitHub mostra as imagens ao abrir esse arquivo).`,
     MARCA_FIM,
   ];
   return linhas.join('\n');

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   alturaPara,
+  blocoDoPr,
   cauda,
   corpoComEvidencia,
   lerArgumentos,
@@ -218,6 +219,39 @@ describe('resumoMarkdown', () => {
   it('avisa quando os testes não rodaram', () => {
     expect(resumoMarkdown(resultado({ testes: [] }), (a) => a)).toContain(
       '--sem-testes',
+    );
+  });
+});
+
+describe('blocoDoPr', () => {
+  it('leva veredito, testes e larguras sem nenhum link nem HTML, e aponta o RESUMO.md publicado', () => {
+    const md = blocoDoPr(resultado(), 'pr-7/feat-x-cadastro');
+    expect(md.startsWith(MARCA_INICIO)).toBe(true);
+    expect(md.endsWith(MARCA_FIM)).toBe(true);
+    expect(md).toContain('✅ APROVADO');
+    expect(md).toContain('| ✅ | Tipos | `npm run typecheck` | 12 s |');
+    expect(md).toContain('- ✅ **360 px:** 1 print(s) e vídeo, sem achados.');
+    expect(md).toContain('`pr-7/feat-x-cadastro/RESUMO.md`');
+    expect(md).not.toMatch(/https?:\/\/|\]\(|<img/);
+  });
+
+  it('diz o que falhou em cada largura', () => {
+    const [celular, notebook] = resultado().larguras;
+    const md = blocoDoPr(
+      resultado({
+        larguras: [
+          { ...celular, erroDoFluxo: 'botão sumiu', transbordo: 40 },
+          { ...notebook, achados: ['pageerror: x'] },
+        ],
+      }),
+      'pr-7/x',
+    );
+    expect(md).toContain('❌ REPROVADO');
+    expect(md).toContain(
+      'o fluxo quebrou (`botão sumiu`); a tela rola na horizontal (40 px a mais)',
+    );
+    expect(md).toContain(
+      '- ❌ **1280 px:** 1 print(s) e vídeo; 1 achado(s) no navegador.',
     );
   });
 });
