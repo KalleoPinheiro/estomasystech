@@ -15,6 +15,7 @@
       "Bash(git push --delete *)",
       "Bash(git push -d *)",
       "Bash(git push * :*/*)",
+      "Bash(git push * :staging*)",
       "Bash(git *--no-verify*)",
       "Bash(git *--no-gpg-sign*)",
       "Bash(git reset --hard*)",

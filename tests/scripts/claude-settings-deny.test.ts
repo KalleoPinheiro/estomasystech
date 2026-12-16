@@ -48,6 +48,7 @@ describe('.claude/settings.json: regras deny das sessões do Claude Code', () =>
     'git push --delete origin feat/x',
     'git push -d origin feat/x',
     'git push origin :feat/x',
+    'git push origin :staging',
     'git commit --no-verify -m x',
     'git reset --hard origin/main',
     'git clean -fd',
