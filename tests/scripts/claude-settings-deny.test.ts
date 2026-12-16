@@ -45,6 +45,9 @@ describe('.claude/settings.json: regras deny das sessões do Claude Code', () =>
     'git push origin HEAD:main',
     'git push origin HEAD:refs/heads/main',
     'git push origin --delete feat/x',
+    'git push --delete origin feat/x',
+    'git push -d origin feat/x',
+    'git push origin :feat/x',
     'git commit --no-verify -m x',
     'git reset --hard origin/main',
     'git clean -fd',
@@ -67,6 +70,8 @@ describe('.claude/settings.json: regras deny das sessões do Claude Code', () =>
   it.each([
     'git push -u origin feat/deny-rules',
     'git push origin fix/main-menu',
+    'git push origin HEAD:feat/x',
+    'git push -u origin HEAD:claude/deny-rules',
     'git push',
     "git commit -m 'feat: x'",
     'git checkout -b feat/x origin/main',
