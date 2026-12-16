@@ -3,7 +3,7 @@ title: "Classe de risco da PR e veredito do the-judge"
 status: living
 audience: [dev, ops, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-16
 ---
 
 # Classe de risco da PR e veredito do the-judge
@@ -56,6 +56,17 @@ Lista única em `CAMINHOS_SENSIVEIS` (`scripts/release/classificar-risco-lib.ts`
 
 Quando mais de uma regra casa, vale a primeira da lista (a mais específica): `src/lib/auth/tenant-scope.ts`
 é `escopo-de-empresa`, não `auth`.
+
+### Exceções pelo conteúdo (ADR-121)
+
+Dois caminhos sensíveis descem para **classe 1** quando o conteúdo no merge-base e no head (objetos git) prova
+uma mudança estreita (`scripts/release/conteudo-sensivel-lib.ts`). Qualquer outra mudança no arquivo, ou par de
+conteúdos ausente, segue classe 3.
+
+| Regra | Arquivo | Só desce quando |
+| --- | --- | --- |
+| `cifra-lista-acrescida` | `reencrypt-clinical-data.ts` | só há linhas novas no import de `./schema` e em `CIPHERED_TABLES`, nas formas fixas, sem tabela de identidade, auth ou auditoria |
+| `lint-endurecido` | `biome.json` | só saem arquivos positivos do `includes` de overrides de relaxamento (`warn`/`off`), sobrando ao menos um |
 
 ### Migração
 

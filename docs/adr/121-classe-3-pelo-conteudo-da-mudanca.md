@@ -1,0 +1,81 @@
+---
+title: "ADR 121 — Lista de recifragem acrescida e lint endurecido deixam de ser classe 3"
+status: living
+audience: [dev, agent, po]
+owner: "@KalleoPinheiro"
+last_reviewed: 2026-12-16
+related:
+  - docs/adr/097-fluxo-enxuto-ate-a-producao-com-portoes-deterministicos.md
+  - docs/adr/109-fluxo-de-entrega-simplificado.md
+  - docs/adr/117-aprovacao-de-classe-3-pelo-conteudo.md
+  - docs/engineering/classe-de-risco.md
+---
+
+# ADR 121 — Lista de recifragem acrescida e lint endurecido deixam de ser classe 3
+
+- **Data:** 2026-12-16
+- **Status:** proposto (entra em vigor com o merge do PR, que é decisão do dono). Pedido do dono (Kalléo,
+  2026-12-16): sair do gargalo das aprovações de classe 3 sem perder qualidade nem segurança; escolheu "corrigir
+  o classificador agora e levar a revisão de classe 3 para o disparo da release". Este ADR é a primeira parte.
+- **Domínios afetados:** nenhum domínio do produto; esteira de entrega (classificador de risco).
+
+## Contexto
+
+De 15 nov a 16 dez, 43 de 154 PRs pararam no clique de classe 3 (mediana de 39 min de espera, p75 perto de
+2 h). 12 delas pararam só por dois motivos que não aumentam o risco:
+
+1. **Lista de recifragem acrescida** (PRs 982, 1011, 1078, 1081, 1107, 1110, 1119). Cada tabela clínica nova
+   entra em `CIPHERED_TABLES` de `reencrypt-clinical-data.ts`, que casa com a regra `cifra`. O diff só acrescenta
+   o import e a entrada; a lógica da recifragem não muda.
+2. **Lint endurecido** (PRs 1101, 1103, 1105, 1115, 1116). Refatorações de complexidade tiram arquivos do override
+   que rebaixa `noExcessiveCognitiveComplexity` para `warn`. O arquivo volta para a regra padrão, mais estrita.
+   `biome.json` casa com a regra `portao`.
+
+## Decisão
+
+O caminho continua sensível. O classificador lê o conteúdo do arquivo no merge-base (o mesmo ponto do diff) e no
+head, ambos como objeto git, e desce o arquivo para **classe 1** só quando prova uma destas formas exatas. Fora
+delas, classe 3, como hoje.
+
+| Regra | Arquivo | Condição (todas) |
+| --- | --- | --- |
+| `cifra-lista-acrescida` | `src/infrastructure/persistence/drizzle/reencrypt-clinical-data.ts` | Fora do bloco `import { … } from './schema';` e da lista `CIPHERED_TABLES`, o texto é idêntico. Dentro deles, nenhuma linha da base muda ou sai (só inserção). Linha nova no import é um nome por linha, sem `as`. Linha nova na lista é uma das formas fixas (`{`, `},`, `name: 'snake_case',`, `chave: ident` ou `ident.ident`, `columns: { … }` só de pares assim, comentário `//`). Nenhuma linha nova cita identidade, auth, token, MFA, sessão, auditoria, consentimento ou infraestrutura (`user`, `account`, `auth`, `token`, `mfa`, `session`, `password`, `secret`, `audit`, `consent`, `ratelimit`, `jobrun`, `release`, `clinics`). |
+| `lint-endurecido` | `biome.json` | Base e head são JSONC legível, com o mesmo número de overrides. A única diferença é a retirada de entradas **positivas** do `includes` de overrides **de relaxamento** (só `includes` e `linter.rules`, nenhuma regra em `error` nem `enabled: true`), na mesma ordem, sobrando ao menos uma positiva. |
+
+A classe da PR continua sendo a maior entre os arquivos: a mesma PR com outro caminho sensível segue classe 3.
+`stryker.config.json`, configs do Vitest e do Playwright e os outros arquivos de cifra ficam como estão.
+
+## Por que é seguro
+
+- **Falha fechada.** Sem o par de conteúdos (merge-base ausente, arquivo novo, apagado ou ilegível), forma fora da
+  lista ou mudança em qualquer linha já existente: classe 3. Os testes de propriedade apagam e mudam linhas
+  aleatórias do arquivo real e conferem que nenhuma desce de classe.
+- **O classificador continua rodando da base** (ADR-097): a PR não troca as regras que a julgam. Esta própria PR
+  é classe 3 pelas regras de hoje.
+- **Recifragem.** A entrada nova só passa a valer quando alguém roda `npm run data:reencrypt` (manual). O
+  TypeScript recusa propriedade repetida, coluna que não existe e tabela não importada; os testes de integração de
+  cada tabela nova conferem a recifragem dela. A lista de nomes proibidos bloqueia o erro grave (cifrar coluna de
+  login, token ou trilha de auditoria).
+- **Lint.** Tirar arquivo de uma exceção só deixa a regra padrão valer para ele. Pôr arquivo, tirar negação ou
+  mexer em nível continua classe 3, e o `check:testes` segue julgando o `biome.json` como antes.
+
+## Risco aceito
+
+Uma entrada nova na lista de recifragem que aponte para uma coluna que não é texto clínico cifrado, mas sem
+nenhum nome proibido, entra sem clique. O dano aparece só na próxima recifragem manual. A mitigação é a segunda
+parte do pedido: o resumo de classe 3 no disparo da release passa a listar também as entradas
+`cifra-lista-acrescida` do período.
+
+## Opções consideradas
+
+| Opção | A favor | Contra |
+| --- | --- | --- |
+| A — Exceção por conteúdo, estreita (esta) | Tira 12 de 43 cliques sem tocar workflow, ruleset nem Environment | Regras novas no classificador para manter |
+| B — Tirar `reencrypt-clinical-data.ts` e `biome.json` da lista sensível | Mais simples | Qualquer mudança na lógica da recifragem ou afrouxamento do lint passaria sem clique |
+| C — Mover a lista `CIPHERED_TABLES` para outro arquivo | Caminho não sensível | Lista que decide o que é cifrado deixaria de ser revisada; mesma perda da B |
+
+## Consequências
+
+- Feature clínica que só acrescenta tabela à recifragem e refatoração que só endurece o lint entram sem clique.
+- O relatório `classificar-risco/v1` ganha os motivos `cifra-lista-acrescida` e `lint-endurecido` (classe 1).
+- A segunda parte (revisão de classe 3 no disparo da release) é outro PR, com outro ADR.

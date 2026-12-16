@@ -28,6 +28,8 @@ export default defineConfig({
       "tests/scripts/release-check-migracao-mutacao.test.ts",
       "tests/scripts/release-check-migracao.test.ts",
       "tests/scripts/release-classificar-risco.test.ts",
+      // ADR-121: exceções por conteúdo do classificador (o teste de git fica fora, sobe tsx).
+      "tests/scripts/release-conteudo-sensivel.test.ts",
       "tests/scripts/release-portao-falha-fechada.test.ts",
       "tests/scripts/release-lockfile.test.ts",
       // ADR-117: só os testes puros da lib; o de git (release-reaproveitar-aprovacao-git) sobe tsx e fica fora.

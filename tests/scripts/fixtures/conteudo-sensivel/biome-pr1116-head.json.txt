@@ -1,0 +1,148 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.12/schema.json",
+  "files": {
+    "includes": [
+      "**/src/**/*",
+      "**/tests/**/*",
+      "!**/.next",
+      "!**/out",
+      "!**/build",
+      "!**/coverage",
+      "!.claude/worktrees",
+      "!.claude/skills",
+      "!.cursor/skills"
+    ]
+  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 10 }
+        },
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": { "maxLines": 120, "skipBlankLines": true }
+        }
+      },
+      "nursery": {
+        "useSortedClasses": {
+          "level": "warn",
+          "options": {
+            "attributes": ["className", "class", "tw"],
+            "functions": ["clsx", "cva", "twMerge", "tw"]
+          }
+        }
+      },
+      "a11y": {
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": {
+            "inputComponents": [
+              "Input",
+              "NativeSelect",
+              "FileInput",
+              "Textarea",
+              "Checkbox"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 80
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "trailingCommas": "all",
+      "semicolons": "always"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.tsx"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": {
+              "level": "error",
+              "options": { "maxLines": 320, "skipBlankLines": true }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/tests/**"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off",
+            "noExcessiveLinesPerFunction": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/app/(staff)/auditoria/page.tsx",
+        "src/app/(staff)/configuracoes/accounts-section.tsx",
+        "src/app/(staff)/configuracoes/calendar-integration-section.tsx",
+        "src/app/(staff)/majority-review-card.tsx",
+        "src/app/(staff)/pacientes/\\[id\\]/care-plans-section.tsx",
+        "src/app/(staff)/pacientes/\\[id\\]/condition-photos.tsx",
+        "src/app/(staff)/pacientes/\\[id\\]/conditions-section.tsx",
+        "src/app/(staff)/pacientes/\\[id\\]/evolutions-section.tsx",
+        "src/app/(staff)/pacientes/\\[id\\]/guardian-panel.tsx",
+        "src/app/(staff)/pacientes/\\[id\\]/patient-record-client.tsx",
+        "src/app/(staff)/pacientes/patient-form.tsx",
+        "src/app/(staff)/pacientes/patients-client.tsx",
+        "src/app/api/accounts/route.ts",
+        "src/app/api/patients/\\[id\\]/route.ts",
+        "src/app/api/patients/route.ts",
+        "src/app/documentos/consentimento/\\[patientId\\]/page.tsx",
+        "src/app/documentos/plano-cuidados/\\[carePlanId\\]/page.tsx",
+        "src/app/documentos/relatorio/\\[conditionId\\]/page.tsx",
+        "src/app/plataforma/clinicas/\\[id\\]/clinic-admins-section.tsx",
+        "src/application/auth/create-account.ts",
+        "src/application/guardians/majority-review.ts",
+        "src/application/taxonomy/import-taxonomy-catalog.ts",
+        "src/components/identity-image-field.tsx",
+        "src/components/summary-card.tsx",
+        "src/components/triage-photo-list.tsx",
+        "src/domain/clinic/svg-sanitizer.ts",
+        "src/domain/clinical/image-sanitizer.ts",
+        "src/domain/shared/phone.ts",
+        "src/infrastructure/persistence/drizzle/recover-super-admin.ts",
+        "src/lib/auth/session.ts",
+        "src/lib/redact.ts",
+        "src/lib/use-api-query.ts",
+        "src/lib/use-condition-photos.ts"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "warn",
+              "options": { "maxAllowedComplexity": 10 }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
