@@ -137,6 +137,14 @@ no schema feita para enganar o job em tempo de execução (por exemplo, trocar o
 a revisão achou (cadeia `tabela.coluna.table`, `Object.assign`, atribuição) também barram a descida. Tornar o
 `schema.ts` sensível levaria toda migração aditiva para classe 3, o que é decisão do dono, fora deste ADR.
 
+A prova dos itens 20 e 21 é lida do próprio HEAD do PR, e a regra é sintática. Uma revisão adversarial mostrou
+que um leitor que só parece prova, vindo no mesmo PR, ainda passa: um método auxiliar de outra unidade, um import
+renomeado, um `alias()` do drizzle, um `type` aninhado ou importado de outro arquivo. Hoje não há falso positivo
+no código real. Exigir a prova só do código da base fecharia isso, mas nenhum dos 7 PRs de recifragem do período
+desceria de classe, porque o leitor sempre chega no mesmo PR. O dono escolheu manter a prova lida do PR
+(17 dez 2026) e aceitar esse resto, porque o job de recifragem é manual, roda só depois do backup, e o dado
+cifrado por engano continua decifrável com a chave.
+
 A segunda parte do pedido mitiga o resto: o resumo de classe 3 no disparo da release passa a listar também as
 entradas `cifra-lista-acrescida` do período.
 
