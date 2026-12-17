@@ -1,7 +1,8 @@
 name: Portão de risco
 
 # Classe de risco da PR (0 a 3; `docs/engineering/classe-de-risco.md`). Na classe 3, a aprovação do dono
-# pelo Environment `aprovacao-classe-3` (ADR-097, ADR-098). O agente não clica.
+# pelo Environment `aprovacao-classe-3` (ADR-097, ADR-098). O agente não clica. Classe 3 só de produto
+# (`revisaoNaRelease`) não pede o clique aqui: o dono a revisa no disparo do Release deploy (ADR-122).
 #
 # O classificador (`scripts/release/classificar-risco*.ts`) e o `check-migracao*.ts` vêm do checkout de
 # `base.sha`, nunca do head. O head entra só como objeto (`--head`, diff `-z`, `git cat-file`): sem
@@ -34,7 +35,7 @@ jobs:
       actions: read
     outputs:
       classe: ${{ steps.r.outputs.classe }}
-      humana: ${{ steps.r.outputs.aprovacao_humana }}
+      humana: ${{ steps.r.outputs.clique_no_pr }}
       reaproveitada: ${{ steps.reuso.outputs.reaproveitada }}
     steps:
       - name: Base confiável
@@ -80,11 +81,23 @@ jobs:
           # Bootstrap (falha fechada): se os scripts da base ainda não conhecem `--head`, a flag seria ignorada e o
           # diff base...base sairia vazio (classe 0). Nesse caso a classe é 3 e o dono aprova.
           if ! grep -qF -e "'--head'" scripts/release/classificar-risco.ts scripts/release/check-migracao.ts; then
-            printf 'classe=3\naprovacao_humana=true\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'classe=3\naprovacao_humana=true\nclique_no_pr=true\n' | tee -a "$GITHUB_OUTPUT"
             echo "### Classe de risco: 3 (a base ainda não conhece --head; bootstrap fechado)" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          npm run --silent check:risco -- --saida-github --base "$BASE_SHA" --head "$HEAD_SHA" | tee -a "$GITHUB_OUTPUT"
+          saida=$(npm run --silent check:risco -- --saida-github --base "$BASE_SHA" --head "$HEAD_SHA")
+          printf '%s\n' "$saida" | tee -a "$GITHUB_OUTPUT"
+          # ADR-122: sem clique no PR só se a classe 3 é só de produto. Base sem `revisaoNaRelease`, JSON ilegível
+          # ou qualquer outro valor: clique no PR (falha fechada).
+          clique=true
+          if printf '%s\n' "$saida" | grep -qx 'aprovacao_humana=false'; then
+            clique=false
+          elif npm run --silent check:risco -- --json --base "$BASE_SHA" --head "$HEAD_SHA" \
+            | jq -e '.classe == 3 and .revisaoNaRelease == true' >/dev/null 2>&1; then
+            clique=false
+            echo "Classe 3 só de produto: sem clique no PR; você revisa no disparo do Release deploy (ADR-122)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "clique_no_pr=$clique" | tee -a "$GITHUB_OUTPUT"
           {
             echo "### Classe de risco"
             npm run --silent check:risco -- --base "$BASE_SHA" --head "$HEAD_SHA"
@@ -94,7 +107,7 @@ jobs:
       # desta PR foi aprovada no Environment e o conteúdo sensível é o mesmo (motivos + patch-id), não pede outro
       # clique. Script da base; sem ele (bootstrap) ou com qualquer erro, `reaproveitada=false` e o dono clica.
       - id: reuso
-        if: steps.r.outputs.aprovacao_humana == 'true'
+        if: steps.r.outputs.clique_no_pr == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -149,7 +162,7 @@ jobs:
             echo "::error::PR em rascunho: o portão de risco roda quando o PR for marcado como pronto (ADR-093)"; exit 1
           fi
           [ "$R_RISCO" = success ] || { echo "::error::classe de risco: $R_RISCO"; exit 1; }
-          case "$HUMANA" in true|false) ;; *) echo "::error::aprovacao_humana ausente ou inválida: '$HUMANA'"; exit 1 ;; esac
+          case "$HUMANA" in true|false) ;; *) echo "::error::clique_no_pr ausente ou inválido: '$HUMANA'"; exit 1 ;; esac
           if [ "$HUMANA" = true ] && [ "$REAPROVEITADA" = true ]; then
             [ "$R_APROVACAO" = skipped ] || { echo "::error::aprovação reaproveitada, mas o job rodou ($R_APROVACAO)"; exit 1; }
             echo "ok: classe 3 com aprovação do dono reaproveitada (mesmo conteúdo sensível, ADR-117)"; exit 0
@@ -158,4 +171,4 @@ jobs:
           else
             [ "$R_APROVACAO" = skipped ] || { echo "::error::aprovação rodou sem classe 3 ($R_APROVACAO)"; exit 1; }
           fi
-          echo "ok: aprovacao_humana=$HUMANA"
+          echo "ok: clique_no_pr=$HUMANA"

@@ -4,8 +4,9 @@ name: Release deploy
 # ("Use workflow from" = main, ADR-092), porque a definição do workflow (que usa o PAT da tag e os segredos
 # de produção) tem de vir da `main` protegida. Este workflow NÃO mergeia e NÃO faz push em branch.
 #
-# Ordem: `validar` (sem segredo de produção; confere o disparo, a staging e ENSAIA a migração num Postgres
-# descartável) -> clique do dono no Environment `producao` -> `producao` -> `fumaca`.
+# Ordem: `validar` (sem segredo de produção; confere o disparo, a staging, ENSAIA a migração num Postgres
+# descartável e monta o resumo de classe 3 desde a tag anterior, ADR-122) -> clique do dono no Environment
+# `producao` -> `producao` -> `fumaca`.
 # - `validar`: disparo na main, versão em package.json e CHANGELOG, a staging automática já validou este SHA exato
 #   (#851; com `sem_staging`, no lugar dela, build de produção + E2E completo do SHA) e o ensaio da migração (ADR-113): o mesmo caminho de produção, do banco da versão anterior ao esquema
 #   novo, com os hashes conferidos contra o migrador do drizzle-orm. Sem isso nada é publicado.
@@ -150,6 +151,25 @@ jobs:
         run: |
           npm i -g "npm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
           npm ci --no-audit --no-fund
+
+      # ADR-122: classe 3 só de produto entra na main sem clique no PR; o olhar do dono é aqui. Lista cada commit
+      # da main desde a tag anterior que ele ainda não aprovou, no resumo deste run, antes do clique no `producao`.
+      # Sem tag anterior, a lista começa na raiz. Sem conseguir listar os commits, o validar falha (falha fechada).
+      - name: Resumo de classe 3 desde a tag anterior
+        shell: bash
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          tags="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*')"
+          anterior="$({ printf '%s\n' "$tags" | sed 's/^v//' | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; }; echo "$VERSION"; } \
+            | sort -V -u | awk -v v="$VERSION" '$0 == v {exit} {last=$0} END {printf "%s", last}')"
+          if [ -n "$anterior" ]; then desde="v$anterior"; else desde="$(git rev-list --max-parents=0 "$SHA" | tail -1)"; fi
+          resumo="$(node_modules/.bin/tsx scripts/release/resumo-release.ts --desde "$desde" --ate "$SHA" --repo "$GH_REPO")"
+          printf '%s\n' "$resumo" >> "$GITHUB_STEP_SUMMARY"
+          n="$(printf '%s\n' "$resumo" | sed -n 's/^\*\*\([0-9][0-9]*\) para você revisar.*/\1/p')"
+          if [ -n "$n" ]; then
+            echo "::warning title=Classe 3 para revisar::$n commit(s) de classe 3 sem o seu clique desde $desde. Leia o resumo do run antes de aprovar o producao."
+          fi
 
       - name: Instalar o Chromium do E2E (sem staging)
         if: inputs.sem_staging == true

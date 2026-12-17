@@ -35,6 +35,8 @@ export default defineConfig({
       "tests/scripts/release-lockfile.test.ts",
       // ADR-117: só os testes puros da lib; o de git (release-reaproveitar-aprovacao-git) sobe tsx e fica fora.
       "tests/scripts/release-reaproveitar-aprovacao.test.ts",
+      // ADR-122: onde o dono revisa a classe 3 e o resumo da release (testes puros).
+      "tests/scripts/release-resumo-release.test.ts",
     ],
     coverage: { enabled: false },
   },

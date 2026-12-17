@@ -26,8 +26,14 @@ export interface Motivo {
 export interface ResultadoRisco {
   schema: typeof SCHEMA_RISCO;
   classe: Classe;
-  /** `true` só na classe 3: deploy espera a aprovação do dono (Environment `producao`). */
+  /** `true` só na classe 3: o dono aprova (no PR ou, com `revisaoNaRelease`, no disparo da release). */
   aprovacaoHumana: boolean;
+  /**
+   * `true` na classe 3 só de produto (cifra, auth, escopo, auditoria, migração não aditiva, dependência
+   * sensível): o Portão de risco não pede o clique no PR e o dono revisa no disparo do Release deploy, que
+   * só publica com a aprovação dele no Environment `producao` (ADR-122). Ausente ou `false`: clique no PR.
+   */
+  revisaoNaRelease?: boolean;
   /** Motivos da classe final (o que explica o número), em ordem de arquivo. */
   motivos: Motivo[];
 }
@@ -218,7 +224,28 @@ function motivoMigracao(arquivo: string, migracao: RelatorioMigracao | null): Mo
   return { classe: 1, regra: 'codigo', arquivo, detalhe: 'tocou `drizzle/` sem migração nova' };
 }
 
-/* ---------- 4. Classificação ---------- */
+/* ---------- 4. Onde o dono revisa a classe 3 (ADR-122) ---------- */
+
+/**
+ * Regras de classe 3 de PRODUTO: o código não muda o controle, e produção só muda no Release deploy, que o dono
+ * aprova no Environment `producao` depois de ler o resumo de classe 3 desde a última tag. Qualquer outra regra de
+ * classe 3 (workflow, portão, imagem e deploy, backup, relatório de migração ausente ou com erro, diff vazio)
+ * continua pedindo o clique no próprio PR. Lista fechada: regra nova entra como clique por PR até alguém a mover.
+ */
+export const REGRAS_REVISADAS_NA_RELEASE: readonly string[] = [
+  'escopo-de-empresa',
+  'cifra',
+  'auditoria',
+  'auth',
+  'migracao-nao-aditiva',
+  'dependencia-sensivel',
+];
+
+/** Classe 3 só com motivos de produto: revisão na release, sem clique no PR. */
+export const soRevisaoNaRelease = (motivos: readonly Motivo[]): boolean =>
+  motivos.length > 0 && motivos.every((m) => m.classe === 3 && REGRAS_REVISADAS_NA_RELEASE.includes(m.regra));
+
+/* ---------- 5. Classificação ---------- */
 
 function motivoDoArquivo(
   arquivo: string,
@@ -253,16 +280,23 @@ export function classificarRisco(entrada: EntradaRisco): ResultadoRisco {
   }
   const classe = motivos.reduce<Classe>((max, m) => (m.classe > max ? m.classe : max), 0);
   const explicam = motivos.filter((m) => m.classe === classe);
+  const naRelease = classe === 3 && soRevisaoNaRelease(explicam);
   return {
     schema: SCHEMA_RISCO,
     classe,
     aprovacaoHumana: classe === 3,
+    ...(naRelease ? { revisaoNaRelease: true } : {}),
     motivos: explicam.length > 0 ? explicam : [{ classe: 0, regra: 'diff-vazio', detalhe: 'nenhum arquivo no diff' }],
   };
 }
 
 export function formatarRisco(r: ResultadoRisco): string {
-  const linhas = [`Classe de risco: ${r.classe}${r.aprovacaoHumana ? ' (exige aprovação humana)' : ''}`];
+  const onde = r.revisaoNaRelease
+    ? ' (exige aprovação humana, no disparo da release: sem clique no PR, ADR-122)'
+    : r.aprovacaoHumana
+      ? ' (exige aprovação humana)'
+      : '';
+  const linhas = [`Classe de risco: ${r.classe}${onde}`];
   for (const m of r.motivos) linhas.push(`  - [${m.regra}] ${m.arquivo ?? '(diff)'}: ${m.detalhe}`);
   return linhas.join('\n');
 }
