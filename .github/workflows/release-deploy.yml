@@ -281,6 +281,9 @@ jobs:
               assunto="$(printf '%s' "$assunto" | tr '\r\n|<>[]`' '         ')"
               resumo+=$'\n'"- [\`${c:0:8}\`](https://github.com/$GH_REPO/commit/$c) $assunto: **não classificado**, leia o diff do commit"
             done <<< "$commits"
+            if [ "$n" -gt 5 ]; then
+              resumo+=$'\n\n'"Release grande: $n itens passam do limite de 5. Considere publicar em partes."
+            fi
           fi
           printf '%s\n' "$resumo" >> "$GITHUB_STEP_SUMMARY"
           n="$(printf '%s\n' "$resumo" | sed -n 's/^\*\*\([0-9][0-9]*\) para você revisar.*/\1/p')"

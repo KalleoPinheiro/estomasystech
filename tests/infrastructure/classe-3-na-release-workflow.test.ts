@@ -428,6 +428,28 @@ fi`,
     );
   });
 
+  it('Dado a publicação aprovada sem o resumo e mais de 5 commits, Quando roda, Então sugere publicar em partes; com 5, não', () => {
+    const { cwd, bin, de } = repo([{ nome: 'v0.18.0', comResumo: false }], 'x');
+    for (let i = 0; i < 4; i++)
+      git(cwd, 'commit', '-q', '--allow-empty', '-m', `feat: c${i}`);
+    const cinco = git(cwd, 'rev-parse', 'HEAD');
+    const r5 = rodar(
+      passoResumo,
+      cwd,
+      env(cinco, '0.19.0', de('v0.18.0')),
+      bin,
+    );
+    expect(r5.resumo).toContain('**5 para você revisar');
+    expect(r5.resumo).not.toContain('Release grande');
+    git(cwd, 'commit', '-q', '--allow-empty', '-m', 'feat: c5');
+    const seis = git(cwd, 'rev-parse', 'HEAD');
+    const r6 = rodar(passoResumo, cwd, env(seis, '0.19.0', de('v0.18.0')), bin);
+    expect(r6.status).toBe(0);
+    expect(r6.resumo.trim().split('\n').at(-1)).toBe(
+      'Release grande: 6 itens passam do limite de 5. Considere publicar em partes.',
+    );
+  });
+
   it('Dado uma âncora fora da linha de primeiro pai do SHA, Quando roda, Então o job falha sem instalar nada', () => {
     const { cwd, sha, bin } = repo([{ nome: 'v1.0.0', comResumo: true }], 'x');
     git(cwd, 'checkout', '-q', '-b', 'lado', 'v1.0.0');
