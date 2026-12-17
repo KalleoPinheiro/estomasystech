@@ -38,11 +38,15 @@ import {
 
 const PASTA_E2E = 'e2e';
 
-/** Prefixo do artefato → como rodar de novo aquele teste. O último item é o comando; os anteriores, o preparo. */
+/**
+ * Prefixo do artefato → como rodar de novo aquele teste. O último item é o comando; os anteriores, o preparo.
+ * `CI=1` no dev e no console: fora do CI o Playwright reaproveita um servidor já de pé, e cada rodada da
+ * repetição precisa de servidor e banco novos.
+ */
 const COMANDOS_E2E: Record<string, string[]> = {
   'e2e-prod': ['npm run build', 'npx playwright test -c playwright.prod.config.ts'],
-  'e2e-dev': ['npx playwright test'],
-  'e2e-console': ['npx playwright test -c playwright.console.config.ts'],
+  'e2e-dev': ['CI=1 npx playwright test'],
+  'e2e-console': ['CI=1 npx playwright test -c playwright.console.config.ts'],
 };
 
 /** Job do workflow → relatórios que ele tem de deixar. Um por shard: shard que cai não some atrás dos outros. */

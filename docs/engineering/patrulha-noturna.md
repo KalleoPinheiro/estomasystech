@@ -36,7 +36,7 @@ vulnerabilidades (registro fora do ar).
 ## A issue
 
 Uma por achado, com título `Patrulha: ...`, as seções *O que aconteceu*, *Como reproduzir* (comando pronto para
-colar), *Erro* e *Rodadas* (quantas noites e desde quando). A primeira linha do corpo é um comentário
+colar; o do E2E dev e console leva `CI=1` para cada rodada subir servidor e banco novos), *Erro* e *Rodadas* (quantas noites e desde quando). A primeira linha do corpo é um comentário
 `<!-- patrulha:chave=... -->`: não apague, é por ela que a noite seguinte acha a issue e edita em vez de abrir
 outra. Feche a issue no PR que corrige (`Closes #N`); se o problema voltar, a patrulha abre uma nova.
 

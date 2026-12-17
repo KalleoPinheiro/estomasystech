@@ -123,3 +123,17 @@ describe('patrulha-noturna.yml', () => {
     ).not.toContain('--aplicar');
   });
 });
+
+describe('reprodução local do E2E', () => {
+  it('dev e console sobem servidor novo a cada rodada, sem reaproveitar um que já esteja de pé', () => {
+    // playwright.config.ts reaproveita servidor fora do CI; reaproveitar divide o banco entre as rodadas.
+    const run = readFileSync(
+      path.join(root, 'scripts/patrulha/run.ts'),
+      'utf8',
+    );
+    expect(run).toContain("'e2e-dev': ['CI=1 npx playwright test']");
+    expect(run).toContain(
+      "'e2e-console': ['CI=1 npx playwright test -c playwright.console.config.ts']",
+    );
+  });
+});
