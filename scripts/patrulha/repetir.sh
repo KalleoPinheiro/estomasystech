@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Patrulha noturna (ADR-123): repete 5 vezes, sem retry, cada teste que falhou ou só passou no retry, e grava o
-# resultado em `<relatorio>.repeticao.json` para o relatório separar instável de quebrado.
+# Patrulha noturna (ADR-123): repete 5 vezes, sem retry, cada teste que falhou ou só passou no retry, e grava cada
+# rodada em `<relatorio>.repeticao-<n>.json` para o relatório separar instável de quebrado.
 #
 #   bash scripts/patrulha/repetir.sh <relatorio-playwright.json> [argumentos extras do playwright, ex.: -c arquivo]
+#
+# Cada rodada é uma execução do Playwright, com servidor e banco novos: com `--repeat-each` as tentativas dividem o
+# banco, e um teste que agenda consulta colide com o agendamento da tentativa anterior (o slot só muda no retry).
 #
 # Sai 0 mesmo quando a repetição falha: quem decide o que é achado é o relatório. Repete no máximo 10 testes por
 # relatório, para a noite não virar dia quando muita coisa quebra junto (aí a rodada já diz o bastante).
@@ -23,7 +26,9 @@ if [ "${#locais[@]}" -eq 0 ]; then
   exit 0
 fi
 
-echo "repetindo 5x sem retry: ${locais[*]}"
-PLAYWRIGHT_JSON_OUTPUT_FILE="${relatorio%.json}.repeticao.json" \
-  npx playwright test "$@" "${locais[@]}" --repeat-each=5 --retries=0 --reporter=list,json || true
+for rodada in 1 2 3 4 5; do
+  echo "repetição $rodada de 5, sem retry: ${locais[*]}"
+  PLAYWRIGHT_JSON_OUTPUT_FILE="${relatorio%.json}.repeticao-$rodada.json" \
+    npx playwright test "$@" "${locais[@]}" --retries=0 --reporter=list,json || true
+done
 exit 0

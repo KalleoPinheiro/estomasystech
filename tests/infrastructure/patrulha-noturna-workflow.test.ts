@@ -92,7 +92,11 @@ describe('patrulha-noturna.yml', () => {
       path.join(root, 'scripts/patrulha/repetir.sh'),
       'utf8',
     );
-    expect(repetir).toContain('--repeat-each=5 --retries=0');
+    // Uma execução por rodada (servidor e banco novos), nunca `--repeat-each`: as tentativas colidiriam no banco.
+    expect(repetir).toContain('for rodada in 1 2 3 4 5; do');
+    expect(repetir).toContain('--retries=0');
+    expect(repetir).toContain('.repeticao-$rodada.json');
+    expect(repetir).not.toMatch(/^[^#]*--repeat-each/m);
     expect(repetir.trimEnd().endsWith('exit 0')).toBe(true);
   });
 

@@ -14,6 +14,7 @@ import {
   formatarCorpo,
   formatarResumo,
   type IssueAberta,
+  idDoTeste,
   limparErro,
   type PwRelatorio,
   planejar,
@@ -124,7 +125,7 @@ describe('classificar e contarRepeticoes', () => {
     expect(classificar({ total: 0, passaram: 0 })).toBe('sem-repeticao');
   });
 
-  it('conta cada tentativa do --repeat-each pelo arquivo:linha', () => {
+  it('soma as tentativas das rodadas de repetição por arquivo e título', () => {
     const rep: PwRelatorio = {
       suites: [
         {
@@ -145,10 +146,44 @@ describe('classificar e contarRepeticoes', () => {
         },
       ],
     };
-    expect(contarRepeticoes(rep, 'e2e').get('e2e/a.spec.ts:3')).toEqual({
-      total: 3,
-      passaram: 1,
-    });
+    expect(
+      contarRepeticoes([rep, rep], 'e2e').get(
+        idDoTeste({ arquivo: 'e2e/a.spec.ts', titulo: 't' }),
+      ),
+    ).toEqual({ total: 6, passaram: 2 });
+  });
+
+  it('dois testes na mesma linha (laço de viewports) não somam a contagem um do outro', () => {
+    const rodada: PwRelatorio = {
+      suites: [
+        {
+          title: 'p.spec.ts',
+          file: 'p.spec.ts',
+          specs: [
+            {
+              title: 'celular',
+              file: 'p.spec.ts',
+              line: 160,
+              tests: [
+                { status: 'unexpected', results: [{ status: 'failed' }] },
+              ],
+            },
+            {
+              title: 'desktop',
+              file: 'p.spec.ts',
+              line: 160,
+              tests: [{ status: 'expected', results: [{ status: 'passed' }] }],
+            },
+          ],
+        },
+      ],
+    };
+    const contagem = contarRepeticoes(Array(5).fill(rodada), 'e2e');
+    const celular = contagem.get(
+      idDoTeste({ arquivo: 'e2e/p.spec.ts', titulo: 'celular' }),
+    );
+    expect(celular).toEqual({ total: 5, passaram: 0 });
+    expect(classificar(celular)).toBe('quebrado');
   });
 });
 
@@ -163,7 +198,7 @@ describe('achadoE2E', () => {
     const a = achadoE2E(quebrado, comando, { total: 5, passaram: 0 });
     expect(a.reproducao).toEqual([
       'npm run build',
-      'npx playwright test -c playwright.prod.config.ts e2e/sessao-expirada.spec.ts:90 --repeat-each=5 --retries=0',
+      'for i in 1 2 3 4 5; do npx playwright test -c playwright.prod.config.ts e2e/sessao-expirada.spec.ts:90 --retries=0; done',
     ]);
     expect(a.classe).toBe('quebrado');
     expect(a.titulo).toBe(
@@ -174,6 +209,9 @@ describe('achadoE2E', () => {
 
   it('flaky sem repetição continua instável; repetição que nunca passa vira quebrado', () => {
     expect(achadoE2E(flaky, comando, undefined).classe).toBe('instavel');
+    expect(achadoE2E(flaky, comando, undefined).oQue).not.toContain(
+      'undefined',
+    );
     expect(achadoE2E(flaky, comando, { total: 5, passaram: 0 }).classe).toBe(
       'quebrado',
     );
@@ -228,10 +266,68 @@ describe('achadosVitest', () => {
       'vitest.integracao.config.mts',
     );
     expect(achados.map((a) => a.reproducao[0])).toEqual([
-      'npx vitest run -c vitest.integracao.config.mts tests/integration/a.test.ts -t "grupo caso \\"x\\""',
+      `npx vitest run -c vitest.integracao.config.mts tests/integration/a.test.ts -t 'grupo caso "x"'`,
       'npx vitest run -c vitest.integracao.config.mts tests/integration/b.test.ts',
     ]);
     expect(achados[1].erro).toBe('Cannot find module');
+  });
+
+  it('o filtro -t escapa a regex e as aspas do shell', () => {
+    const [a] = achadosVitest(
+      {
+        testResults: [
+          {
+            name: '/repo/t.ts',
+            status: 'failed',
+            assertionResults: [
+              {
+                fullName: "auditoria (ADR-075, Postgres real) d'água $HOME",
+                status: 'failed',
+              },
+            ],
+          },
+        ],
+      },
+      '/repo',
+      'c.mts',
+    );
+    expect(a.reproducao[0]).toBe(
+      `npx vitest run -c c.mts t.ts -t 'auditoria \\(ADR-075, Postgres real\\) d'\\''água \\$HOME'`,
+    );
+  });
+
+  it('setup global que falha sem rodar caso nenhum vira achado, não noite limpa', () => {
+    const titulo = (r: Parameters<typeof achadosVitest>[0]) =>
+      achadosVitest(r, '/repo', 'c.mts').map((a) => a.titulo);
+    expect(
+      titulo({ success: false, numTotalTests: 0, testResults: [] }),
+    ).toEqual(['Patrulha: a integração não rodou os testes']);
+    expect(
+      titulo({
+        success: false,
+        numTotalTests: 1,
+        testResults: [
+          {
+            name: '/repo/t.ts',
+            status: 'passed',
+            assertionResults: [{ fullName: 'x', status: 'passed' }],
+          },
+        ],
+      }),
+    ).toEqual(['Patrulha: a integração não rodou os testes']);
+    expect(
+      titulo({
+        success: true,
+        numTotalTests: 1,
+        testResults: [
+          {
+            name: '/repo/t.ts',
+            status: 'passed',
+            assertionResults: [{ fullName: 'x', status: 'passed' }],
+          },
+        ],
+      }),
+    ).toEqual([]);
   });
 });
 
@@ -268,7 +364,7 @@ describe('achadoWorkflow', () => {
   const run = (conclusion: string | null, dia: string) => ({
     conclusion,
     created_at: `2026-12-${dia}T10:00:00Z`,
-    html_url: `https://x/${dia}`,
+    html_url: `https://github.com/dono/repo/actions/runs/${dia}`,
   });
 
   it('conta as falhas seguidas desde a primeira, pulando o que ainda roda', () => {
@@ -279,8 +375,9 @@ describe('achadoWorkflow', () => {
       run('success', '14'),
     ]);
     expect(a?.oQue).toBe(
-      'As últimas 2 execuções na main falharam, desde 2026-12-15. A última: https://x/16',
+      'As últimas 2 execuções na main falharam, desde 2026-12-15. A última: https://github.com/dono/repo/actions/runs/16',
     );
+    expect(a?.reproducao[1]).toBe('gh run view 16 -R dono/repo --log-failed');
   });
 
   it('último verde não é achado', () => {
@@ -296,6 +393,7 @@ describe('achadosJobs', () => {
     'e2e-prod': ['e2e-prod-1.json', 'e2e-prod-2.json', 'e2e-prod-3.json'],
     'e2e-dev': ['e2e-dev.json', 'e2e-console.json'],
   };
+  const runUrl = 'https://github.com/dono/repo/actions/runs/99';
 
   it('job que falhou sem relatório vira achado; com relatório, o relatório já fala por ele', () => {
     const achados = achadosJobs(
@@ -306,6 +404,7 @@ describe('achadosJobs', () => {
       },
       ['e2e-dev.json', 'e2e-console.json'],
       exigidos,
+      runUrl,
     );
     expect(achados.map((a) => a.titulo)).toEqual([
       'Patrulha: o job build terminou em failure sem relatório',
@@ -317,9 +416,13 @@ describe('achadosJobs', () => {
       { 'e2e-prod': { result: 'failure' } },
       ['e2e-prod-1.json', 'e2e-prod-3.json'],
       exigidos,
+      runUrl,
     );
     expect(achados.map((a) => a.titulo)).toEqual([
       'Patrulha: o job e2e-prod não deixou e2e-prod-2.json',
+    ]);
+    expect(achados[0].reproducao).toEqual([
+      'gh run view 99 -R dono/repo --log-failed',
     ]);
   });
 
@@ -329,10 +432,11 @@ describe('achadosJobs', () => {
         { 'e2e-dev': { result: 'success' } },
         ['e2e-dev.json'],
         exigidos,
+        runUrl,
       ).map((a) => a.titulo),
     ).toEqual(['Patrulha: o job e2e-dev não deixou e2e-console.json']);
     expect(
-      achadosJobs({ 'e2e-prod': { result: 'skipped' } }, [], exigidos),
+      achadosJobs({ 'e2e-prod': { result: 'skipped' } }, [], exigidos, runUrl),
     ).toEqual([]);
   });
 });
@@ -404,6 +508,28 @@ describe('planejar', () => {
     expect(
       planejar([achado], abertas, rodada).every((a) => a.acao === 'atualizar'),
     ).toBe(true);
+  });
+
+  it('classe que muda troca só os rótulos de classe; rótulos iguais não geram troca', () => {
+    const quebrou: Achado = { ...achado, rotulos: ['patrulha', 'bug'] };
+    const aberta: IssueAberta = {
+      number: 5,
+      title: 't',
+      body: `<!-- patrulha:chave=${achado.chave} -->`,
+      labels: [{ name: 'patrulha' }, { name: 'flaky' }, { name: 'p1' }],
+    };
+    const [acao] = planejar([quebrou], [aberta], rodada);
+    expect(acao.acao === 'atualizar' && acao.rotulos).toEqual([
+      'patrulha',
+      'p1',
+      'bug',
+    ]);
+    const igual = {
+      ...aberta,
+      labels: [{ name: 'patrulha' }, { name: 'bug' }],
+    };
+    const [semTroca] = planejar([quebrou], [igual], rodada);
+    expect(semTroca.acao === 'atualizar' && semTroca.rotulos).toBeUndefined();
   });
 
   it('issue aberta cujo achado sumiu não recebe ação (fechar é de quem corrige)', () => {

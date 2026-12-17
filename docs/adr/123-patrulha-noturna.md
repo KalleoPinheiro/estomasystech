@@ -30,9 +30,12 @@ tinham nada a ver com elas. Não existe branch de release aberta (ADR-109): o al
 1. **Toda noite, às 02:17 de Brasília (05:17 UTC), o workflow `patrulha-noturna.yml` roda na `main`:** integração
    inteira (Postgres 18), build de produção, E2E de produção inteiro em 3 shards, E2E dev (papéis e login) e console
    limpo, `npm audit --omit=dev` e o estado dos workflows CI, Staging e Docker na `main`.
-2. **O que falhou é repetido 5 vezes sem retry** (`--repeat-each=5 --retries=0`, no máximo 10 testes por
-   relatório). Nenhuma repetição verde: **quebrado**. Alguma verde: **instável**. A configuração `retries: 1` do E2E
-   dev esconde instável; o relatório JSON marca esses testes como `flaky` e eles entram na repetição também.
+2. **O E2E que falhou é repetido 5 vezes sem retry** (5 execuções com `--retries=0`, cada uma com servidor e
+   banco novos, no máximo 10 testes por relatório). Nenhuma repetição verde: **quebrado**. Alguma verde:
+   **instável**. A configuração `retries: 1` do E2E dev esconde instável; o relatório JSON marca esses testes como
+   `flaky` e eles entram na repetição também. Não vale `--repeat-each`: as tentativas dividiriam o banco e o teste
+   que agenda consulta colidiria com o agendamento da tentativa anterior, o que pareceria quebrado sem ser. A
+   integração não é repetida: a falha dela vira achado uma vez, sem classe.
 3. **Cada achado vira uma issue com o rótulo `patrulha`**, com o que aconteceu, o comando que reproduz, o erro e as
    rodadas em que apareceu. A issue carrega uma chave estável num comentário HTML (arquivo e título do teste, não a
    linha). Achado que volta **edita** a mesma issue (editar não notifica); só achado novo cria issue. A patrulha

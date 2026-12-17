@@ -24,8 +24,10 @@ Toda noite às 02:17 de Brasília o workflow **Patrulha noturna** (`.github/work
 | `relatorio` | junta tudo e cria ou edita as issues | resumo do run |
 
 Depois de cada rodada de E2E, `scripts/patrulha/repetir.sh` repete 5 vezes sem retry cada teste que falhou ou só
-passou no retry (até 10 por relatório) e grava `<relatorio>.repeticao.json`. Nenhuma repetição verde é
-**quebrado** (rótulo `bug`); alguma verde é **instável** (rótulo `flaky`); sem repetição, `needs-triage`.
+passou no retry (até 10 por relatório), uma execução do Playwright por vez, com servidor e banco novos, e grava
+`<relatorio>.repeticao-<n>.json`. Nenhuma repetição verde é **quebrado** (rótulo `bug`); alguma verde é
+**instável** (rótulo `flaky`); sem repetição, `needs-triage`. Quando a classe muda numa noite seguinte, a issue
+troca esses rótulos e mantém os outros. A integração não é repetida: cada falha vira achado uma vez.
 
 Falha da própria patrulha também vira achado, para a noite nunca se dizer limpa sem ter rodado: job que não
 deixa cada relatório esperado (um por shard do E2E de produção) e `npm audit` que não devolve a lista de

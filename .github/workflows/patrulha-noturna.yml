@@ -159,7 +159,8 @@ jobs:
   e2e-dev:
     name: E2E dev (papéis, login e console limpo)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    # 60, não 40: cada uma das 5 repetições sobe um `npm run dev` novo, até duas vezes (dev e console).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

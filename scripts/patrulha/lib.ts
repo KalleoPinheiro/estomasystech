@@ -26,13 +26,13 @@ export type Repeticao = { total: number; passaram: number };
 
 export type RunWorkflow = { conclusion: string | null; created_at: string; html_url: string };
 
-export type IssueAberta = { number: number; title: string; body: string | null };
+export type IssueAberta = { number: number; title: string; body: string | null; labels?: ({ name?: string } | string)[] };
 
 export type Rodada = { data: string; runUrl: string };
 
 export type Acao =
   | { acao: 'criar'; chave: string; titulo: string; corpo: string; rotulos: string[] }
-  | { acao: 'atualizar'; chave: string; numero: number; titulo: string; corpo: string };
+  | { acao: 'atualizar'; chave: string; numero: number; titulo: string; corpo: string; rotulos?: string[] };
 
 export function chave(texto: string): string {
   return createHash('sha256').update(texto).digest('hex').slice(0, 12);
@@ -49,6 +49,9 @@ export function classificar(r: Repeticao | undefined): Classe {
   return r.passaram === 0 ? 'quebrado' : 'instavel';
 }
 
+/** Rótulos que a patrulha troca quando a classe muda; os outros da issue ficam como estão. */
+const ROTULOS_DE_CLASSE = new Set(['bug', 'flaky', 'needs-triage']);
+
 function rotulosDaClasse(c: Classe): string[] {
   if (c === 'quebrado') return [ROTULO, 'bug'];
   if (c === 'instavel') return [ROTULO, 'flaky'];
@@ -57,7 +60,10 @@ function rotulosDaClasse(c: Classe): string[] {
 
 const DESCRICAO_CLASSE: Record<Classe, (r?: Repeticao) => string> = {
   quebrado: (r) => `Quebrado: falhou nas ${r?.total} repetições.`,
-  instavel: (r) => `Instável: passou em ${r?.passaram} de ${r?.total} repetições.`,
+  instavel: (r) =>
+    r
+      ? `Instável: passou em ${r.passaram} de ${r.total} repetições.`
+      : 'Instável: passou no retry da configuração; a repetição não rodou para contar.',
   'sem-repeticao': () => 'Não repetido: a repetição não rodou, então não sei se é instável ou quebrado.',
 };
 
@@ -106,21 +112,40 @@ export function errosGlobaisPlaywright(r: PwRelatorio): string[] {
 
 const NOME_CLASSE: Record<Classe, string> = { quebrado: 'quebrado', instavel: 'instável', 'sem-repeticao': 'com falha' };
 
-/** Contagem por teste (`arquivo:linha`) de uma rodada com `--repeat-each`: cada resultado é uma tentativa. */
-export function contarRepeticoes(r: PwRelatorio, pastaDosTestes: string): Map<string, Repeticao> {
+/** Identidade do teste na contagem: arquivo + título, porque dois testes (um laço de viewports) dividem a linha. */
+export function idDoTeste(f: Pick<FalhaE2E, 'arquivo' | 'titulo'>): string {
+  return `${f.arquivo} › ${f.titulo}`;
+}
+
+/**
+ * Soma as repetições (um relatório por rodada, cada uma num servidor novo) por teste: cada resultado é uma
+ * tentativa. Chave em `idDoTeste`.
+ */
+export function contarRepeticoes(relatorios: readonly PwRelatorio[], pastaDosTestes: string): Map<string, Repeticao> {
   const contagem = new Map<string, Repeticao>();
-  for (const [spec] of specsDe(r.suites, [])) {
-    const local = `${pastaDosTestes}/${spec.file}:${spec.line}`;
-    const c = contagem.get(local) ?? { total: 0, passaram: 0 };
-    for (const t of spec.tests) {
-      for (const x of t.results) {
-        c.total++;
-        if (x.status === 'passed') c.passaram++;
+  for (const r of relatorios) {
+    for (const [spec, trilha] of specsDe(r.suites, [])) {
+      const id = idDoTeste({ arquivo: `${pastaDosTestes}/${spec.file}`, titulo: [...trilha, spec.title].join(' › ') });
+      const c = contagem.get(id) ?? { total: 0, passaram: 0 };
+      for (const t of spec.tests) {
+        for (const x of t.results) {
+          c.total++;
+          if (x.status === 'passed') c.passaram++;
+        }
       }
+      contagem.set(id, c);
     }
-    contagem.set(local, c);
   }
   return contagem;
+}
+
+/** Aspas simples do shell: nada dentro delas é expandido. */
+export function aspasShell(texto: string): string {
+  return `'${texto.replaceAll("'", `'\\''`)}'`;
+}
+
+function escaparRegex(texto: string): string {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 export function achadoE2E(f: FalhaE2E, comando: string[], rep: Repeticao | undefined): Achado {
@@ -134,7 +159,8 @@ export function achadoE2E(f: FalhaE2E, comando: string[], rep: Repeticao | undef
     chave: chave(`e2e:${roda}:${f.arquivo}:${f.titulo}`),
     titulo: `Patrulha: E2E ${NOME_CLASSE[classe]} em ${f.local}`,
     oQue: `${estado} ${DESCRICAO_CLASSE[classe](rep)}\n\nTeste: ${f.titulo}`,
-    reproducao: [...preparo, `${roda} ${f.local} --repeat-each=5 --retries=0`],
+    // Cada repetição num servidor novo: com `--repeat-each` as tentativas dividem o banco e colidem nos dados.
+    reproducao: [...preparo, `for i in 1 2 3 4 5; do ${roda} ${f.local} --retries=0; done`],
     erro: f.erro,
     classe,
     rotulos: rotulosDaClasse(classe),
@@ -145,7 +171,7 @@ export function achadoE2E(f: FalhaE2E, comando: string[], rep: Repeticao | undef
 
 type VtAssercao = { fullName: string; status: string; failureMessages?: string[] };
 type VtArquivo = { name: string; status: string; message?: string; assertionResults: VtAssercao[] };
-export type VtRelatorio = { testResults?: VtArquivo[] };
+export type VtRelatorio = { success?: boolean; numTotalTests?: number; testResults?: VtArquivo[] };
 
 export function achadosVitest(r: VtRelatorio, raiz: string, config: string): Achado[] {
   const achados: Achado[] = [];
@@ -168,11 +194,24 @@ export function achadosVitest(r: VtRelatorio, raiz: string, config: string): Ach
         chave: chave(`integracao:${arquivo}:${a.fullName}`),
         titulo: `Patrulha: integração falhou em ${arquivo}`,
         oQue: `Teste: ${a.fullName}`,
-        reproducao: [`${repro} -t ${JSON.stringify(a.fullName)}`],
+        reproducao: [`${repro} -t ${aspasShell(escaparRegex(a.fullName))}`],
         erro: limparErro((a.failureMessages ?? []).join('\n')),
         rotulos: [ROTULO, 'bug'],
       });
     }
+  }
+  // Setup global que falha (banco, migração) deixa um relatório válido sem nenhum caso: isso não é noite limpa.
+  const semTestes = r.numTotalTests === 0 || (r.testResults ?? []).length === 0;
+  if (achados.length === 0 && (r.success === false || semTestes)) {
+    achados.push({
+      chave: chave('integracao:nao-rodou'),
+      titulo: 'Patrulha: a integração não rodou os testes',
+      oQue: semTestes
+        ? 'O Vitest da integração terminou sem rodar nenhum caso (setup global, banco ou migração).'
+        : 'O Vitest da integração falhou fora de um caso de teste (setup global, erro não tratado).',
+      reproducao: [`npx vitest run -c ${config}`],
+      rotulos: [ROTULO, 'testes-CI'],
+    });
   }
   return achados;
 }
@@ -217,6 +256,12 @@ export function achadosAudit(r: AuditRelatorio): Achado[] {
 // ---------- Estado dos workflows na main ----------
 
 /** `runs` do mais novo para o mais antigo. Achado só se o último terminado falhou; conta há quantos seguidos. */
+/** `https://github.com/dono/nome/actions/runs/123` vira `gh run view 123 -R dono/nome --log-failed`; sem isso, o link. */
+function verLogDoRun(url: string): string {
+  const m = url.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/actions\/runs\/(\d+)/);
+  return m ? `gh run view ${m[2]} -R ${m[1]} --log-failed` : `# abra ${url} e leia o log do job que falhou`;
+}
+
 export function achadoWorkflow(nome: string, runs: RunWorkflow[]): Achado | null {
   const terminados = runs.filter((r) => r.conclusion !== null && r.conclusion !== 'skipped');
   if (terminados[0]?.conclusion !== 'failure') return null;
@@ -228,7 +273,7 @@ export function achadoWorkflow(nome: string, runs: RunWorkflow[]): Achado | null
     chave: chave(`workflow:${nome}`),
     titulo: `Patrulha: workflow ${nome} falhando na main`,
     oQue: `As últimas ${seguidas} execuções na main falharam${todas}, desde ${desde}. A última: ${terminados[0].html_url}`,
-    reproducao: [`gh run list --workflow "${nome}" --branch main --limit 10`, `gh run view --log-failed <id da última>`],
+    reproducao: [`gh run list --workflow "${nome}" --branch main --limit 10`, verLogDoRun(terminados[0].html_url)],
     rotulos: [ROTULO, 'testes-CI'],
   };
 }
@@ -246,6 +291,7 @@ export function achadosJobs(
   jobs: ResultadosJobs,
   arquivos: readonly string[],
   exigidos: Readonly<Record<string, readonly string[]>>,
+  runUrl: string,
 ): Achado[] {
   const presentes = new Set(arquivos);
   const achados: Achado[] = [];
@@ -253,22 +299,22 @@ export function achadosJobs(
     if (j.result === 'skipped') continue;
     const lista = exigidos[nome];
     if (!lista) {
-      if (j.result !== 'success') achados.push(achadoDeJob(nome, `terminou em ${j.result} sem relatório`, j.result));
+      if (j.result !== 'success') achados.push(achadoDeJob(nome, `terminou em ${j.result} sem relatório`, j.result, runUrl));
       continue;
     }
     for (const arq of lista.filter((x) => !presentes.has(x))) {
-      achados.push(achadoDeJob(nome, `não deixou ${arq}`, j.result));
+      achados.push(achadoDeJob(nome, `não deixou ${arq}`, j.result, runUrl));
     }
   }
   return achados;
 }
 
-function achadoDeJob(nome: string, oQueHouve: string, resultado: string): Achado {
+function achadoDeJob(nome: string, oQueHouve: string, resultado: string, runUrl: string): Achado {
   return {
     chave: chave(`job:${nome}:${oQueHouve.replace(/ em \w+ /, ' ')}`),
     titulo: `Patrulha: o job ${nome} ${oQueHouve}`,
     oQue: `O job ${nome} da patrulha ${oQueHouve} (resultado: ${resultado}). O que ele devia testar ficou sem relato; o log do run diz por quê.`,
-    reproducao: ['gh run view --log-failed <id do run da patrulha>'],
+    reproducao: [verLogDoRun(runUrl)],
     rotulos: [ROTULO, 'testes-CI'],
   };
 }
@@ -337,9 +383,19 @@ export function planejar(achados: Achado[], abertas: IssueAberta[], rodada: Roda
       numero: existente.number,
       titulo: a.titulo,
       corpo: formatarCorpo(a, rodada, vezes, primeira),
+      ...rotulosNovos(existente, a.rotulos),
     });
   }
   return acoes;
+}
+
+/** Troca só os rótulos de classe (um instável que passa a quebrado sai de `flaky` e ganha `bug`); sem mudança, nada. */
+function rotulosNovos(issue: IssueAberta, daClasse: string[]): { rotulos?: string[] } {
+  if (!issue.labels) return {};
+  const atuais = issue.labels.map((l) => (typeof l === 'string' ? l : (l.name ?? ''))).filter(Boolean);
+  const novos = [...new Set([...atuais.filter((l) => !ROTULOS_DE_CLASSE.has(l)), ...daClasse])];
+  const iguais = novos.length === atuais.length && novos.every((l) => atuais.includes(l));
+  return iguais ? {} : { rotulos: novos };
 }
 
 export function formatarResumo(achados: Achado[], acoes: Acao[], aplicar: boolean): string {

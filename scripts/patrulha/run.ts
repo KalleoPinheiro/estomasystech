@@ -25,6 +25,7 @@ import {
   errosGlobaisPlaywright,
   falhasPlaywright,
   formatarResumo,
+  idDoTeste,
   type IssueAberta,
   type PwRelatorio,
   planejar,
@@ -92,9 +93,14 @@ function achadosE2E(dir: string, arquivos: string[]): Achado[] {
     if (!comando) continue;
     const r = lerJson<PwRelatorio>(path.join(dir, arq));
     if (!r) continue;
-    const rep = lerJson<PwRelatorio>(path.join(dir, arq.replace(/\.json$/, '.repeticao.json')));
-    const contagem = rep ? contarRepeticoes(rep, PASTA_E2E) : new Map();
-    for (const f of falhasPlaywright(r, PASTA_E2E)) achados.push(achadoE2E(f, comando, contagem.get(f.local)));
+    // `repetir.sh` grava uma rodada por arquivo: `<relatorio>.repeticao-<n>.json`.
+    const prefixo = arq.replace(/\.json$/, '.repeticao-');
+    const reps = arquivos
+      .filter((x) => x.startsWith(prefixo) && x.endsWith('.json'))
+      .map((x) => lerJson<PwRelatorio>(path.join(dir, x)))
+      .filter((x): x is PwRelatorio => x !== null);
+    const contagem = contarRepeticoes(reps, PASTA_E2E);
+    for (const f of falhasPlaywright(r, PASTA_E2E)) achados.push(achadoE2E(f, comando, contagem.get(idDoTeste(f))));
     for (const erro of errosGlobaisPlaywright(r)) {
       achados.push({
         chave: chave(`e2e-global:${m?.[1]}:${erro.split('\n')[0]}`),
@@ -109,7 +115,7 @@ function achadosE2E(dir: string, arquivos: string[]): Achado[] {
   return achados;
 }
 
-function coletar(dir: string, raiz: string, jobs: ResultadosJobs): Achado[] {
+function coletar(dir: string, raiz: string, jobs: ResultadosJobs, runUrl: string): Achado[] {
   const arquivos = existsSync(dir) ? readdirSync(dir).sort() : [];
   const achados = achadosE2E(dir, arquivos);
   const integ = lerJson<Parameters<typeof achadosVitest>[0]>(path.join(dir, 'integracao.json'));
@@ -121,7 +127,7 @@ function coletar(dir: string, raiz: string, jobs: ResultadosJobs): Achado[] {
     const a = achadoWorkflow(nome, runs);
     if (a) achados.push(a);
   }
-  achados.push(...achadosJobs(jobs, arquivos, RELATORIOS_EXIGIDOS));
+  achados.push(...achadosJobs(jobs, arquivos, RELATORIOS_EXIGIDOS, runUrl));
   return achados;
 }
 
@@ -174,7 +180,7 @@ async function aplicar(repo: string, acoes: Acao[]): Promise<void> {
       });
       console.log(`criada #${nova.number}: ${a.titulo}`);
     } else {
-      const corpo = JSON.stringify({ title: a.titulo, body: a.corpo });
+      const corpo = JSON.stringify({ title: a.titulo, body: a.corpo, ...(a.rotulos ? { labels: a.rotulos } : {}) });
       await github(`/repos/${repo}/issues/${a.numero}`, { method: 'PATCH', body: corpo });
       console.log(`atualizada #${a.numero}`);
     }
@@ -191,7 +197,7 @@ async function comandoRelatorio(args: string[]): Promise<void> {
   }
   const deveAplicar = args.includes('--aplicar');
   const jobs = lerJsonTexto<ResultadosJobs>(process.env.PATRULHA_JOBS) ?? {};
-  const achados = coletar(dir, process.cwd(), jobs);
+  const achados = coletar(dir, process.cwd(), jobs, runUrl);
   const rodada = { data: new Date().toISOString().slice(0, 10), runUrl };
   const abertas = process.env.GITHUB_TOKEN ? await issuesAbertas(repo) : [];
   const acoes = planejar(achados, abertas, rodada);
