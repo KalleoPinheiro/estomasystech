@@ -25,6 +25,7 @@ import {
   semComentarios,
   tabelaSqlNoSchema,
   tabelasCitadas,
+  tabelasDoSchema,
   virgulaAntesDeFechoEmString,
 } from '../../scripts/release/conteudo-sensivel-lib';
 
@@ -34,7 +35,10 @@ import {
  */
 const provaDe = (head: string) =>
   [...head.matchAll(/\w: ([A-Za-z_]\w*)\.([A-Za-z_]\w*)/g)]
-    .map(([, t, c]) => `${t};\ncipher.decrypt(row.${c});`)
+    .map(
+      ([, t, c], i) =>
+        `export function ler${i}(row: typeof ${t}.$inferSelect) {\n  return cipher.decrypt(row.${c});\n}`,
+    )
     .join('\n');
 const acrescida = (base: string, head: string, schema: string | null) =>
   listaDeCifraSoAcrescida(base, head, schema, [provaDe(head)]);
@@ -1147,66 +1151,72 @@ describe('exceção por conteúdo · prova de que a coluna nova já é lida deci
   const repositorio = (corpo: string) =>
     [
       "import { prescriptionSignatures } from './schema';",
+      'type Linha = typeof prescriptionSignatures.$inferSelect;',
       'export class R {',
       corpo,
       '}',
       '',
     ].join('\n');
+  const TABELAS = ['prescriptionSignatures', 'nursingPrescriptions'];
   it.each([
     [
       'decrypt da coluna',
-      '  a(row) { return this.cipher.decrypt(row.signedPdf); }',
+      '  a(row: Linha) { return this.cipher.decrypt(row.signedPdf); }',
       true,
     ],
     [
       'decryptNullable da coluna',
-      '  a(row) { return this.cipher.decryptNullable(row.signedPdf); }',
+      '  a(row: Linha) { return this.cipher.decryptNullable(row.signedPdf); }',
       true,
     ],
     [
       'chamada quebrada em linhas',
-      '  a(row) {\n    return this.cipher.decrypt(\n      row.signedPdf,\n    );\n  }',
+      '  a(row: Linha) {\n    return this.cipher.decrypt(\n      row.signedPdf,\n    );\n  }',
       true,
     ],
     [
       'decrypt de outra coluna',
-      '  a(row) { return this.cipher.decrypt(row.signedPdfSha256); }',
+      '  a(row: Linha) { return this.cipher.decrypt(row.signedPdfSha256); }',
       false,
     ],
     [
       'encrypt da coluna',
-      '  a(row) { return this.cipher.encrypt(row.signedPdf); }',
+      '  a(row: Linha) { return this.cipher.encrypt(row.signedPdf); }',
       false,
     ],
     [
       'decrypt só em comentário',
-      '  // this.cipher.decrypt(row.signedPdf)\n  a() {}',
+      '  // this.cipher.decrypt(row.signedPdf)\n  a(_: Linha) {}',
       false,
     ],
     [
       'decrypt só em string',
-      "  a() { return 'this.cipher.decrypt(row.signedPdf)'; }",
+      "  a(_: Linha) { return 'this.cipher.decrypt(row.signedPdf)'; }",
       false,
     ],
     [
       'decrypt de função solta',
-      '  a(row) { return decrypt(row.signedPdf); }',
+      '  a(row: Linha) { return decrypt(row.signedPdf); }',
       false,
     ],
     [
       'decrypt de um nome solto',
-      '  a(signedPdf) { return this.cipher.decrypt(signedPdf); }',
+      '  a(signedPdf: Linha) { return this.cipher.decrypt(signedPdf); }',
       false,
     ],
-    ['decrypt sem argumento', '  a() { return this.cipher.decrypt(); }', false],
+    [
+      'decrypt sem argumento',
+      '  a(_: Linha) { return this.cipher.decrypt(); }',
+      false,
+    ],
     [
       'decrypt de elemento por índice',
-      "  a(row) { return this.cipher.decrypt(row['signedPdf']); }",
+      "  a(row: Linha) { return this.cipher.decrypt(row['signedPdf']); }",
       false,
     ],
     [
       'decrypt da coluna como segundo argumento',
-      '  a(row) { return this.cipher.decrypt(x, row.signedPdf); }',
+      '  a(row: Linha) { return this.cipher.decrypt(x, row.signedPdf); }',
       false,
     ],
   ])(
@@ -1217,6 +1227,7 @@ describe('exceção por conteúdo · prova de que a coluna nova já é lida deci
           [repositorio(corpo)],
           'prescriptionSignatures',
           'signedPdf',
+          TABELAS,
         ),
       ).toBe(esperado);
     },
@@ -1224,24 +1235,147 @@ describe('exceção por conteúdo · prova de que a coluna nova já é lida deci
 
   it('Dada a leitura decifrada em arquivo que não cita a tabela, Quando procura a prova, Então não vale', () => {
     const outro = 'export const a = (row) => cipher.decrypt(row.signedPdf);\n';
-    expect(lidaDecifrada([outro], 'prescriptionSignatures', 'signedPdf')).toBe(
-      false,
-    );
-    const comTabela = repositorio('  a() {}');
     expect(
-      lidaDecifrada([outro, comTabela], 'prescriptionSignatures', 'signedPdf'),
+      lidaDecifrada([outro], 'prescriptionSignatures', 'signedPdf', TABELAS),
     ).toBe(false);
-    expect(lidaDecifrada([], 'prescriptionSignatures', 'signedPdf')).toBe(
-      false,
-    );
+    const comTabela = repositorio('  a(_: Linha) {}');
+    expect(
+      lidaDecifrada(
+        [outro, comTabela],
+        'prescriptionSignatures',
+        'signedPdf',
+        TABELAS,
+      ),
+    ).toBe(false);
+    expect(
+      lidaDecifrada([], 'prescriptionSignatures', 'signedPdf', TABELAS),
+    ).toBe(false);
   });
 
   it('Dada a tabela citada só em comentário, Quando procura a prova, Então não vale', () => {
     const fonte =
       '// prescriptionSignatures\nexport const a = (row) => cipher.decrypt(row.signedPdf);\n';
-    expect(lidaDecifrada([fonte], 'prescriptionSignatures', 'signedPdf')).toBe(
-      false,
+    expect(
+      lidaDecifrada([fonte], 'prescriptionSignatures', 'signedPdf', TABELAS),
+    ).toBe(false);
+  });
+
+  describe('a leitura decifrada é da própria tabela (revisão automática do PR 1126)', () => {
+    const prova = (fonte: string, coluna = 'signedPdf') =>
+      lidaDecifrada([fonte], 'prescriptionSignatures', coluna, TABELAS);
+    const cabeca =
+      "import { nursingPrescriptions, prescriptionSignatures } from './schema';\n";
+
+    it('Dado o decrypt no método de outra tabela e a tabela citada em outro método, Quando procura a prova, Então não vale', () => {
+      const fonte = `${cabeca}export class R {
+  a(row: typeof nursingPrescriptions.$inferSelect) { return this.cipher.decrypt(row.signedPdf); }
+  b() { return this.db.select().from(prescriptionSignatures); }
+}
+`;
+      expect(prova(fonte)).toBe(false);
+    });
+
+    it('Dado o decrypt numa função que cita as duas tabelas, Quando procura a prova, Então não vale', () => {
+      const fonte = `${cabeca}export async function a(db, cipher) {
+  const rows = await db.select().from(prescriptionSignatures).innerJoin(nursingPrescriptions, x);
+  return rows.map((row) => cipher.decrypt(row.signedPdf));
+}
+`;
+      expect(prova(fonte)).toBe(false);
+    });
+
+    it('Dada a projeção que dá o nome da coluna a outra coluna, Quando procura a prova, Então não vale', () => {
+      const comApelido = (
+        valor: string,
+      ) => `${cabeca}export async function a(db, cipher) {
+  const [row] = await db.select({ signedPdf: ${valor} }).from(prescriptionSignatures);
+  return cipher.decrypt(row.signedPdf);
+}
+`;
+      expect(
+        prova(comApelido('prescriptionSignatures.signerCertSubject')),
+      ).toBe(false);
+      expect(prova(comApelido('nursingPrescriptions.signedPdf'))).toBe(false);
+      expect(prova(comApelido('prescriptionSignatures.signedPdf'))).toBe(true);
+      expect(prova(comApelido('outro.signerCertSubject'))).toBe(true);
+    });
+
+    it('Dado o padrão real da retenção (apelido `subject` num join de duas tabelas), Quando procura a prova de uma coluna `subject`, Então não vale', () => {
+      const fonte = `${cabeca}export async function apagar(tx, cipher) {
+  const rows = await tx
+    .select({ subject: prescriptionSignatures.signerCertSubject })
+    .from(prescriptionSignatures)
+    .innerJoin(nursingPrescriptions, eq(nursingPrescriptions.id, prescriptionSignatures.prescriptionId));
+  for (const row of rows) cipher.decrypt(row.subject);
+}
+`;
+      expect(prova(fonte, 'subject')).toBe(false);
+    });
+
+    it.each([
+      [
+        'type do topo que cita só a tabela',
+        'type L = typeof prescriptionSignatures.$inferSelect;',
+        true,
+      ],
+      [
+        'interface do topo que cita só a tabela',
+        'interface L { a: typeof prescriptionSignatures.$inferSelect }',
+        true,
+      ],
+      [
+        'type do topo que cita as duas tabelas',
+        'type L = typeof prescriptionSignatures.$inferSelect & typeof nursingPrescriptions.$inferSelect;',
+        false,
+      ],
+      [
+        'type do topo que não cita tabela',
+        'type L = { signedPdf: string };',
+        false,
+      ],
+    ])(
+      'Dado o método tipado por %s, Quando procura a prova, Então devolve %s',
+      (_, tipo, esperado) => {
+        const fonte = `${cabeca}${tipo}\nexport class R {\n  a(row: L) { return this.cipher.decrypt(row.signedPdf); }\n}\n`;
+        expect(prova(fonte)).toBe(esperado);
+      },
     );
+
+    it('Dada a função de seta no topo tipada pela tabela, Quando procura a prova, Então vale', () => {
+      const fonte = `${cabeca}export const ler = (row: typeof prescriptionSignatures.$inferSelect) => cipher.decrypt(row.signedPdf);\n`;
+      expect(prova(fonte)).toBe(true);
+      expect(
+        lidaDecifrada([fonte], 'prescriptionSignatures', 'signedPdf', []),
+      ).toBe(true);
+    });
+
+    it('Dadas duas tabelas e uma coluna qualquer, Quando o decrypt só está na unidade da outra, Então nunca vale', () => {
+      const nomes = ['woundPhotos', 'carePlans', 'anamneses', 'evolutionNotes'];
+      for (const t of nomes)
+        for (const u of nomes) {
+          if (t === u) continue;
+          for (const c of ['notes', 'content', 'goals']) {
+            const fonte = `export class R {\n  a(row: typeof ${u}.$inferSelect) { return this.cipher.decrypt(row.${c}); }\n  b() { return ${t}; }\n}\n`;
+            expect(lidaDecifrada([fonte], t, c, nomes)).toBe(false);
+            expect(lidaDecifrada([fonte], u, c, nomes)).toBe(true);
+          }
+        }
+    });
+
+    it('Dado um schema, Quando lista as tabelas, Então devolve só as de pgTable', () => {
+      const schema = [
+        "import { pgTable, text } from 'drizzle-orm/pg-core';",
+        "export const a = pgTable('a', { x: text('x') });",
+        "export const b = pgTable('b', {}), c = outra('c');",
+        "const d = pgTable('d', {});",
+        'export const e = 1;',
+        "export function f() { return pgTable('f', {}); }",
+        '',
+      ].join('\n');
+      expect(tabelasDoSchema(schema)).toEqual(['a', 'b', 'd']);
+      expect(tabelasDoSchema(null)).toEqual([]);
+      expect(tabelasDoSchema('export const = ;')).toEqual([]);
+    });
   });
 
   it.each([

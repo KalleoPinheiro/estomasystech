@@ -30,7 +30,10 @@ import {
  */
 const provaDe = (head: string) =>
   [...head.matchAll(/\w: ([A-Za-z_]\w*)\.([A-Za-z_]\w*)/g)]
-    .map(([, t, c]) => `${t};\ncipher.decrypt(row.${c});`)
+    .map(
+      ([, t, c], i) =>
+        `export function ler${i}(row: typeof ${t}.$inferSelect) {\n  return cipher.decrypt(row.${c});\n}`,
+    )
     .join('\n');
 const acrescida = (base: string, head: string, schema: string | null) =>
   listaDeCifraSoAcrescida(base, head, schema, [provaDe(head)]);

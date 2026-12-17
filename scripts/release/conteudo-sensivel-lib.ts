@@ -347,24 +347,93 @@ function decifraColuna(no: ts.Node, coluna: string): boolean {
   return arg !== undefined && ts.isPropertyAccessExpression(arg) && arg.name.text === coluna;
 }
 
+/** Nomes `X` de `export const X = pgTable(…)` no schema (as tabelas que a prova distingue). */
+export function tabelasDoSchema(schema: string | null): string[] {
+  const sf = schema === null ? null : arvore(schema);
+  if (!sf) return [];
+  return sf.statements.flatMap((s) =>
+    ts.isVariableStatement(s)
+      ? s.declarationList.declarations.flatMap((d) =>
+          ts.isIdentifier(d.name) &&
+          d.initializer &&
+          ts.isCallExpression(d.initializer) &&
+          ts.isIdentifier(d.initializer.expression) &&
+          d.initializer.expression.text === 'pgTable'
+            ? [d.name.text]
+            : [],
+        )
+      : [],
+  );
+}
+
+/** Identificadores citados dentro de `no` (comentário e string não são identificadores). */
+function identificadores(no: ts.Node): Set<string> {
+  const nomes = new Set<string>();
+  visitar(no, (n) => {
+    if (ts.isIdentifier(n)) nomes.add(n.text);
+  });
+  return nomes;
+}
+
+/** Tabela que cada nome representa no arquivo: a própria tabela e o `type`/`interface` do topo que cita só ela. */
+function representantes(sf: ts.SourceFile, tabelas: ReadonlySet<string>): Map<string, string> {
+  const rep = new Map<string, string>([...tabelas].map((t) => [t, t]));
+  for (const s of sf.statements) {
+    if (!ts.isTypeAliasDeclaration(s) && !ts.isInterfaceDeclaration(s)) continue;
+    const citadas = [...identificadores(s)].filter((n) => tabelas.has(n));
+    if (citadas.length === 1 && citadas[0] !== undefined) rep.set(s.name.text, citadas[0]);
+  }
+  return rep;
+}
+
+/** A função, o método ou a declaração do topo (ou do corpo da classe) em que `no` está. */
+function unidadeDe(no: ts.Node): ts.Node {
+  let u = no;
+  while (!ts.isSourceFile(u.parent) && !ts.isClassLike(u.parent)) u = u.parent;
+  return u;
+}
+
+/** Propriedade `coluna: T.outra` (ou de outra tabela) na unidade: na linha lida, o nome é apelido de outra coluna. */
+function apelidaColuna(u: ts.Node, rep: ReadonlyMap<string, string>, tabela: string, coluna: string): boolean {
+  let apelida = false;
+  visitar(u, (n) => {
+    if (!ts.isPropertyAssignment(n) || !ts.isIdentifier(n.name) || n.name.text !== coluna) return;
+    const v = n.initializer;
+    if (!ts.isPropertyAccessExpression(v) || !ts.isIdentifier(v.expression) || !rep.has(v.expression.text)) return;
+    if (v.expression.text !== tabela || v.name.text !== coluna) apelida = true;
+  });
+  return apelida;
+}
+
+/** A unidade do `decrypt*` cita só `tabela` entre as tabelas do schema e não dá à coluna o nome de outra. */
+function unidadeSoDaTabela(u: ts.Node, rep: ReadonlyMap<string, string>, tabela: string, coluna: string): boolean {
+  const citadas = new Set([...identificadores(u)].flatMap((n) => (rep.has(n) ? [rep.get(n)] : [])));
+  return citadas.size === 1 && citadas.has(tabela) && !apelidaColuna(u, rep, tabela, coluna);
+}
+
 /**
- * Prova de que `tabela.coluna` já é guardada cifrada (decisão do dono no PR 1126): algum arquivo de persistência do
- * HEAD cita a tabela e lê a coluna com `decrypt*`. Lido pela árvore do TypeScript, então comentário e string não
- * contam. Sem essa prova, uma coluna em texto puro (como o hash do PDF da receita assinada) entraria na lista e o
- * job a cifraria, quebrando quem lê o valor puro.
+ * Prova de que `tabela.coluna` já é lida decifrada (decisão do dono no PR 1126): em algum arquivo de persistência
+ * do HEAD, a função ou o método que chama `x.decrypt*(y.coluna)` cita a tabela (direto ou por um `type` do topo que
+ * só a cita), não cita outra tabela do schema e não apelida outra coluna com esse nome. Lido pela árvore do
+ * TypeScript, então comentário e string não contam. Sem a prova, uma coluna em texto puro (como o hash do PDF da
+ * receita assinada) entraria na lista e o job a cifraria, quebrando quem lê o valor puro. O mesmo nome de coluna
+ * decifrado para outra tabela no mesmo arquivo não vale (revisão automática do PR 1126).
  */
-export function lidaDecifrada(fontes: readonly string[], tabela: string, coluna: string): boolean {
+export function lidaDecifrada(
+  fontes: readonly string[],
+  tabela: string,
+  coluna: string,
+  tabelas: readonly string[],
+): boolean {
+  const conjunto = new Set([...tabelas, tabela]);
   return fontes.some((fonte) => {
-    const sf = ts.createSourceFile('fonte.ts', fonte, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
-    let citaTabela = false;
-    let decifra = false;
-    const visitar = (no: ts.Node): void => {
-      if (ts.isIdentifier(no) && no.text === tabela) citaTabela = true;
-      if (decifraColuna(no, coluna)) decifra = true;
-      ts.forEachChild(no, visitar);
-    };
-    visitar(sf);
-    return citaTabela && decifra;
+    const sf = ts.createSourceFile('fonte.ts', fonte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const rep = representantes(sf, conjunto);
+    let prova = false;
+    visitar(sf, (n) => {
+      if (!prova && decifraColuna(n, coluna) && unidadeSoDaTabela(unidadeDe(n), rep, tabela, coluna)) prova = true;
+    });
+    return prova;
   });
 }
 
@@ -485,7 +554,7 @@ export function listaDeCifraSoAcrescida(
     return sql !== null && !IDENT_PROIBIDO.test(sql) && entradas.every((e) => e.tabela !== t || e.nome === sql);
   }) &&
     colunasNovas([...noImport, ...naLista]).every(
-      ([t, c]) => schema !== null && colunaCifravel(schema, t, c) && lidaDecifrada(fontes, t, c),
+      ([t, c]) => schema !== null && colunaCifravel(schema, t, c) && lidaDecifrada(fontes, t, c, tabelasDoSchema(schema)),
     ) &&
     chavesNovas(naLista).every(([t, c]) => schema !== null && chaveDeCursor(schema, t, c));
 }
