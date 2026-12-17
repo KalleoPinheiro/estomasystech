@@ -59,13 +59,15 @@ continua sendo a defesa.
    naquele runner. Para cada commit da main (primeiro pai), classifica o diff contra o pai e lista **toda classe
    3** e todo commit que não deu para classificar. Depois de um commit que muda o juiz (`scripts/release/`,
    `scripts/gate/` ou regra `portao`), todo commit seguinte entra como não classificado: o portão do PR já usava a
-   regra nova, que o juiz antigo não conhece. Cada linha conta os arquivos do commit que os motivos não nomeiam.
+   regra nova, que o juiz antigo não conhece. Um commit cuja lista de arquivos não deu para ler conta como mudança
+   do juiz. Cada linha conta os arquivos do commit que os motivos não nomeiam.
    O resumo não sabe se houve clique no PR; separar "já aprovado no PR" pelas regras da publicação anterior
    falharia aberto se essas regras afrouxassem. A classe 3 de controle vem só anotada ("regra de controle: o portão
    pede clique no PR"). Cada linha aponta para o commit; o `#N` do título do squash aparece só como "título cita".
    O `producao` espera o `validar`, que espera o `resumo-classe-3`.
    O resumo vai para a página do run e, havendo itens para revisar, uma anotação de aviso diz quantos. Acima de
-   5 itens o resumo sugere publicar em partes (resumo grande cansa).
+   5 itens o resumo sugere publicar em partes (resumo grande cansa). Um resumo acima de 1 MiB, que a página do run
+   recusaria sem falhar o job, faz o job falhar.
 4. **Falha fechada nos dois lados.** No PR: base sem o campo, JSON ilegível, campo com outro valor ou classe
    diferente de 3 no JSON mantêm o clique. Na release: commit que não classifica entra como "para revisar", e se o
    resumo não puder ser montado, ou a última publicação aprovada não for achada, o job `resumo-classe-3` falha; o

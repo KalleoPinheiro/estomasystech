@@ -429,6 +429,27 @@ fi`,
     expect(r.stdout).not.toContain('::warning');
   });
 
+  it.each([
+    [999_000, 0],
+    [1_000_100, 1],
+  ])(
+    'Dado um resumo de %i bytes, Quando roda, Então só o que cabe na página do run segue',
+    (tamanho, status) => {
+      const corpo = `**1 para você revisar antes de aprovar o Environment \`producao\`:**\n${'x'.repeat(tamanho)}`;
+      const { cwd, sha, bin, de } = repo(
+        [{ nome: 'v1.0.0', comResumo: true }],
+        corpo,
+      );
+      const r = rodar(passoResumo, cwd, env(sha, '1.1.0', de('v1.0.0')), bin);
+      expect(r.status).toBe(status);
+      if (status === 0) expect(r.resumo.length).toBeGreaterThan(tamanho);
+      else {
+        expect(r.resumo).toBe('');
+        expect(passoResumo).toContain('title=Resumo grande demais');
+      }
+    },
+  );
+
   it('Dado a publicação aprovada sem tag, Quando roda, Então o rótulo é o SHA dela', () => {
     const { cwd, sha, bin, de } = repo(
       [{ nome: 'v1.0.0', comResumo: true }],

@@ -298,6 +298,13 @@ jobs:
               resumo+=$'\n\n'"Release grande: $n itens passam do limite de 5. Considere publicar em partes."
             fi
           fi
+          # A página do run recusa resumo acima de 1 MiB por passo sem falhar o job: falha fechada antes, para o dono
+          # nunca aprovar o producao sem ter recebido a lista.
+          bytes="$(printf '%s\n' "$resumo" | wc -c)"
+          if [ "$bytes" -gt 1000000 ]; then
+            echo "::error title=Resumo grande demais::O resumo tem $bytes bytes e passa do limite da página do run (1 MiB). Publique em partes."
+            exit 1
+          fi
           printf '%s\n' "$resumo" >> "$GITHUB_STEP_SUMMARY"
           n="$(printf '%s\n' "$resumo" | sed -n 's/^\*\*\([0-9][0-9]*\) para você revisar.*/\1/p')"
           if [ -n "$n" ] && [ "$n" != 0 ]; then

@@ -18,8 +18,11 @@ export interface CommitClassificado {
   assunto: string;
   /** Saída `--json` do `check:risco` para `sha^1...sha`; `null` quando não foi lida. */
   risco: ResultadoRisco | null;
-  /** Todos os arquivos do diff `sha^1...sha` (sem detectar renomeação); ausente quando não foi lido. */
-  arquivos?: readonly string[];
+  /**
+   * Todos os arquivos do diff `sha^1...sha` (sem detectar renomeação). `null` quando a leitura falhou: aí não dá
+   * para saber se o commit mudou o juiz, e tudo dali em diante entra como não classificado.
+   */
+  arquivos?: readonly string[] | null;
 }
 
 export type Situacao = 'revisar' | 'fora-da-classe-3';
@@ -106,7 +109,8 @@ export function montarResumo(desde: string, ate: string, commits: readonly Commi
       outrosArquivos: risco === null ? 0 : outros(c),
       juizMudouEm,
     };
-    if (juizMudouEm === null && mudaOJuiz(c)) juizMudouEm = c.sha;
+    // Sem a lista de arquivos não dá para saber se o commit mudou o juiz: falha fechada, como se tivesse mudado.
+    if (juizMudouEm === null && (c.arquivos === null || mudaOJuiz(c))) juizMudouEm = c.sha;
     return item;
   });
   return { desde, ate, itens, revisar: itens.filter((i) => i.situacao === 'revisar').length };

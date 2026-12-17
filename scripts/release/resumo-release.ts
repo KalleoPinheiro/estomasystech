@@ -62,7 +62,7 @@ const commits: CommitClassificado[] = lista.out
   .map((sha) => {
     const assunto = rodar('git', ['log', '-1', '--format=%s', sha]).out.trim();
     const pai = rodar('git', ['rev-parse', '--verify', '--quiet', `${sha}^1`]);
-    if (!pai.ok) return { sha, assunto, risco: null };
+    if (!pai.ok) return { sha, assunto, risco: null, arquivos: null };
     const r = rodar(tsx, ['scripts/release/classificar-risco.ts', '--json', '--base', pai.out.trim(), '--head', sha]);
     let risco = null;
     try {
@@ -72,9 +72,9 @@ const commits: CommitClassificado[] = lista.out
     }
     // Sem renomeação: origem e destino entram, para o resumo contar e o juiz mudado ser visto pelos dois lados.
     const diff = rodar('git', ['diff', '--name-only', '--no-renames', '-z', pai.out.trim(), sha]);
-    const arquivos = diff.ok ? diff.out.split('\0').filter((a) => a.length > 0) : undefined;
-    // Sem a lista de arquivos não dá para saber se o commit mudou o juiz: entra como não classificado.
-    return { sha, assunto, risco: arquivos === undefined ? null : risco, arquivos };
+    const arquivos = diff.ok ? diff.out.split('\0').filter((a) => a.length > 0) : null;
+    // Sem a lista de arquivos não dá para saber se o commit mudou o juiz: ele e os seguintes entram como não classificados.
+    return { sha, assunto, risco: arquivos === null ? null : risco, arquivos };
   });
 
 console.log(formatarResumo(montarResumo(desde, ateSha.out.trim(), commits), repo));

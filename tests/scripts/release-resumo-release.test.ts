@@ -620,3 +620,28 @@ describe('resumo da release · montagem e texto', () => {
     expect(agruparMotivos([])).toEqual([]);
   });
 });
+
+describe('Feature: lista de arquivos que não deu para ler (ADR-122)', () => {
+  it('Dado um commit sem a lista de arquivos, Quando monta, Então ele e os seguintes entram como não classificados', () => {
+    expect(codigo.classe).toBeLessThan(3);
+    const r = montarResumo('v1.0.0', 'b'.repeat(40), [
+      { ...commit(1, null), arquivos: null },
+      { ...commit(2, codigo), arquivos: ['src/app/a.ts'] },
+    ]);
+    expect(r.itens.map((i) => i.situacao)).toEqual(['revisar', 'revisar']);
+    expect(r.itens[1]?.juizMudouEm).toBe(commit(1, null).sha);
+    expect(r.revisar).toBe(2);
+  });
+
+  it('Dado a lista de arquivos lida, Quando monta, Então o commit seguinte abaixo da classe 3 fica fora do resumo', () => {
+    const r = montarResumo('v1.0.0', 'b'.repeat(40), [
+      { ...commit(1, null), arquivos: ['src/app/b.ts'] },
+      { ...commit(2, codigo), arquivos: ['src/app/a.ts'] },
+    ]);
+    expect(r.itens.map((i) => i.situacao)).toEqual([
+      'revisar',
+      'fora-da-classe-3',
+    ]);
+    expect(r.itens[1]?.juizMudouEm).toBeNull();
+  });
+});
