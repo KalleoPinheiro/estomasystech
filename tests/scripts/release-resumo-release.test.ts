@@ -4,6 +4,7 @@ import {
   classificarRisco,
   formatarRisco,
   type Motivo,
+  PORTAO_DENTRO_DO_PRODUTO,
   REGRAS_REVISADAS_NA_RELEASE,
   type RelatorioMigracao,
   type ResultadoRisco,
@@ -18,6 +19,7 @@ import {
   lerRisco,
   montarResumo,
   prDoAssunto,
+  regraDeControle,
   situacao,
 } from '../../scripts/release/resumo-release-lib';
 
@@ -224,10 +226,50 @@ describe('classe de risco · revisão na release (ADR-122)', () => {
     ['subpasta com nome de produto', 'scripts/src/a.ts', false],
     ['package.json', 'package.json', false],
     ['workflow', '.github/workflows/a.yml', false],
+    ['changeset', '.changeset/brave-cats-sing.md', true],
+    ['config do changeset', '.changeset/config.json', false],
+    ['changeset em subpasta', '.changeset/x/a.md', false],
+    ['spec', '.specs/features/agenda/spec.md', true],
+    ['spec que não é markdown', '.specs/features/agenda/a.ts', false],
   ])(
     'Dado %s, Quando confere se é produto, Então %s',
     (_, arquivo, esperado) => {
       expect(ARQUIVO_DE_PRODUTO.test(arquivo)).toBe(esperado);
+    },
+  );
+
+  it('Dado produto com changeset e spec, como todo PR de produto, Quando classifica, Então revisão na release', () => {
+    // Rodada 2: sem isto, nenhum PR de produto real (todos trazem changeset) chegava à revisão na release.
+    const r = risco([
+      'src/lib/auth/tenant-scope.ts',
+      '.changeset/brave-cats-sing.md',
+      '.specs/features/escopo/spec.md',
+    ]);
+    expect(r).toMatchObject({ classe: 3, revisaoNaRelease: true });
+  });
+
+  it('Dado produto com a config do changeset, Quando classifica, Então clique no PR', () => {
+    const r = risco(['src/proxy.ts', '.changeset/config.json']);
+    expect(r.classe).toBe(3);
+    expect(r.revisaoNaRelease).toBeUndefined();
+  });
+
+  it.each([
+    ['sozinho', ['tests/lib/tenant-scope.test.ts']],
+    [
+      'com produto',
+      ['src/lib/auth/tenant-scope.ts', 'tests/lib/tenant-scope.test.ts'],
+    ],
+  ])(
+    'Dado o teste que guarda a lista de systemScope %s, Quando classifica, Então clique no PR',
+    (_, arquivos) => {
+      // O teste é um portão (allowlist de systemScope) que mora em tests/; mexer nele pede o clique.
+      const r = risco(arquivos);
+      expect(r.classe).toBe(3);
+      expect(r.revisaoNaRelease).toBeUndefined();
+      expect(
+        PORTAO_DENTRO_DO_PRODUTO.test('tests/lib/tenant-scope.test.ts'),
+      ).toBe(true);
     },
   );
 
@@ -321,30 +363,44 @@ describe('resumo da release · leitura', () => {
       expect(lerRisco({ ...codigo, classe })).not.toBeNull();
   });
 
-  it('Dado cada resultado, Quando decide a situação, Então só produto e ilegível pedem revisão', () => {
+  it('Dado cada resultado, Quando decide a situação, Então toda classe 3 e o ilegível pedem revisão', () => {
     expect(situacao(null)).toBe('revisar');
     expect(situacao(produto)).toBe('revisar');
-    expect(situacao(controle)).toBe('aprovado-no-pr');
+    expect(situacao(controle)).toBe('revisar');
     expect(situacao(codigo)).toBe('fora-da-classe-3');
     expect(situacao({ ...produto, classe: 2 })).toBe('fora-da-classe-3');
-    expect(situacao({ ...controle, revisaoNaRelease: false })).toBe(
-      'aprovado-no-pr',
-    );
+    expect(situacao({ ...controle, revisaoNaRelease: false })).toBe('revisar');
+  });
+
+  it('Dado as regras de uma tag que passem a pedir menos clique, Quando o resumo decide, Então a classe 3 de controle continua listada', () => {
+    // O resumo não sabe se houve clique no PR; listar toda classe 3 não falha aberto se as regras afrouxarem.
+    const afrouxado: ResultadoRisco = { ...controle, revisaoNaRelease: true };
+    expect(situacao(afrouxado)).toBe('revisar');
+    expect(regraDeControle(controle)).toBe(true);
+    expect(regraDeControle(produto)).toBe(false);
+    expect(regraDeControle(codigo)).toBe(false);
+    expect(regraDeControle(null)).toBe(false);
   });
 });
 
 describe('resumo da release · montagem e texto', () => {
-  it('Dado commits variados, Quando monta, Então conta só o que o dono não aprovou', () => {
+  it('Dado commits variados, Quando monta, Então conta toda classe 3 e o não classificado', () => {
     const r = montarResumo('v0.18.0', 'f'.repeat(40), [
       commit(1, produto),
       commit(2, controle),
       commit(3, codigo),
       commit(4, null),
     ]);
-    expect(r.revisar).toBe(2);
+    expect(r.revisar).toBe(3);
+    expect(r.itens.map((i) => [i.pr, i.situacao, i.regraDeControle])).toEqual([
+      [1001, 'revisar', false],
+      [1002, 'revisar', true],
+      [1003, 'fora-da-classe-3', false],
+      [1004, 'revisar', false],
+    ]);
     expect(r.itens.map((i) => [i.pr, i.situacao])).toEqual([
       [1001, 'revisar'],
-      [1002, 'aprovado-no-pr'],
+      [1002, 'revisar'],
       [1003, 'fora-da-classe-3'],
       [1004, 'revisar'],
     ]);
@@ -352,7 +408,26 @@ describe('resumo da release · montagem e texto', () => {
     expect(r.itens[0].motivos).toEqual(produto.motivos);
   });
 
-  it('Dado nada a revisar, Quando formata, Então diz isso e lista o que já foi aprovado no PR', () => {
+  it('Dado só classe 1 e 2, Quando formata, Então diz que não há classe 3 para revisar', () => {
+    const texto = formatarResumo(
+      montarResumo('v0.18.0', 'f'.repeat(40), [
+        commit(3, codigo),
+        commit(5, { ...produto, classe: 2 }),
+      ]),
+      'dono/repo',
+    );
+    expect(texto).toBe(
+      [
+        '### Classe 3 desde v0.18.0 (ADR-122)',
+        '',
+        'Nada de classe 3 para você revisar nesta release.',
+        '',
+        '2 commits na main de v0.18.0 até `ffffffff`.',
+      ].join('\n'),
+    );
+  });
+
+  it('Dado classe 3 de controle, Quando formata, Então entra na lista de revisão com a nota da regra', () => {
     const texto = formatarResumo(
       montarResumo('v0.18.0', 'f'.repeat(40), [
         commit(2, controle),
@@ -364,15 +439,14 @@ describe('resumo da release · montagem e texto', () => {
       [
         '### Classe 3 desde v0.18.0 (ADR-122)',
         '',
-        'Nada de classe 3 para você revisar nesta release.',
+        '**1 para você revisar antes de aprovar o Environment `producao`:**',
         '',
-        'Com clique no PR pelas regras (classe 3 de controle, 1):',
-        '',
-        '- [`02aaaaaa`](https://github.com/dono/repo/commit/02aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) (título cita [#1002](https://github.com/dono/repo/pull/1002)) feat: item 2 (#1002): workflow em `.github/workflows/ci.yml`',
+        '- [`02aaaaaa`](https://github.com/dono/repo/commit/02aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) (título cita [#1002](https://github.com/dono/repo/pull/1002)) feat: item 2 (#1002): workflow em `.github/workflows/ci.yml` _(regra de controle: o portão pede clique no PR)_',
         '',
         '2 commits na main de v0.18.0 até `ffffffff`.',
       ].join('\n'),
     );
+    expect(texto).not.toContain('Com clique no PR');
   });
 
   it('Dado itens a revisar, Quando formata, Então os lista primeiro, com o commit não classificado e sem PR', () => {

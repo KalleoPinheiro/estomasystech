@@ -242,11 +242,19 @@ export const REGRAS_REVISADAS_NA_RELEASE: readonly string[] = [
 ];
 
 /**
- * Onde um arquivo de PR sem clique pode estar: código do produto, migrações, testes e documentação. Qualquer
+ * Onde um arquivo de PR sem clique pode estar: código do produto, migrações, testes, documentação, changeset e
+ * spec em Markdown (todo PR que toca `src/` traz um changeset, `check:changeset`). Qualquer
  * outro arquivo no diff (`package.json`, lockfile, `scripts/`, `.claude/`, `.husky/`, configuração na raiz),
  * mesmo de classe 1 ou 2, devolve o clique ao PR: o que roda na instalação ou no portão não entra sem o dono.
  */
-export const ARQUIVO_DE_PRODUTO = /^(src|drizzle|tests|e2e|docs)\/|^[^/]+\.md$/;
+export const ARQUIVO_DE_PRODUTO =
+  /^(src|drizzle|tests|e2e|docs)\/|^[^/]+\.md$|^\.changeset\/[^/]+\.md$|^\.specs\/.+\.md$/;
+
+/**
+ * Arquivos dentro das pastas de produto que são portão: o teste da allowlist do `systemScope()` é o check do CI que
+ * barra escopo entre empresas novo. Mexer nele pede o clique no PR, mesmo sendo `tests/`.
+ */
+export const PORTAO_DENTRO_DO_PRODUTO = /^tests\/lib\/tenant-scope\.test\.ts$/;
 
 /**
  * Classe 3 sem clique no PR: os motivos da classe 3 são só de produto e TODO motivo do diff (de qualquer classe)
@@ -255,7 +263,9 @@ export const ARQUIVO_DE_PRODUTO = /^(src|drizzle|tests|e2e|docs)\/|^[^/]+\.md$/;
 export const soRevisaoNaRelease = (explicam: readonly Motivo[], todos: readonly Motivo[] = explicam): boolean =>
   explicam.length > 0 &&
   explicam.every((m) => m.classe === 3 && REGRAS_REVISADAS_NA_RELEASE.includes(m.regra)) &&
-  todos.every((m) => m.arquivo !== undefined && ARQUIVO_DE_PRODUTO.test(m.arquivo));
+  todos.every(
+    (m) => m.arquivo !== undefined && ARQUIVO_DE_PRODUTO.test(m.arquivo) && !PORTAO_DENTRO_DO_PRODUTO.test(m.arquivo),
+  );
 
 /* ---------- 5. Classificação ---------- */
 

@@ -311,7 +311,7 @@ fi`,
     const r = rodar(passoResumo, cwd, env(sha, '1.1.0'), bin);
     expect(r.status).toBe(0);
     expect(r.stdout).toContain(
-      '::warning title=Classe 3 para revisar::3 commit(s) sem o seu clique desde v1.0.0.',
+      '::warning title=Classe 3 para revisar::3 commit(s) de classe 3 ou sem classificação desde v1.0.0.',
     );
   });
 

@@ -1,13 +1,14 @@
 /**
  * Regras puras do resumo de classe 3 que o Release deploy mostra antes do clique do dono (ADR-122).
  *
- * Por quê: os PRs de classe 3 só de produto (cifra, auth, escopo, auditoria, migração não aditiva, dependência
- * sensível) entram na main sem o clique no PR. Produção só muda no Release deploy, que espera a aprovação do dono
- * no Environment `producao`. Este resumo põe na frente dele, nesse momento, cada commit da main desde a última
- * tag que ele ainda não aprovou, com os motivos e os arquivos. Sem git, sem disco e sem rede: a casca está em
- * `resumo-release.ts`.
+ * Por quê: os PRs de classe 3 só de produto (cifra, auth, escopo, auditoria, migração não aditiva) entram na main
+ * sem o clique no PR. Produção só muda no Release deploy, que espera a aprovação do dono no Environment `producao`.
+ * Este resumo põe na frente dele, nesse momento, cada commit de classe 3 da main desde a última tag, com os motivos
+ * e os arquivos. Sem git, sem disco e sem rede: a casca está em `resumo-release.ts`.
  *
- * Falha fechada: commit que o classificador não conseguiu ler entra na lista para revisar, nunca some.
+ * Falha fechada: commit que o classificador não conseguiu ler entra na lista, nunca some. Toda classe 3 entra na
+ * lista, também a de controle: o resumo não sabe se houve clique no PR (o juiz é o da tag anterior e as regras podem
+ * ter mudado depois dela), então só anota o que as regras dizem.
  */
 import type { Motivo, ResultadoRisco } from './classificar-risco-lib';
 
@@ -19,13 +20,15 @@ export interface CommitClassificado {
   risco: ResultadoRisco | null;
 }
 
-export type Situacao = 'revisar' | 'aprovado-no-pr' | 'fora-da-classe-3';
+export type Situacao = 'revisar' | 'fora-da-classe-3';
 
 export interface ItemResumo {
   sha: string;
   assunto: string;
   pr: number | null;
   situacao: Situacao;
+  /** Classe 3 que, pelas regras do juiz, o portão manda para o clique no PR (controle). Só anotação. */
+  regraDeControle: boolean;
   motivos: readonly Motivo[];
 }
 
@@ -33,7 +36,7 @@ export interface Resumo {
   desde: string;
   ate: string;
   itens: ItemResumo[];
-  /** Commits que o dono ainda não aprovou: classe 3 de produto ou sem classificação. */
+  /** Commits que o dono revisa nesta release: toda classe 3 e todo commit sem classificação. */
   revisar: number;
 }
 
@@ -58,10 +61,12 @@ export function lerRisco(bruto: unknown): ResultadoRisco | null {
 }
 
 export function situacao(risco: ResultadoRisco | null): Situacao {
-  if (risco === null) return 'revisar';
-  if (risco.classe !== 3) return 'fora-da-classe-3';
-  return risco.revisaoNaRelease === true ? 'revisar' : 'aprovado-no-pr';
+  return risco !== null && risco.classe !== 3 ? 'fora-da-classe-3' : 'revisar';
 }
+
+/** Classe 3 que não é só de produto pelas regras do juiz. */
+export const regraDeControle = (risco: ResultadoRisco | null): boolean =>
+  risco !== null && risco.classe === 3 && risco.revisaoNaRelease !== true;
 
 export function montarResumo(desde: string, ate: string, commits: readonly CommitClassificado[]): Resumo {
   const itens = commits.map<ItemResumo>((c) => ({
@@ -69,6 +74,7 @@ export function montarResumo(desde: string, ate: string, commits: readonly Commi
     assunto: c.assunto,
     pr: prDoAssunto(c.assunto),
     situacao: situacao(c.risco),
+    regraDeControle: regraDeControle(c.risco),
     motivos: c.risco?.motivos ?? [],
   }));
   return { desde, ate, itens, revisar: itens.filter((i) => i.situacao === 'revisar').length };
@@ -104,12 +110,12 @@ function linhaItem(i: ItemResumo, repo: string): string {
   const commit = `[\`${i.sha.slice(0, 8)}\`](https://github.com/${repo}/commit/${i.sha})`;
   const ref = i.pr === null ? commit : `${commit} (título cita [#${i.pr}](https://github.com/${repo}/pull/${i.pr}))`;
   if (i.motivos.length === 0) return `- ${ref} ${limpar(i.assunto)}: **não classificado**, leia o diff do commit`;
-  return `- ${ref} ${limpar(i.assunto)}: ${agruparMotivos(i.motivos).join('; ')}`;
+  const nota = i.regraDeControle ? ' _(regra de controle: o portão pede clique no PR)_' : '';
+  return `- ${ref} ${limpar(i.assunto)}: ${agruparMotivos(i.motivos).join('; ')}${nota}`;
 }
 
 export function formatarResumo(r: Resumo, repo: string): string {
   const revisar = r.itens.filter((i) => i.situacao === 'revisar');
-  const noPr = r.itens.filter((i) => i.situacao === 'aprovado-no-pr');
   const linhas = [`### Classe 3 desde ${limpar(r.desde)} (ADR-122)`, ''];
   if (revisar.length === 0) {
     linhas.push('Nada de classe 3 para você revisar nesta release.');
@@ -119,9 +125,6 @@ export function formatarResumo(r: Resumo, repo: string): string {
     if (revisar.length > LIMITE_ITENS_REVISAR) {
       linhas.push('', `Release grande: ${revisar.length} itens passam do limite de ${LIMITE_ITENS_REVISAR}. Considere publicar em partes.`);
     }
-  }
-  if (noPr.length > 0) {
-    linhas.push('', `Com clique no PR pelas regras (classe 3 de controle, ${noPr.length}):`, '', ...noPr.map((i) => linhaItem(i, repo)));
   }
   linhas.push('', `${r.itens.length} commits na main de ${limpar(r.desde)} até \`${r.ate.slice(0, 8)}\`.`);
   return linhas.join('\n');

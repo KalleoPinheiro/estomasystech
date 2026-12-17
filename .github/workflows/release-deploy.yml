@@ -251,7 +251,7 @@ jobs:
           printf '%s\n' "$resumo" >> "$GITHUB_STEP_SUMMARY"
           n="$(printf '%s\n' "$resumo" | sed -n 's/^\*\*\([0-9][0-9]*\) para você revisar.*/\1/p')"
           if [ -n "$n" ] && [ "$n" != 0 ]; then
-            echo "::warning title=Classe 3 para revisar::$n commit(s) sem o seu clique desde $desde. Leia o resumo do run antes de aprovar o producao."
+            echo "::warning title=Classe 3 para revisar::$n commit(s) de classe 3 ou sem classificação desde $desde. Leia o resumo do run antes de aprovar o producao."
           fi
 
   producao:
