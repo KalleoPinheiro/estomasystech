@@ -4,8 +4,9 @@ name: Release deploy
 # ("Use workflow from" = main, ADR-092), porque a definição do workflow (que usa o PAT da tag e os segredos
 # de produção) tem de vir da `main` protegida. Este workflow NÃO mergeia e NÃO faz push em branch.
 #
-# Ordem: `validar` (sem segredo de produção; confere o disparo, a staging e ENSAIA a migração num Postgres
-# descartável) -> clique do dono no Environment `producao` -> `producao` -> `fumaca`.
+# Ordem: `resumo-classe-3` (o que o dono revisa desde a última publicação aprovada, ADR-122) -> `validar` (sem segredo de produção; confere o
+# disparo, a staging e ENSAIA a migração num Postgres descartável) -> clique do dono no Environment `producao`
+# -> `producao` -> `fumaca`.
 # - `validar`: disparo na main, versão em package.json e CHANGELOG, a staging automática já validou este SHA exato
 #   (#851; com `sem_staging`, no lugar dela, build de produção + E2E completo do SHA) e o ensaio da migração (ADR-113): o mesmo caminho de produção, do banco da versão anterior ao esquema
 #   novo, com os hashes conferidos contra o migrador do drizzle-orm. Sem isso nada é publicado.
@@ -51,6 +52,8 @@ permissions:
 jobs:
   validar:
     name: Validar (main, versão, staging e ensaio da migração)
+    # ADR-122: o `producao` depende do `validar`, que depende do resumo; sem resumo, nada é publicado.
+    needs: resumo-classe-3
     runs-on: ubuntu-24.04
     # 25 min bastam sem o sem_staging; com ele, o build de produção e o E2E completo somam até ~60 min.
     timeout-minutes: 90
@@ -187,6 +190,126 @@ jobs:
       # sem produção; o dry_run é a forma de o dono ver isto verde antes de publicar.
       - name: Ensaiar o rollback automático (fumaça reprovada de propósito)
         run: bash scripts/release/ensaio-rollback.sh
+
+  # ADR-122: classe 3 só de produto entra na main sem clique no PR; o olhar do dono é aqui, antes do `producao`.
+  # Job à parte: nada do SHA publicado é instalado nem executado neste runner. O ponto de partida e o juiz
+  # (classificador e resumo) vêm da ÚLTIMA PUBLICAÇÃO APROVADA: o SHA do run mais recente deste workflow, na main,
+  # cujo job `producao` terminou verde (só o dono aprova esse Environment), e que está na linha de primeiro pai do
+  # SHA publicado. Não vem de tag: qualquer um que empurre branch pode empurrar uma tag `v*` e escolher o intervalo e
+  # o juiz (revisão rodada 3 do PR 1133). O juiz é instalado com `--ignore-scripts`; o SHA publicado entra só como
+  # objeto git. Publicação aprovada sem o resumo (a primeira com o ADR-122): lista todo commit como não classificado.
+  # Sem achar a publicação aprovada ou sem montar o resumo, o job falha e a release não chega ao `producao`; no
+  # `dry_run`, que não publica, sem a publicação aprovada o job avisa e o ensaio segue sem o resumo.
+  resumo-classe-3:
+    name: Resumo de classe 3 desde a última publicação aprovada
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Só este passo recebe o token (leitura de Actions); o juiz, no passo seguinte, roda sem ele. O nome do job é o
+      # do `producao` abaixo: se mudar, nada casa e o job falha (falha fechada) até este filtro acompanhar.
+      - name: Achar a última publicação aprovada
+        id: ancora
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::SHA inválido"; exit 1; fi
+          primeiro_pai="$(git rev-list --first-parent "$SHA")"
+          # Página por página (o --paginate pode parar na primeira sem avisar): ensaios e releases que falharam também
+          # são runs de dispatch e empurram a publicação aprovada para páginas antigas. FIM marca a página vazia.
+          for pagina in $(seq 1 50); do
+            runs="$(gh api "repos/${GH_REPO}/actions/workflows/release-deploy.yml/runs?branch=main&event=workflow_dispatch&status=completed&per_page=100&page=${pagina}" \
+              --jq 'if (.workflow_runs | length) == 0 then "FIM" else (.workflow_runs[] | select(.head_branch == "main") | "\(.id) \(.head_sha)") end')"
+            [ "$runs" != FIM ] || break
+            while read -r id sha; do
+              [[ "$id" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || continue
+              grep -qx "$sha" <<< "$primeiro_pai" || continue
+              ok="$(gh api "repos/${GH_REPO}/actions/runs/${id}/jobs?per_page=100" \
+                --jq '[.jobs[] | select(.name == "Produção (backup, tag e deploy)" and .conclusion == "success")] | length')"
+              if [ "$ok" = 1 ]; then
+                echo "sha=$sha" >> "$GITHUB_OUTPUT"
+                echo "Última publicação aprovada: $sha (run $id)."
+                exit 0
+              fi
+            done <<< "$runs"
+          done
+          # O dry_run não publica: segue o ensaio sem o resumo, para não travar o ensaio da migração e do rollback.
+          if [ "$DRY_RUN" = true ]; then
+            echo "::warning title=Sem publicação aprovada::Não achei um producao verde deste workflow na linha da main até $SHA. O dry_run segue sem o resumo; a release de verdade para aqui."
+            exit 0
+          fi
+          echo "::error title=Sem publicação aprovada::Não achei um producao verde deste workflow na linha da main até $SHA. Sem ponto de partida confiável não há resumo."
+          exit 1
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Montar o resumo com o juiz da última publicação aprovada
+        if: steps.ancora.outputs.sha != ''
+        shell: bash
+        env:
+          SHA: ${{ github.sha }}
+          ANCORA: ${{ steps.ancora.outputs.sha }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || ! [[ "$ANCORA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::versão, SHA ou publicação aprovada inválidos"; exit 1
+          fi
+          primeiro_pai="$(git rev-list --first-parent "$SHA")"
+          if ! grep -qx "$ANCORA" <<< "$primeiro_pai"; then
+            echo "::error::a publicação aprovada $ANCORA não está na linha de primeiro pai de $SHA"; exit 1
+          fi
+          # Só o rótulo: uma tag que aponte para a publicação aprovada (o intervalo é o mesmo); sem ela, o SHA.
+          desde="$(git tag --points-at "$ANCORA" --list 'v[0-9]*.[0-9]*.[0-9]*' | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -1)"
+          [ -n "$desde" ] || desde="$ANCORA"
+          if git cat-file -e "$ANCORA:scripts/release/resumo-release.ts" 2>/dev/null; then
+            juiz="$RUNNER_TEMP/juiz"
+            git worktree add -q --detach "$juiz" "$ANCORA"
+            cd "$juiz"
+            npm i -g "npm@$(jq -r '.packageManager' package.json | cut -d@ -f2)"
+            npm ci --ignore-scripts --no-audit --no-fund
+            resumo="$(node_modules/.bin/tsx scripts/release/resumo-release.ts --desde "$desde" --ate "$SHA" --repo "$GH_REPO")"
+          else
+            commits="$(git rev-list --first-parent --reverse "$ANCORA..$SHA")"
+            n="$(printf '%s' "$commits" | grep -c . || true)"
+            resumo="### Classe 3 desde $desde (ADR-122)"$'\n\n'"A publicação aprovada não tem o resumo: revise cada commit."$'\n\n'
+            resumo+="**$n para você revisar antes de aprovar o Environment \`producao\`:**"$'\n'
+            while IFS= read -r c; do
+              [ -n "$c" ] || continue
+              assunto="$(git log -1 --format=%s "$c")"
+              assunto="$(printf '%s' "$assunto" | tr '\r\n|<>[]`' '         ')"
+              resumo+=$'\n'"- [\`${c:0:8}\`](https://github.com/$GH_REPO/commit/$c) $assunto: **não classificado**, leia o diff do commit"
+            done <<< "$commits"
+            if [ "$n" -gt 5 ]; then
+              resumo+=$'\n\n'"Release grande: $n itens passam do limite de 5. Considere publicar em partes."
+            fi
+          fi
+          # A página do run recusa resumo acima de 1 MiB por passo sem falhar o job: falha fechada antes, para o dono
+          # nunca aprovar o producao sem ter recebido a lista.
+          bytes="$(printf '%s\n' "$resumo" | wc -c)"
+          if [ "$bytes" -gt 1000000 ]; then
+            echo "::error title=Resumo grande demais::O resumo tem $bytes bytes e passa do limite da página do run (1 MiB). Publique em partes."
+            exit 1
+          fi
+          printf '%s\n' "$resumo" >> "$GITHUB_STEP_SUMMARY"
+          n="$(printf '%s\n' "$resumo" | sed -n 's/^\*\*\([0-9][0-9]*\) para você revisar.*/\1/p')"
+          if [ -n "$n" ] && [ "$n" != 0 ]; then
+            echo "::warning title=Classe 3 para revisar::$n commit(s) de classe 3 ou sem classificação desde $desde. Leia o resumo do run antes de aprovar o producao."
+          fi
 
   producao:
     name: Produção (backup, tag e deploy)
