@@ -29,8 +29,8 @@ export interface ResultadoRisco {
   /** `true` só na classe 3: o dono aprova (no PR ou, com `revisaoNaRelease`, no disparo da release). */
   aprovacaoHumana: boolean;
   /**
-   * `true` na classe 3 só de produto (cifra, auth, escopo, auditoria, migração não aditiva, dependência
-   * sensível): o Portão de risco não pede o clique no PR e o dono revisa no disparo do Release deploy, que
+   * `true` na classe 3 só de produto (cifra, auth, escopo, auditoria, migração não aditiva) com todo o diff em
+   * código, migração, teste ou documentação: o Portão de risco não pede o clique no PR e o dono revisa no disparo do Release deploy, que
    * só publica com a aprovação dele no Environment `producao` (ADR-122). Ausente ou `false`: clique no PR.
    */
   revisaoNaRelease?: boolean;
@@ -229,8 +229,9 @@ function motivoMigracao(arquivo: string, migracao: RelatorioMigracao | null): Mo
 /**
  * Regras de classe 3 de PRODUTO: o código não muda o controle, e produção só muda no Release deploy, que o dono
  * aprova no Environment `producao` depois de ler o resumo de classe 3 desde a última tag. Qualquer outra regra de
- * classe 3 (workflow, portão, imagem e deploy, backup, relatório de migração ausente ou com erro, diff vazio)
- * continua pedindo o clique no próprio PR. Lista fechada: regra nova entra como clique por PR até alguém a mover.
+ * classe 3 (workflow, portão, imagem e deploy, backup, dependência sensível, relatório de migração ausente ou com
+ * erro, diff vazio) continua pedindo o clique no próprio PR. Lista fechada: regra nova entra como clique por PR
+ * até alguém a mover. Dependência sensível fica de fora: muda o `package-lock.json`, que o CI e a release instalam.
  */
 export const REGRAS_REVISADAS_NA_RELEASE: readonly string[] = [
   'escopo-de-empresa',
@@ -238,12 +239,23 @@ export const REGRAS_REVISADAS_NA_RELEASE: readonly string[] = [
   'auditoria',
   'auth',
   'migracao-nao-aditiva',
-  'dependencia-sensivel',
 ];
 
-/** Classe 3 só com motivos de produto: revisão na release, sem clique no PR. */
-export const soRevisaoNaRelease = (motivos: readonly Motivo[]): boolean =>
-  motivos.length > 0 && motivos.every((m) => m.classe === 3 && REGRAS_REVISADAS_NA_RELEASE.includes(m.regra));
+/**
+ * Onde um arquivo de PR sem clique pode estar: código do produto, migrações, testes e documentação. Qualquer
+ * outro arquivo no diff (`package.json`, lockfile, `scripts/`, `.claude/`, `.husky/`, configuração na raiz),
+ * mesmo de classe 1 ou 2, devolve o clique ao PR: o que roda na instalação ou no portão não entra sem o dono.
+ */
+export const ARQUIVO_DE_PRODUTO = /^(src|drizzle|tests|e2e|docs)\/|^[^/]+\.md$/;
+
+/**
+ * Classe 3 sem clique no PR: os motivos da classe 3 são só de produto e TODO motivo do diff (de qualquer classe)
+ * aponta para um arquivo de produto. Motivo sem arquivo, ou lista vazia, é clique no PR (falha fechada).
+ */
+export const soRevisaoNaRelease = (explicam: readonly Motivo[], todos: readonly Motivo[] = explicam): boolean =>
+  explicam.length > 0 &&
+  explicam.every((m) => m.classe === 3 && REGRAS_REVISADAS_NA_RELEASE.includes(m.regra)) &&
+  todos.every((m) => m.arquivo !== undefined && ARQUIVO_DE_PRODUTO.test(m.arquivo));
 
 /* ---------- 5. Classificação ---------- */
 
@@ -280,7 +292,7 @@ export function classificarRisco(entrada: EntradaRisco): ResultadoRisco {
   }
   const classe = motivos.reduce<Classe>((max, m) => (m.classe > max ? m.classe : max), 0);
   const explicam = motivos.filter((m) => m.classe === classe);
-  const naRelease = classe === 3 && soRevisaoNaRelease(explicam);
+  const naRelease = classe === 3 && soRevisaoNaRelease(explicam, motivos);
   return {
     schema: SCHEMA_RISCO,
     classe,

@@ -96,8 +96,13 @@ export function agruparMotivos(motivos: readonly Motivo[]): string[] {
   });
 }
 
+/**
+ * O commit é a referência: o link aponta para o diff real. O `#N` vem do assunto do squash, que quem faz o merge
+ * escolhe, então aparece só como o PR citado no título, depois do commit.
+ */
 function linhaItem(i: ItemResumo, repo: string): string {
-  const ref = i.pr === null ? `\`${i.sha.slice(0, 8)}\`` : `[#${i.pr}](https://github.com/${repo}/pull/${i.pr})`;
+  const commit = `[\`${i.sha.slice(0, 8)}\`](https://github.com/${repo}/commit/${i.sha})`;
+  const ref = i.pr === null ? commit : `${commit} (título cita [#${i.pr}](https://github.com/${repo}/pull/${i.pr}))`;
   if (i.motivos.length === 0) return `- ${ref} ${limpar(i.assunto)}: **não classificado**, leia o diff do commit`;
   return `- ${ref} ${limpar(i.assunto)}: ${agruparMotivos(i.motivos).join('; ')}`;
 }
@@ -116,7 +121,7 @@ export function formatarResumo(r: Resumo, repo: string): string {
     }
   }
   if (noPr.length > 0) {
-    linhas.push('', `Já aprovados por você no PR (${noPr.length}):`, '', ...noPr.map((i) => linhaItem(i, repo)));
+    linhas.push('', `Com clique no PR pelas regras (classe 3 de controle, ${noPr.length}):`, '', ...noPr.map((i) => linhaItem(i, repo)));
   }
   linhas.push('', `${r.itens.length} commits na main de ${limpar(r.desde)} até \`${r.ate.slice(0, 8)}\`.`);
   return linhas.join('\n');

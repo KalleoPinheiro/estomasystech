@@ -35,18 +35,27 @@ continua sendo a defesa.
 ## Decisão
 
 1. **Classe 3 de produto não pede clique no PR.** Quando todos os motivos da classe 3 são das regras
-   `escopo-de-empresa`, `cifra`, `auditoria`, `auth`, `migracao-nao-aditiva` ou `dependencia-sensivel`
-   (`REGRAS_REVISADAS_NA_RELEASE`), o classificador marca `revisaoNaRelease: true`. O Portão de risco lê o JSON
+   `escopo-de-empresa`, `cifra`, `auditoria`, `auth` ou `migracao-nao-aditiva` (`REGRAS_REVISADAS_NA_RELEASE`)
+   **e** todo arquivo do diff, de qualquer classe, está em `src/`, `drizzle/`, `tests/`, `e2e/`, `docs/` ou é um
+   `.md` na raiz (`ARQUIVO_DE_PRODUTO`), o classificador marca `revisaoNaRelease: true`. O Portão de risco lê o JSON
    e não sobe o job do Environment `aprovacao-classe-3`; o check fica verde com o CI. A classe continua 3 e
    `aprovacaoHumana` continua `true`: a aprovação do dono só muda de lugar.
 2. **Qualquer outra regra de classe 3 continua com clique no PR**, inclusive misturada com produto: workflow,
-   portão, imagem e deploy, dados de produção, migração sem relatório ou com erro, diff vazio com head, e toda regra
-   nova (lista fechada: regra nova entra como clique por PR até alguém a mover).
-3. **O Release deploy mostra o resumo antes do `producao`.** O job `validar` roda
-   `scripts/release/resumo-release.ts` da tag anterior à versão até o SHA publicado. Para cada commit da main
-   (primeiro pai), classifica o diff contra o pai com o classificador do próprio SHA publicado e lista:
+   portão, imagem e deploy, dados de produção, dependência sensível, migração sem relatório ou com erro, diff vazio
+   com head, e toda regra nova (lista fechada: regra nova entra como clique por PR até alguém a mover). O mesmo vale
+   quando a PR de produto traz qualquer arquivo fora do produto, mesmo de classe 1 ou 2: `package.json` (um
+   `postinstall`, por exemplo), `package-lock.json`, `.npmrc`, `scripts/`, configuração na raiz. Dependência
+   sensível ficou fora da lista porque muda o lockfile, que o CI e a release instalam.
+3. **O Release deploy mostra o resumo antes do `producao`.** Um job à parte, `resumo-classe-3`, sem segredo,
+   roda `scripts/release/resumo-release.ts` da tag anterior à versão até o SHA publicado. O juiz é o da **tag
+   anterior** (já aprovada no `producao`), num worktree instalado com `npm ci --ignore-scripts`; o SHA publicado
+   entra só como objeto git, e nada dele é instalado nem executado naquele runner. Para cada commit da main
+   (primeiro pai), classifica o diff contra o pai e lista:
    - **para revisar:** classe 3 de produto (sem o clique no PR) e todo commit que não deu para classificar;
-   - **já aprovados no PR:** classe 3 de controle.
+   - **com clique no PR pelas regras:** classe 3 de controle (inferido pelas regras, não pelo histórico de
+     aprovações).
+   Cada linha aponta para o commit; o `#N` do título do squash aparece só como "título cita". O `producao`
+   espera o `validar`, que espera o `resumo-classe-3`.
    O resumo vai para a página do run e, havendo itens para revisar, uma anotação de aviso diz quantos. Acima de
    5 itens o resumo sugere publicar em partes (resumo grande cansa).
 4. **Falha fechada nos dois lados.** No PR: base sem o campo, JSON ilegível, campo com outro valor ou classe
@@ -57,8 +66,10 @@ continua sendo a defesa.
 
 - Produção só muda pelo Release deploy, e ele só publica com a aprovação do dono no Environment `producao`.
   Nada de classe 3 de produto chega a dado real sem os olhos dele.
-- O que poderia apagar essa aprovação (workflow, classificador, deploy) continua com clique no PR. O classificador
-  roda da base no PR e do SHA publicado na release; uma PR de produto não consegue mudar quem a julga.
+- O que poderia apagar essa aprovação (workflow, classificador, deploy, instalação) continua com clique no PR. O
+  classificador roda da base no PR e da tag anterior na release, sempre sem executar o código novo; uma PR sem
+  clique não consegue mudar quem a julga (revisão do PR 1133: um `postinstall` junto de uma mudança de auth pulava
+  o clique e, no `npm ci` do `validar`, podia reescrever o resumo).
 - A staging continua recebendo a mudança sem o clique. A staging usa contas fictícias por cenário (ADR-054).
 
 ## Riscos aceitos
@@ -67,8 +78,11 @@ continua sendo a defesa.
   e pelo link de cada PR no resumo.
 - **Correção urgente leva o que está pendente.** Uma release de conserto publica também a classe 3 de produto que
   entrou antes dela. O resumo mostra esses itens; o dono pode reverter antes de aprovar.
-- **Classificador atual sobre commits antigos.** O resumo usa as regras do SHA publicado. Na primeira release
-  depois deste ADR, PRs de produto que já tiveram o clique pelas regras antigas aparecem como "para revisar".
+- **Primeira release depois do merge.** A tag anterior ainda não tem o resumo: o job lista todo commit desde ela
+  como "não classificado, leia o diff". Da release seguinte em diante, o juiz é a tag que já tem o resumo.
+- **Regras da tag anterior.** Uma mudança de regra só passa a julgar o resumo depois de publicada numa tag.
+- **Um commit de classe 1 sozinho continua sem clique,** inclusive um `postinstall`. Ele não muda o resumo (o
+  juiz não instala o SHA publicado), mas roda no CI e no `validar`, como antes deste ADR.
 - **Migração não aditiva entra na staging sem clique.** O ensaio de migração do `validar` (ADR-113) continua
   rodando, num banco descartável, do esquema da versão anterior ao novo antes do `producao`.
 

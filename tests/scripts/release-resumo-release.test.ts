@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ARQUIVO_DE_PRODUTO,
   classificarRisco,
   formatarRisco,
   type Motivo,
@@ -46,7 +47,6 @@ const PRODUTO: Record<string, () => ResultadoRisco> = {
   auditoria: () => risco(['src/domain/audit/evento.ts']),
   auth: () => risco(['src/proxy.ts']),
   'migracao-nao-aditiva': () => risco(['drizzle/0200_x.sql'], naoAditiva),
-  'dependencia-sensivel': () => risco(['package.json'], null, ['next']),
 };
 const CONTROLE: Record<string, string[]> = {
   workflow: ['.github/workflows/ci.yml'],
@@ -144,15 +144,113 @@ describe('classe de risco · revisão na release (ADR-122)', () => {
     }
   });
 
-  it('Dado a lista fechada, Quando lida, Então traz só as seis regras de produto', () => {
+  it('Dado a lista fechada, Quando lida, Então traz só as cinco regras de produto (dependência fica no PR)', () => {
     expect([...REGRAS_REVISADAS_NA_RELEASE].sort()).toEqual([
       'auditoria',
       'auth',
       'cifra',
-      'dependencia-sensivel',
       'escopo-de-empresa',
       'migracao-nao-aditiva',
     ]);
+  });
+
+  it('Dado dependência sensível, Quando classifica, Então clique no PR', () => {
+    const r = risco(['package.json', 'package-lock.json'], null, ['next']);
+    expect(r.classe).toBe(3);
+    expect(r).not.toHaveProperty('revisaoNaRelease');
+  });
+
+  // Revisão do PR 1133, achado 1: classe 1 ou 2 fora do produto (script de instalação, lockfile) somada a produto
+  // escondia o arquivo dos motivos e pulava o clique.
+  it.each([
+    ['script de instalação no package.json', ['package.json'], ['postinstall']],
+    ['prepare alterado', ['package.json'], ['prepare']],
+    ['lockfile de dependência de desenvolvimento', ['package-lock.json'], []],
+    ['configuração do npm', ['.npmrc'], []],
+    ['script fora do portão', ['scripts/seed-dev.ts'], []],
+    ['config na raiz', ['next.config.ts'], []],
+  ])(
+    'Dado %s junto de auth, Quando classifica, Então clique no PR',
+    (_, extras, scripts) => {
+      const r = risco(
+        [...extras, 'src/lib/auth/access-policy.ts'],
+        null,
+        [],
+        scripts,
+      );
+      expect(r.classe).toBe(3);
+      expect(r).not.toHaveProperty('revisaoNaRelease');
+    },
+  );
+
+  // Achado 2: nome de arquivo de produto fora de src/ casa com a regra de produto antes da do portão.
+  it.each([
+    'scripts/gate/crypto-check.ts',
+    'scripts/release/data-cipher-check.ts',
+    '.claude/hooks/blind-index-guard.ts',
+    '.husky/crypto.ts',
+    'deploy/migrate/crypto.ts',
+    'scripts/gate/tenant-scope-x.ts',
+  ])('Dado %s, Quando classifica, Então clique no PR', (arquivo) => {
+    const r = risco([arquivo]);
+    expect(r.classe).toBe(3);
+    expect(r).not.toHaveProperty('revisaoNaRelease');
+  });
+
+  it('Dado produto com teste, documentação e migração aditiva, Quando classifica, Então revisão na release', () => {
+    const r = risco(
+      [
+        'src/proxy.ts',
+        'tests/proxy.test.ts',
+        'e2e/login.spec.ts',
+        'docs/x.md',
+        'README.md',
+        'src/app/a.ts',
+      ],
+      null,
+    );
+    expect(r).toMatchObject({ classe: 3, revisaoNaRelease: true });
+  });
+
+  it.each([
+    ['arquivo de produto', 'src/x.ts', true],
+    ['migração', 'drizzle/meta/_journal.json', true],
+    ['teste', 'tests/a.test.ts', true],
+    ['e2e', 'e2e/a.spec.ts', true],
+    ['documentação', 'docs/a/b.md', true],
+    ['markdown na raiz', 'CHANGELOG.md', true],
+    ['markdown fora da raiz', 'scripts/a.md', false],
+    ['prefixo parecido', 'srcx/a.ts', false],
+    ['subpasta com nome de produto', 'scripts/src/a.ts', false],
+    ['package.json', 'package.json', false],
+    ['workflow', '.github/workflows/a.yml', false],
+  ])(
+    'Dado %s, Quando confere se é produto, Então %s',
+    (_, arquivo, esperado) => {
+      expect(ARQUIVO_DE_PRODUTO.test(arquivo)).toBe(esperado);
+    },
+  );
+
+  it('Dado motivo sem arquivo entre todos, Quando confere, Então clique no PR', () => {
+    const auth: Motivo = {
+      classe: 3,
+      regra: 'auth',
+      arquivo: 'src/proxy.ts',
+      detalhe: 'x',
+    };
+    expect(soRevisaoNaRelease([auth], [auth])).toBe(true);
+    expect(
+      soRevisaoNaRelease(
+        [auth],
+        [auth, { classe: 1, regra: 'codigo', detalhe: 'x' }],
+      ),
+    ).toBe(false);
+    expect(
+      soRevisaoNaRelease(
+        [auth],
+        [auth, { classe: 1, regra: 'codigo', arquivo: 'x.ts', detalhe: 'x' }],
+      ),
+    ).toBe(false);
   });
 
   it('Dado motivos vazios ou de classe menor, Quando confere, Então não é revisão na release', () => {
@@ -268,9 +366,9 @@ describe('resumo da release · montagem e texto', () => {
         '',
         'Nada de classe 3 para você revisar nesta release.',
         '',
-        'Já aprovados por você no PR (1):',
+        'Com clique no PR pelas regras (classe 3 de controle, 1):',
         '',
-        '- [#1002](https://github.com/dono/repo/pull/1002) feat: item 2 (#1002): workflow em `.github/workflows/ci.yml`',
+        '- [`02aaaaaa`](https://github.com/dono/repo/commit/02aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) (título cita [#1002](https://github.com/dono/repo/pull/1002)) feat: item 2 (#1002): workflow em `.github/workflows/ci.yml`',
         '',
         '2 commits na main de v0.18.0 até `ffffffff`.',
       ].join('\n'),
@@ -291,8 +389,8 @@ describe('resumo da release · montagem e texto', () => {
         '',
         '**2 para você revisar antes de aprovar o Environment `producao`:**',
         '',
-        '- [#1001](https://github.com/dono/repo/pull/1001) feat: item 1 (#1001): auth em `src/proxy.ts`',
-        '- `04aaaaaa` chore: direto na main: **não classificado**, leia o diff do commit',
+        '- [`01aaaaaa`](https://github.com/dono/repo/commit/01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) (título cita [#1001](https://github.com/dono/repo/pull/1001)) feat: item 1 (#1001): auth em `src/proxy.ts`',
+        '- [`04aaaaaa`](https://github.com/dono/repo/commit/04aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) chore: direto na main: **não classificado**, leia o diff do commit',
         '',
         '2 commits na main de v0.18.0 até `ffffffff`.',
       ].join('\n'),
@@ -331,7 +429,7 @@ describe('resumo da release · montagem e texto', () => {
       'd/r',
     ).split('\n')[4];
     expect(linha).toBe(
-      '- [#1001](https://github.com/d/r/pull/1001) feat:  clique (http://x)  b  linha 2  (#1001): auth em `src/a b c.ts`',
+      '- [`01aaaaaa`](https://github.com/d/r/commit/01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) (título cita [#1001](https://github.com/d/r/pull/1001)) feat:  clique (http://x)  b  linha 2  (#1001): auth em `src/a b c.ts`',
     );
   });
 

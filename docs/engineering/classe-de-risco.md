@@ -36,11 +36,12 @@ do `core.quotePath`): nome com acento, espaço, aspas ou quebra de linha continu
 | 3 | qualquer caminho sensível, migração não aditiva ou com erro, relatório de migração ausente, dependência sensível | **sim** |
 
 **Onde o dono aprova a classe 3 (ADR-122).** Classe 3 só de produto (`escopo-de-empresa`, `cifra`, `auditoria`,
-`auth`, `migracao-nao-aditiva`, `dependencia-sensivel`) sai com `revisaoNaRelease: true`: o Portão de risco não
-pede o clique no PR, e o dono a revisa no disparo do Release deploy, onde o job `validar` mostra o resumo de
-classe 3 desde a tag anterior (`scripts/release/resumo-release.ts`) antes do Environment `producao`. Qualquer outra
-regra de classe 3, sozinha ou misturada com produto, continua com o clique no PR (Environment
-`aprovacao-classe-3`). Base sem o campo ou JSON ilegível: clique no PR.
+`auth`, `migracao-nao-aditiva`) com todo o diff em `src/`, `drizzle/`, `tests/`, `e2e/`, `docs/` ou `.md` na raiz
+sai com `revisaoNaRelease: true`: o Portão de risco não pede o clique no PR, e o dono a revisa no disparo do
+Release deploy, onde o job `resumo-classe-3` (juiz da tag anterior, sem instalar o SHA publicado) mostra o resumo
+de classe 3 desde a tag anterior antes do Environment `producao`. Qualquer outra regra de classe 3 (dependência
+sensível incluída), ou qualquer arquivo fora do produto no mesmo diff (`package.json`, lockfile, `scripts/`...),
+continua com o clique no PR (Environment `aprovacao-classe-3`). Base sem o campo ou JSON ilegível: clique no PR.
 
 A classe da PR é a **maior** entre os arquivos. O relatório lista só os motivos da classe final.
 
