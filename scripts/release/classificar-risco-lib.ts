@@ -9,6 +9,7 @@
  * Falha fechada: relatório de migração ausente, de outro schema ou com erro vira classe 3.
  */
 import { SCHEMA_SAIDA as SCHEMA_MIGRACAO } from './check-migracao-lib';
+import { excecaoPorConteudo, type ParConteudo } from './conteudo-sensivel-lib';
 
 export const SCHEMA_RISCO = 'classificar-risco/v1';
 
@@ -46,6 +47,11 @@ export interface EntradaRisco {
   pacotesAlterados: readonly string[];
   /** Nomes de `package.json > scripts` que mudaram, entraram ou saíram (comandos de portão são classe 3). */
   scriptsAlterados: readonly string[];
+  /**
+   * Conteúdo da base e do HEAD dos caminhos com exceção por conteúdo (ADR-121). Sem o par, o caminho
+   * segue classe 3 (falha fechada).
+   */
+  conteudos?: readonly ParConteudo[];
 }
 
 /* ---------- 1. Caminhos sensíveis (classe 3) ---------- */
@@ -98,8 +104,9 @@ export const CAMINHOS_SENSIVEIS: readonly RegraCaminho[] = [
   },
   {
     regra: 'portao',
-    padrao: /^(vitest(\.[a-z]+)?\.config\.mts|stryker\.config\.json|playwright(\.[a-z]+)?\.config\.ts|biome\.json)$/,
-    detalhe: 'configuração de teste, cobertura, mutação ou lint (limiares)',
+    padrao:
+      /^(vitest(\.[a-z]+)?\.config\.mts|stryker\.config\.json|playwright(\.[a-z]+)?\.config\.ts)$|(^|\/)\.?biome\.jsonc?$/,
+    detalhe: 'configuração de teste, cobertura, mutação ou lint (limiares; biome aninhado também, ADR-121)',
   },
 ];
 
@@ -213,9 +220,17 @@ function motivoMigracao(arquivo: string, migracao: RelatorioMigracao | null): Mo
 
 /* ---------- 4. Classificação ---------- */
 
-function motivoDoArquivo(arquivo: string, migracao: RelatorioMigracao | null): Motivo {
+function motivoDoArquivo(
+  arquivo: string,
+  migracao: RelatorioMigracao | null,
+  conteudos: readonly ParConteudo[] | undefined,
+): Motivo {
   const sensivel = CAMINHOS_SENSIVEIS.find((r) => r.padrao.test(arquivo));
-  if (sensivel) return { classe: 3, regra: sensivel.regra, arquivo, detalhe: sensivel.detalhe };
+  if (sensivel) {
+    const excecao = excecaoPorConteudo(arquivo, conteudos);
+    if (excecao) return { classe: 1, regra: excecao.regra, arquivo, detalhe: excecao.detalhe };
+    return { classe: 3, regra: sensivel.regra, arquivo, detalhe: sensivel.detalhe };
+  }
   if (arquivo === 'package-lock.json') {
     return { classe: 2, regra: 'lockfile', arquivo, detalhe: 'lockfile alterado (classe 3 se tocar dependência sensível de runtime)' };
   }
@@ -225,7 +240,7 @@ function motivoDoArquivo(arquivo: string, migracao: RelatorioMigracao | null): M
 }
 
 export function classificarRisco(entrada: EntradaRisco): ResultadoRisco {
-  const motivos: Motivo[] = entrada.arquivos.map((a) => motivoDoArquivo(a, entrada.migracao));
+  const motivos: Motivo[] = entrada.arquivos.map((a) => motivoDoArquivo(a, entrada.migracao, entrada.conteudos));
   for (const pacote of entrada.pacotesAlterados) {
     if (pacoteSensivel(pacote)) {
       motivos.push({ classe: 3, regra: 'dependencia-sensivel', arquivo: 'package.json', detalhe: `dependência sensível alterada: ${pacote}` });

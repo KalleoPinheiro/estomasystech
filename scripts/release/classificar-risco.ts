@@ -18,6 +18,13 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { detectBase } from '../gate/base';
 import {
+  ARQUIVO_RECIFRA,
+  ARQUIVO_SCHEMA,
+  ARQUIVOS_COM_EXCECAO,
+  DIR_PERSISTENCIA,
+  ehFonteDePersistencia,
+} from './conteudo-sensivel-lib';
+import {
   classificarRisco,
   flagsDesconhecidas,
   riscoDiffVazioComHead,
@@ -138,6 +145,28 @@ const pacotesLock = arquivos.includes('package-lock.json')
     )
   : [];
 
+/** Par base (merge-base, o mesmo ponto do diff) e HEAD dos caminhos com exceção por conteúdo (ADR-121). */
+const mergeBase = git(['merge-base', base, head ?? 'HEAD']);
+const par = (arquivo: string) => ({
+  arquivo,
+  base: mergeBase.ok ? blob(mergeBase.out.trim(), arquivo) : null,
+  head: head ? blob(head, arquivo) : lerDisco(arquivo),
+});
+const conteudos = ARQUIVOS_COM_EXCECAO.filter((c) => arquivos.includes(c)).map(par);
+// A lista de recifragem só desce de classe com as tabelas resolvidas no schema do head.
+if (arquivos.includes(ARQUIVO_RECIFRA)) {
+  conteudos.push(par(ARQUIVO_SCHEMA));
+  // Prova de que cada coluna nova já é lida decifrada: o HEAD dos arquivos de persistência (decisão do PR 1126).
+  const lista = head
+    ? git(['ls-tree', '-r', '--name-only', '-z', head, '--', DIR_PERSISTENCIA])
+    : git(['ls-files', '-z', '--', DIR_PERSISTENCIA]);
+  if (lista.ok) {
+    for (const arquivo of lista.out.split('\0').filter(ehFonteDePersistencia)) {
+      conteudos.push({ arquivo, base: null, head: head ? blob(head, arquivo) : lerDisco(arquivo) });
+    }
+  }
+}
+
 const resultado =
   head && arquivos.length === 0
     ? riscoDiffVazioComHead()
@@ -146,6 +175,7 @@ const resultado =
   migracao: arquivos.some((a) => a.startsWith('drizzle/')) ? relatorioMigracao(base, head) : null,
   pacotesAlterados: [...new Set([...pacotes, ...pacotesLock])],
   scriptsAlterados: scripts,
+  conteudos,
 });
 
 console.log(flag('--saida-github') ? saidaGithub(resultado) : flag('--json') ? JSON.stringify(resultado, null, 2) : formatarRisco(resultado));

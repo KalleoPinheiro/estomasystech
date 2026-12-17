@@ -3,7 +3,7 @@ title: "Classe de risco da PR e veredito do the-judge"
 status: living
 audience: [dev, ops, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-16
 ---
 
 # Classe de risco da PR e veredito do the-judge
@@ -50,12 +50,25 @@ Lista única em `CAMINHOS_SENSIVEIS` (`scripts/release/classificar-risco-lib.ts`
 | `dados-de-producao` | `scripts/backup*.sh`, `scripts/restore*.sh` (backup e restauração) |
 | `imagem-e-deploy` | `Dockerfile`, `deploy/` |
 | `workflow` | `.github/workflows/`, `.github/CODEOWNERS` |
-| `portao` | `scripts/gate/`, `scripts/gate-cloud*`, `scripts/release/`, `scripts/check-*` e `scripts/docker-smoke.sh` (executados pelo `ci.yml`), `.gate/`, `.husky/`, `.claude/hooks/`, `.claude/settings.json`, `vitest*.config.mts`, `stryker.config.json`, `playwright*.config.ts` (`playwright.config.ts`, `playwright.prod.config.ts`, `playwright.console.config.ts` e o mesmo formato), `biome.json` |
+| `portao` | `scripts/gate/`, `scripts/gate-cloud*`, `scripts/release/`, `scripts/check-*` e `scripts/docker-smoke.sh` (executados pelo `ci.yml`), `.gate/`, `.husky/`, `.claude/hooks/`, `.claude/settings.json`, `vitest*.config.mts`, `stryker.config.json`, `playwright*.config.ts` (`playwright.config.ts`, `playwright.prod.config.ts`, `playwright.console.config.ts` e o mesmo formato), `biome.json` e `biome.jsonc`, na raiz ou aninhados (ADR-121) |
 | `portao` (comandos) | mudança em `package.json > scripts` de `check:*`, `test*`, `gate*`, `lint*`, `typecheck*`, `build*` |
 | `dependencia-sensivel` | mudança em `package.json`, ou de runtime (`dev` fora) no `package-lock.json`, de `next`, `drizzle-orm`, `drizzle-kit`, `pg`, `@aws-sdk/client-s3`, `googleapis`, `sharp` ou de pacote com `argon`, `bcrypt`, `jose`, `jsonwebtoken`, `crypto`, `oauth`, `passport`, `auth`, `helmet` no nome |
 
 Quando mais de uma regra casa, vale a primeira da lista (a mais específica): `src/lib/auth/tenant-scope.ts`
 é `escopo-de-empresa`, não `auth`.
+
+### Exceções pelo conteúdo (ADR-121)
+
+Dois caminhos sensíveis descem para **classe 1** quando o conteúdo no merge-base e no head prova uma mudança
+estreita (`scripts/release/conteudo-sensivel-lib.ts`). Qualquer outra mudança no arquivo, ou par de conteúdos
+ausente, segue classe 3. No CI os dois lados são objetos git. Rodado à mão sem `--head`, o head é o arquivo na
+pasta de trabalho, ainda sem commit; use `npm run check:risco -- --base <sha> --head HEAD` para julgar o commit
+como o CI julga.
+
+| Regra | Arquivo | Só desce quando |
+| --- | --- | --- |
+| `cifra-lista-acrescida` | `reencrypt-clinical-data.ts` | só há linhas novas no import de `./schema` e em `CIPHERED_TABLES`, nas formas fixas, cada item segue `{ name, table, key, columns }` sem chave repetida nem diretiva nova, e cada tabela citada é um `pgTable` do `schema.ts`, lido pela árvore do TypeScript, com nome igual ao `name` e fora de identidade, auth ou auditoria; cada coluna nova é `text` livre, sem chave, vínculo, índice cego, contato ou nome, com a propriedade de `columns` igual ao nome da coluna, e a `key` nova é coluna com `.primaryKey()`; cada coluna nova já é lida com `decrypt*` num arquivo de `src/infrastructure/persistence/`, dentro de uma função ou método que cita só essa tabela do schema e não apelida outra coluna com o mesmo nome |
+| `lint-endurecido` | `biome.json` | só saem caminhos literais (sem curinga nem `!`) do `includes` de overrides de relaxamento (`warn`/`off`), sobrando ao menos um, e o arquivo retirado cai numa regra `error` igual ou mais estrita (mesmas opções, limites numéricos iguais ou menores, demais opções iguais); conteúdo igual ou só comentário mudado segue classe 3 |
 
 ### Migração
 
