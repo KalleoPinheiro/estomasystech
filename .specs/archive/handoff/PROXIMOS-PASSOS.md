@@ -9,7 +9,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 ## Estado
 
 - **Produção:** v0.18.0, publicada em 2026-12-06 (`54e6357d`, tag `v0.18.0`): assinatura ICP-Brasil do receituário pela autônoma (`#958` / `#1118` e `#1119`, migração `0109`, `PRO-RN-62`), **desligada** até as variáveis do VIDaaS; também o ADR-120 (`#976`) e o passivo de complexidade em `relatorios` e `agenda` (`#815`, restam 33 arquivos em `biome.json`). `#958` fechada à mão e EST-157 em `Em produção`. Antes: v0.17.0 (2026-12-04), v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30) e v0.13.0 (2026-11-29).
-- **Na `main`, fora da produção:** nada visível para a clínica. Última migração `0109`; a próxima livre é `0110` (reservar na issue).
+- **Na `main`, fora da produção:** nada visível para a clínica; Next.js 16.5.2 com as correções de segurança de 15/12 (`#1131`). Avisos que ficaram sem correção no upstream (minimatch do Stryker, esbuild 0.18 do drizzle-kit) estão explicados no PR e não rodam em produção. Última migração `0109`; a próxima livre é `0110` (reservar na issue).
 - **Staging (Vercel) pausada** por cota de CPU desde 2026-12-06. Enquanto isso, publicar com `sem_staging` no *Release deploy*: o `validar` faz build de produção e roda o E2E completo nos 3 shards do PR (`#1121`, `#1122`). Ensaiar antes com `dry_run`.
 - **Release deploy** verifica a integridade (cifra, RLS e papéis) antes do backup: o dono não roda mais o script antes do clique.
 - **O que entrou na v0.16.0:** 2FA opcional para toda a equipe e desativação pela própria pessoa (`#1090`, ADR-118, sem migração) e título do diálogo no celular (`#1092`).
