@@ -17,7 +17,13 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { detectBase } from '../gate/base';
-import { ARQUIVO_RECIFRA, ARQUIVO_SCHEMA, ARQUIVOS_COM_EXCECAO } from './conteudo-sensivel-lib';
+import {
+  ARQUIVO_RECIFRA,
+  ARQUIVO_SCHEMA,
+  ARQUIVOS_COM_EXCECAO,
+  DIR_PERSISTENCIA,
+  ehFonteDePersistencia,
+} from './conteudo-sensivel-lib';
 import {
   classificarRisco,
   flagsDesconhecidas,
@@ -148,7 +154,18 @@ const par = (arquivo: string) => ({
 });
 const conteudos = ARQUIVOS_COM_EXCECAO.filter((c) => arquivos.includes(c)).map(par);
 // A lista de recifragem só desce de classe com as tabelas resolvidas no schema do head.
-if (arquivos.includes(ARQUIVO_RECIFRA)) conteudos.push(par(ARQUIVO_SCHEMA));
+if (arquivos.includes(ARQUIVO_RECIFRA)) {
+  conteudos.push(par(ARQUIVO_SCHEMA));
+  // Prova de que cada coluna nova já é lida decifrada: o HEAD dos arquivos de persistência (decisão do PR 1126).
+  const lista = head
+    ? git(['ls-tree', '-r', '--name-only', '-z', head, '--', DIR_PERSISTENCIA])
+    : git(['ls-files', '-z', '--', DIR_PERSISTENCIA]);
+  if (lista.ok) {
+    for (const arquivo of lista.out.split('\0').filter(ehFonteDePersistencia)) {
+      conteudos.push({ arquivo, base: null, head: head ? blob(head, arquivo) : lerDisco(arquivo) });
+    }
+  }
+}
 
 const resultado =
   head && arquivos.length === 0

@@ -10,9 +10,12 @@ import {
   chavesNovas,
   colunaCifravel,
   colunasNovas,
+  DIR_PERSISTENCIA,
+  ehFonteDePersistencia,
   entradasDaLista,
   excecaoPorConteudo,
   globPodeCasar,
+  lidaDecifrada,
   linhaDaListaAceita,
   linhaDeImportAceita,
   lintSoEndurecido,
@@ -24,6 +27,17 @@ import {
   tabelasCitadas,
   virgulaAntesDeFechoEmString,
 } from '../../scripts/release/conteudo-sensivel-lib';
+
+/**
+ * Os casos deste arquivo testam as outras regras da lista: `acrescida` dá a prova de leitura decifrada de cada
+ * coluna citada no HEAD (exigida desde a decisão do PR 1126). A prova em si tem casos próprios.
+ */
+const provaDe = (head: string) =>
+  [...head.matchAll(/\w: ([A-Za-z_]\w*)\.([A-Za-z_]\w*)/g)]
+    .map(([, t, c]) => `${t};\ncipher.decrypt(row.${c});`)
+    .join('\n');
+const acrescida = (base: string, head: string, schema: string | null) =>
+  listaDeCifraSoAcrescida(base, head, schema, [provaDe(head)]);
 
 const CAMINHO_DO_SCHEMA = 'src/infrastructure/persistence/drizzle/schema.ts';
 const ABRE_LISTA = 'export const CIPHERED_TABLES: readonly CipheredTable[] = [';
@@ -93,7 +107,7 @@ const COM_FOTOS = recifra({
 
 describe('exceção por conteúdo · casos dirigidos da lista de recifragem', () => {
   it('Dado o arquivo mínimo, Quando acrescenta uma tabela válida, Então desce de classe (controle dos casos abaixo)', () => {
-    expect(listaDeCifraSoAcrescida(BASE, COM_FOTOS, SCHEMA)).toBe(true);
+    expect(acrescida(BASE, COM_FOTOS, SCHEMA)).toBe(true);
   });
 
   it.each([
@@ -175,30 +189,20 @@ describe('exceção por conteúdo · casos dirigidos da lista de recifragem', ()
     const s = schema(
       "export const fotos = pgTable('user_fotos', { id: uuid('id') });",
     );
-    expect(
-      listaDeCifraSoAcrescida(BASE, recifra({ imports: ['  fotos,'] }), s),
-    ).toBe(false);
+    expect(acrescida(BASE, recifra({ imports: ['  fotos,'] }), s)).toBe(false);
   });
 
   it('Dado só um import novo de tabela que o schema não declara, Quando julga, Então não desce de classe', () => {
-    expect(
-      listaDeCifraSoAcrescida(
-        BASE,
-        recifra({ imports: ['  fantasma,'] }),
-        SCHEMA,
-      ),
-    ).toBe(false);
+    expect(acrescida(BASE, recifra({ imports: ['  fantasma,'] }), SCHEMA)).toBe(
+      false,
+    );
   });
 
   it('Dada coluna nova com nome de auditoria, Quando julga, Então não desce de classe mesmo com o resto válido', () => {
     const lista = [...ENTRADA_FOTOS];
     lista[4] = '    columns: { auditNote: woundPhotos.caption },';
     expect(
-      listaDeCifraSoAcrescida(
-        BASE,
-        recifra({ imports: ['  woundPhotos,'], lista }),
-        SCHEMA,
-      ),
+      acrescida(BASE, recifra({ imports: ['  woundPhotos,'], lista }), SCHEMA),
     ).toBe(false);
   });
 
@@ -207,7 +211,7 @@ describe('exceção por conteúdo · casos dirigidos da lista de recifragem', ()
       '  return sql`select 1`;',
       '  return sql`select 2`;',
     );
-    expect(listaDeCifraSoAcrescida(BASE, head, SCHEMA)).toBe(false);
+    expect(acrescida(BASE, head, SCHEMA)).toBe(false);
   });
 
   it('Dado comentário inserido entre o import e a lista, Quando julga, Então não desce de classe', () => {
@@ -216,7 +220,7 @@ describe('exceção por conteúdo · casos dirigidos da lista de recifragem', ()
       meio: ['// nota'],
       lista: ENTRADA_FOTOS,
     });
-    expect(listaDeCifraSoAcrescida(BASE, head, SCHEMA)).toBe(false);
+    expect(acrescida(BASE, head, SCHEMA)).toBe(false);
   });
 
   it('Dado comentário inserido logo depois do fim da lista, Quando julga, Então não desce de classe', () => {
@@ -226,7 +230,7 @@ describe('exceção por conteúdo · casos dirigidos da lista de recifragem', ()
       lista: ENTRADA_FOTOS,
       depois: ['// fim', '// extra', ''],
     });
-    expect(listaDeCifraSoAcrescida(base, head, SCHEMA)).toBe(false);
+    expect(acrescida(base, head, SCHEMA)).toBe(false);
   });
 
   it('Dado outro array fechado logo antes da lista, Quando acrescenta uma tabela, Então ainda acha o fim certo da lista', () => {
@@ -237,7 +241,7 @@ describe('exceção por conteúdo · casos dirigidos da lista de recifragem', ()
       imports: ['  woundPhotos,'],
       lista: ENTRADA_FOTOS,
     });
-    expect(listaDeCifraSoAcrescida(base, head, SCHEMA)).toBe(true);
+    expect(acrescida(base, head, SCHEMA)).toBe(true);
   });
 
   it('Dada a lista antes do import, Quando acrescenta uma tabela, Então não desce de classe', () => {
@@ -254,7 +258,7 @@ describe('exceção por conteúdo · casos dirigidos da lista de recifragem', ()
         '',
       ]);
     expect(
-      listaDeCifraSoAcrescida(
+      acrescida(
         arquivo([], []),
         arquivo(['  woundPhotos,'], ENTRADA_FOTOS),
         SCHEMA,
@@ -264,17 +268,13 @@ describe('exceção por conteúdo · casos dirigidos da lista de recifragem', ()
 
   it('Dada a lista fechada sem a linha `];`, Quando acrescenta uma tabela, Então não desce de classe', () => {
     const sem = (t: string) => t.replace('\n];\n', '\n] as const;\n');
-    expect(listaDeCifraSoAcrescida(sem(BASE), sem(COM_FOTOS), SCHEMA)).toBe(
-      false,
-    );
+    expect(acrescida(sem(BASE), sem(COM_FOTOS), SCHEMA)).toBe(false);
   });
 
   it('Dado o import de `./schema` sem a linha de fechamento, Quando julga, Então não desce de classe', () => {
     const sem = (t: string) =>
       t.replace("} from './schema';", "} from './schema'");
-    expect(listaDeCifraSoAcrescida(sem(BASE), sem(COM_FOTOS), SCHEMA)).toBe(
-      false,
-    );
+    expect(acrescida(sem(BASE), sem(COM_FOTOS), SCHEMA)).toBe(false);
   });
 });
 
@@ -883,6 +883,11 @@ describe('exceção por conteúdo · escolha do par', () => {
       excecaoPorConteudo(ARQUIVO_RECIFRA, [
         schemaPar,
         { arquivo: ARQUIVO_RECIFRA, base: BASE, head: COM_FOTOS },
+        {
+          arquivo: `${DIR_PERSISTENCIA}drizzle/fotos.ts`,
+          base: null,
+          head: provaDe(COM_FOTOS),
+        },
       ]),
     ).toEqual({
       regra: 'cifra-lista-acrescida',
@@ -937,7 +942,7 @@ describe('exceção por conteúdo · achados da revisão do PR 1126', () => {
 
   it('Dada a chave primária e a coluna com o próprio nome, Quando julga, Então desce de classe', () => {
     expect(
-      listaDeCifraSoAcrescida(
+      acrescida(
         BASE,
         head(
           'prescriptionId',
@@ -950,7 +955,7 @@ describe('exceção por conteúdo · achados da revisão do PR 1126', () => {
 
   it('Dada a chave do cursor numa coluna que pode ser nula, Quando julga, Então não desce de classe', () => {
     expect(
-      listaDeCifraSoAcrescida(
+      acrescida(
         BASE,
         head(
           'signedPdf',
@@ -963,7 +968,7 @@ describe('exceção por conteúdo · achados da revisão do PR 1126', () => {
 
   it('Dada a coluna mapeada para outro nome, Quando julga, Então não desce de classe', () => {
     expect(
-      listaDeCifraSoAcrescida(
+      acrescida(
         BASE,
         head(
           'prescriptionId',
@@ -1128,12 +1133,169 @@ describe('exceção por conteúdo · segunda revisão automática do PR 1126', (
         { arquivo: ARQUIVO_RECIFRA, base: BASE, head: BASE },
       ]),
     ).toBeNull();
-    expect(listaDeCifraSoAcrescida(BASE, BASE, SCHEMA)).toBe(false);
+    expect(acrescida(BASE, BASE, SCHEMA)).toBe(false);
   });
 
   it('Dado HEAD que troca um caminho com BOM dentro da string pelo mesmo sem BOM, Quando julga, Então não endureceu', () => {
     const base = raiz(regras, [override(['src/a.ts', 'src/b.ts', 'x\uFEFF'])]);
     const head = raiz(regras, [override(['src/b.ts', 'x'])]);
     expect(lintSoEndurecido(base, head)).toBe(false);
+  });
+});
+
+describe('exceção por conteúdo · prova de que a coluna nova já é lida decifrada', () => {
+  const repositorio = (corpo: string) =>
+    [
+      "import { prescriptionSignatures } from './schema';",
+      'export class R {',
+      corpo,
+      '}',
+      '',
+    ].join('\n');
+  it.each([
+    [
+      'decrypt da coluna',
+      '  a(row) { return this.cipher.decrypt(row.signedPdf); }',
+      true,
+    ],
+    [
+      'decryptNullable da coluna',
+      '  a(row) { return this.cipher.decryptNullable(row.signedPdf); }',
+      true,
+    ],
+    [
+      'chamada quebrada em linhas',
+      '  a(row) {\n    return this.cipher.decrypt(\n      row.signedPdf,\n    );\n  }',
+      true,
+    ],
+    [
+      'decrypt de outra coluna',
+      '  a(row) { return this.cipher.decrypt(row.signedPdfSha256); }',
+      false,
+    ],
+    [
+      'encrypt da coluna',
+      '  a(row) { return this.cipher.encrypt(row.signedPdf); }',
+      false,
+    ],
+    [
+      'decrypt só em comentário',
+      '  // this.cipher.decrypt(row.signedPdf)\n  a() {}',
+      false,
+    ],
+    [
+      'decrypt só em string',
+      "  a() { return 'this.cipher.decrypt(row.signedPdf)'; }",
+      false,
+    ],
+    [
+      'decrypt de função solta',
+      '  a(row) { return decrypt(row.signedPdf); }',
+      false,
+    ],
+    [
+      'decrypt de um nome solto',
+      '  a(signedPdf) { return this.cipher.decrypt(signedPdf); }',
+      false,
+    ],
+    ['decrypt sem argumento', '  a() { return this.cipher.decrypt(); }', false],
+    [
+      'decrypt de elemento por índice',
+      "  a(row) { return this.cipher.decrypt(row['signedPdf']); }",
+      false,
+    ],
+    [
+      'decrypt da coluna como segundo argumento',
+      '  a(row) { return this.cipher.decrypt(x, row.signedPdf); }',
+      false,
+    ],
+  ])(
+    'Dado repositório com %s, Quando procura a prova, Então devolve %s',
+    (_, corpo, esperado) => {
+      expect(
+        lidaDecifrada(
+          [repositorio(corpo)],
+          'prescriptionSignatures',
+          'signedPdf',
+        ),
+      ).toBe(esperado);
+    },
+  );
+
+  it('Dada a leitura decifrada em arquivo que não cita a tabela, Quando procura a prova, Então não vale', () => {
+    const outro = 'export const a = (row) => cipher.decrypt(row.signedPdf);\n';
+    expect(lidaDecifrada([outro], 'prescriptionSignatures', 'signedPdf')).toBe(
+      false,
+    );
+    const comTabela = repositorio('  a() {}');
+    expect(
+      lidaDecifrada([outro, comTabela], 'prescriptionSignatures', 'signedPdf'),
+    ).toBe(false);
+    expect(lidaDecifrada([], 'prescriptionSignatures', 'signedPdf')).toBe(
+      false,
+    );
+  });
+
+  it('Dada a tabela citada só em comentário, Quando procura a prova, Então não vale', () => {
+    const fonte =
+      '// prescriptionSignatures\nexport const a = (row) => cipher.decrypt(row.signedPdf);\n';
+    expect(lidaDecifrada([fonte], 'prescriptionSignatures', 'signedPdf')).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    ['src/infrastructure/persistence/drizzle/drizzle-x-repository.ts', true],
+    ['src/infrastructure/persistence/x.ts', true],
+    ['src/infrastructure/persistence/drizzle/x.test.ts', false],
+    ['src/infrastructure/persistence/drizzle/x.tsx', false],
+    ['src/infrastructure/persistence/drizzle/x.ts.txt', false],
+    [
+      'src/infrastructure/persistence/drizzle/reencrypt-clinical-data.ts',
+      false,
+    ],
+    ['src/infrastructure/persistence/drizzle/schema.ts', false],
+    ['src/lib/x.ts', false],
+    ['x/src/infrastructure/persistence/x.ts', false],
+  ])(
+    'Dado o caminho %s, Quando decide se é fonte da prova, Então devolve %s',
+    (arquivo, esperado) => {
+      expect(ehFonteDePersistencia(arquivo)).toBe(esperado);
+    },
+  );
+
+  it('Dada a prova só fora da persistência, na recifragem ou apagada, Quando julga a lista, Então segue classe 3', () => {
+    const schemaPar = {
+      arquivo: CAMINHO_DO_SCHEMA,
+      base: SCHEMA,
+      head: SCHEMA,
+    };
+    const lista = { arquivo: ARQUIVO_RECIFRA, base: BASE, head: COM_FOTOS };
+    const prova = provaDe(COM_FOTOS);
+    const julgar = (
+      extra: { arquivo: string; base: string | null; head: string | null }[],
+    ) => excecaoPorConteudo(ARQUIVO_RECIFRA, [schemaPar, lista, ...extra]);
+    expect(julgar([])).toBeNull();
+    expect(
+      julgar([{ arquivo: 'src/lib/fotos.ts', base: null, head: prova }]),
+    ).toBeNull();
+    expect(
+      julgar([
+        {
+          arquivo: `${DIR_PERSISTENCIA}drizzle/fotos.ts`,
+          base: prova,
+          head: null,
+        },
+      ]),
+    ).toBeNull();
+    expect(
+      julgar([
+        {
+          arquivo: `${DIR_PERSISTENCIA}drizzle/fotos.ts`,
+          base: null,
+          head: prova,
+        },
+      ]),
+    ).not.toBeNull();
   });
 });

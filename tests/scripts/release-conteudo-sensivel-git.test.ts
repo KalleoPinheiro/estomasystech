@@ -24,6 +24,9 @@ const fixture = (nome: string) =>
 const RECIFRA_BASE = fixture('recifra-pr1119-base.ts.txt');
 const RECIFRA_HEAD = fixture('recifra-pr1119-head.ts.txt');
 const SCHEMA = fixture('schema-pr1119-head.ts.txt');
+const CAMINHO_REPOSITORIO =
+  'src/infrastructure/persistence/drizzle/drizzle-prescription-signature-repository.ts';
+const REPOSITORIO = fixture('repositorio-assinatura-pr1119.ts.txt');
 const BIOME_BASE = fixture('biome-pr1116-base.json.txt');
 const BIOME_HEAD = fixture('biome-pr1116-head.json.txt');
 
@@ -76,6 +79,7 @@ describe('exceção por conteúdo · linha de comando', () => {
     escrever(ARQUIVO_RECIFRA, RECIFRA_BASE);
     escrever(ARQUIVO_BIOME, BIOME_BASE);
     escrever(ARQUIVO_SCHEMA, SCHEMA);
+    escrever(CAMINHO_REPOSITORIO, REPOSITORIO);
     git('add', '-A');
     git('commit', '-q', '-m', 'base');
 
@@ -90,6 +94,17 @@ describe('exceção por conteúdo · linha de comando', () => {
     );
     git('commit', '-q', '-am', 'logica');
 
+    // O hash do PDF da receita é texto puro: nenhum arquivo de persistência o lê com decrypt.
+    git('checkout', '-q', '-b', 'texto-puro', 'main');
+    escrever(
+      ARQUIVO_RECIFRA,
+      RECIFRA_HEAD.replace(
+        '      signerCertSubject: prescriptionSignatures.signerCertSubject,\n',
+        '      signerCertSubject: prescriptionSignatures.signerCertSubject,\n      signedPdfSha256: prescriptionSignatures.signedPdfSha256,\n',
+      ),
+    );
+    git('commit', '-q', '-am', 'texto puro');
+
     git('checkout', '-q', '-b', 'lint', 'main');
     escrever(ARQUIVO_BIOME, BIOME_HEAD);
     git('commit', '-q', '-am', 'lint');
@@ -102,6 +117,7 @@ describe('exceção por conteúdo · linha de comando', () => {
 
     expect(classe('acrescida')).toBe(1);
     expect(classe('logica')).toBe(3);
+    expect(classe('texto-puro')).toBe(3);
     expect(classe('lint')).toBe(1);
   });
 });

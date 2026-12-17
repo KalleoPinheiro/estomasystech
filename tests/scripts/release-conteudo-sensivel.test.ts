@@ -24,6 +24,17 @@ import {
   virgulaAntesDeFechoEmString,
 } from '../../scripts/release/conteudo-sensivel-lib';
 
+/**
+ * Os casos deste arquivo testam as outras regras da lista: `acrescida` dá a prova de leitura decifrada de cada
+ * coluna citada no HEAD (exigida desde a decisão do PR 1126). A prova em si tem casos próprios.
+ */
+const provaDe = (head: string) =>
+  [...head.matchAll(/\w: ([A-Za-z_]\w*)\.([A-Za-z_]\w*)/g)]
+    .map(([, t, c]) => `${t};\ncipher.decrypt(row.${c});`)
+    .join('\n');
+const acrescida = (base: string, head: string, schema: string | null) =>
+  listaDeCifraSoAcrescida(base, head, schema, [provaDe(head)]);
+
 const fixture = (nome: string) =>
   readFileSync(
     path.join(import.meta.dirname, 'fixtures/conteudo-sensivel', nome),
@@ -32,6 +43,14 @@ const fixture = (nome: string) =>
 const RECIFRA_BASE = fixture('recifra-pr1119-base.ts.txt');
 const RECIFRA_HEAD = fixture('recifra-pr1119-head.ts.txt');
 const SCHEMA = fixture('schema-pr1119-head.ts.txt');
+const CAMINHO_REPOSITORIO =
+  'src/infrastructure/persistence/drizzle/drizzle-prescription-signature-repository.ts';
+const REPOSITORIO = fixture('repositorio-assinatura-pr1119.ts.txt');
+/** A lista do PR 1119 com uma coluna em texto puro a mais: o hash do PDF da receita assinada. */
+const COM_HASH_DO_PDF = RECIFRA_HEAD.replace(
+  '      signerCertSubject: prescriptionSignatures.signerCertSubject,\n',
+  '      signerCertSubject: prescriptionSignatures.signerCertSubject,\n      signedPdfSha256: prescriptionSignatures.signedPdfSha256,\n',
+);
 /** Schema com a tabela clínica fictícia das entradas novas dos testes. */
 const SCHEMA_COM_FOTOS = `${SCHEMA}\nexport const woundPhotos = pgTable(\n  'wound_photos',\n  { id: uuid('id').primaryKey(), caption: text('caption') },\n);\n`;
 /** Schema mínimo para as propriedades de muitas sementes: só o que a entrada nova cita (ler o real 200 vezes é lento). */
@@ -75,14 +94,12 @@ const ENTRADA_NOVA = [
 
 describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
   it('Dado o diff real da PR 1119 (tabela nova na lista), Quando julga, Então a lista foi só acrescida', () => {
-    expect(
-      listaDeCifraSoAcrescida(RECIFRA_BASE, RECIFRA_HEAD, SCHEMA_COM_FOTOS),
-    ).toBe(true);
+    expect(acrescida(RECIFRA_BASE, RECIFRA_HEAD, SCHEMA_COM_FOTOS)).toBe(true);
   });
 
   it('Dado o diff real da PR 995 (mudou a lógica da recifragem), Quando julga, Então não desce de classe', () => {
     expect(
-      listaDeCifraSoAcrescida(
+      acrescida(
         fixture('recifra-pr995-base.ts.txt'),
         fixture('recifra-pr995-head.ts.txt'),
         SCHEMA_COM_FOTOS,
@@ -91,9 +108,7 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
   });
 
   it('Dado o mesmo diff ao contrário (tabela tirada da lista), Quando julga, Então não desce de classe', () => {
-    expect(
-      listaDeCifraSoAcrescida(RECIFRA_HEAD, RECIFRA_BASE, SCHEMA_COM_FOTOS),
-    ).toBe(false);
+    expect(acrescida(RECIFRA_HEAD, RECIFRA_BASE, SCHEMA_COM_FOTOS)).toBe(false);
   });
 
   it('Dado entrada nova em bloco, com coluna inline e comentário, Quando julga, Então aceita', () => {
@@ -102,9 +117,7 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
       FIM_DO_IMPORT,
       ['  woundPhotos,'],
     );
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, head, SCHEMA_COM_FOTOS)).toBe(
-      true,
-    );
+    expect(acrescida(RECIFRA_BASE, head, SCHEMA_COM_FOTOS)).toBe(true);
   });
 
   it.each([
@@ -122,7 +135,7 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
     'Dado linha nova com %s na lista, Quando julga, Então não desce de classe',
     (_, novas) => {
       expect(
-        listaDeCifraSoAcrescida(
+        acrescida(
           RECIFRA_BASE,
           inserir(RECIFRA_BASE, FIM_DA_LISTA, novas),
           SCHEMA_COM_FOTOS,
@@ -139,7 +152,7 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
     'Dado %s no import de ./schema, Quando julga, Então não desce de classe',
     (_, nova) => {
       expect(
-        listaDeCifraSoAcrescida(
+        acrescida(
           RECIFRA_BASE,
           inserir(RECIFRA_BASE, FIM_DO_IMPORT, [nova]),
           SCHEMA_COM_FOTOS,
@@ -152,16 +165,12 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
     const head = inserir(RECIFRA_BASE, 'const BATCH_SIZE = 200;', [
       '// só um comentário',
     ]);
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, head, SCHEMA_COM_FOTOS)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, head, SCHEMA_COM_FOTOS)).toBe(false);
   });
 
   it('Dado import novo de outro módulo, Quando julga, Então não desce de classe', () => {
     const head = inserir(RECIFRA_BASE, 'import {', ["import { x } from 'y';"]);
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, head, SCHEMA_COM_FOTOS)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, head, SCHEMA_COM_FOTOS)).toBe(false);
   });
 
   it('Dado arquivo sem a lista ou sem o import de ./schema, Quando julga, Então não desce de classe', () => {
@@ -170,15 +179,9 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
       'export const OUTRA',
     );
     const semImport = RECIFRA_BASE.replace(FIM_DO_IMPORT, "} from './outro';");
-    expect(listaDeCifraSoAcrescida(semLista, semLista, SCHEMA_COM_FOTOS)).toBe(
-      false,
-    );
-    expect(
-      listaDeCifraSoAcrescida(semImport, semImport, SCHEMA_COM_FOTOS),
-    ).toBe(false);
-    expect(
-      listaDeCifraSoAcrescida(RECIFRA_BASE, semLista, SCHEMA_COM_FOTOS),
-    ).toBe(false);
+    expect(acrescida(semLista, semLista, SCHEMA_COM_FOTOS)).toBe(false);
+    expect(acrescida(semImport, semImport, SCHEMA_COM_FOTOS)).toBe(false);
+    expect(acrescida(RECIFRA_BASE, semLista, SCHEMA_COM_FOTOS)).toBe(false);
   });
 
   it('Dado a lista antes do import, Quando julga, Então não desce de classe', () => {
@@ -190,9 +193,7 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
     const lista = l.splice(ini, fim - ini + 1);
     l.unshift(...lista);
     const invertido = juntar(l);
-    expect(
-      listaDeCifraSoAcrescida(invertido, invertido, SCHEMA_COM_FOTOS),
-    ).toBe(false);
+    expect(acrescida(invertido, invertido, SCHEMA_COM_FOTOS)).toBe(false);
   });
 
   it('Propriedade: apagar qualquer linha do arquivo nunca desce de classe', () => {
@@ -201,7 +202,7 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
       const i = Math.floor(prng(semente)() * l.length);
       l.splice(i, 1);
       expect(
-        listaDeCifraSoAcrescida(RECIFRA_HEAD, juntar(l), SCHEMA_COM_FOTOS),
+        acrescida(RECIFRA_HEAD, juntar(l), SCHEMA_COM_FOTOS),
         `semente ${semente}, linha ${i}`,
       ).toBe(false);
     }
@@ -215,7 +216,7 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
       const pos = Math.floor(r() * ((l[i] ?? '').length + 1));
       l[i] = `${(l[i] ?? '').slice(0, pos)}x${(l[i] ?? '').slice(pos)}`;
       expect(
-        listaDeCifraSoAcrescida(RECIFRA_HEAD, juntar(l), SCHEMA_COM_FOTOS),
+        acrescida(RECIFRA_HEAD, juntar(l), SCHEMA_COM_FOTOS),
         `semente ${semente}, linha ${i}`,
       ).toBe(false);
     }
@@ -237,7 +238,7 @@ describe('exceção por conteúdo · lista de recifragem (ADR-121)', () => {
       const onde = fronteiras[Math.floor(r() * fronteiras.length)] ?? ini + 1;
       head.splice(onde, 0, ...ENTRADA_NOVA);
       expect(
-        listaDeCifraSoAcrescida(RECIFRA_BASE, juntar(head), SCHEMA_MINIMO),
+        acrescida(RECIFRA_BASE, juntar(head), SCHEMA_MINIMO),
         `semente ${semente}`,
       ).toBe(true);
     }
@@ -490,6 +491,7 @@ describe('exceção por conteúdo · na classificação', () => {
       [
         { arquivo: ARQUIVO_RECIFRA, base: RECIFRA_BASE, head: RECIFRA_HEAD },
         { arquivo: ARQUIVO_SCHEMA, base: null, head: SCHEMA },
+        { arquivo: CAMINHO_REPOSITORIO, base: null, head: REPOSITORIO },
       ],
     );
     expect(r).toMatchObject({ classe: 1, aprovacaoHumana: false });
@@ -499,6 +501,32 @@ describe('exceção por conteúdo · na classificação', () => {
         arquivo: ARQUIVO_RECIFRA,
       }),
     );
+  });
+
+  it('Dada a lista do PR 1119 com o hash do PDF da receita, que é texto puro, Quando classifica, Então classe 3', () => {
+    expect(COM_HASH_DO_PDF).toContain(
+      'signedPdfSha256: prescriptionSignatures.signedPdfSha256',
+    );
+    const r = entrada(
+      [ARQUIVO_RECIFRA],
+      [
+        { arquivo: ARQUIVO_RECIFRA, base: RECIFRA_BASE, head: COM_HASH_DO_PDF },
+        { arquivo: ARQUIVO_SCHEMA, base: null, head: SCHEMA },
+        { arquivo: CAMINHO_REPOSITORIO, base: null, head: REPOSITORIO },
+      ],
+    );
+    expect(r).toMatchObject({ classe: 3, aprovacaoHumana: true });
+  });
+
+  it('Dada a lista do PR 1119 sem os arquivos de persistência, Quando classifica, Então classe 3 (sem prova de cifra)', () => {
+    const r = entrada(
+      [ARQUIVO_RECIFRA],
+      [
+        { arquivo: ARQUIVO_RECIFRA, base: RECIFRA_BASE, head: RECIFRA_HEAD },
+        { arquivo: ARQUIVO_SCHEMA, base: null, head: SCHEMA },
+      ],
+    );
+    expect(r).toMatchObject({ classe: 3, aprovacaoHumana: true });
   });
 
   it('Dado só o biome.json endurecido, Quando classifica, Então classe 1 sem aprovação humana', () => {
@@ -594,23 +622,17 @@ describe('exceção por conteúdo · brechas achadas na revisão (ADR-121)', () 
 
   it('Dado tabela de identidade reexportada com outro nome no schema, Quando julga, Então não desce de classe', () => {
     const schema = `${SCHEMA}\nexport { userAccounts as staffDirectory };\n`;
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comApelido, schema)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, comApelido, schema)).toBe(false);
   });
 
   it('Dado tabela de identidade atribuída a outro nome no schema, Quando julga, Então não desce de classe', () => {
     const schema = `${SCHEMA}\nexport const staffDirectory = userAccounts;\n`;
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comApelido, schema)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, comApelido, schema)).toBe(false);
   });
 
   it('Dado pgTable novo que aponta para a tabela user_accounts, Quando julga, Então não desce de classe', () => {
     const schema = `${SCHEMA}\nexport const staffDirectory = pgTable(\n  'user_accounts',\n  {},\n);\n`;
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comApelido, schema)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, comApelido, schema)).toBe(false);
   });
 
   it('Dado pgTable novo de tabela clínica com nome próprio, Quando julga, Então desce de classe', () => {
@@ -620,16 +642,12 @@ describe('exceção por conteúdo · brechas achadas na revisão (ADR-121)', () 
       'columns: { role: staffDirectory.role },',
     );
     expect(soRole).not.toBe(comApelido);
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, soRole, schema)).toBe(true);
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comApelido, schema)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, soRole, schema)).toBe(true);
+    expect(acrescida(RECIFRA_BASE, comApelido, schema)).toBe(false);
   });
 
   it('Dado schema ausente, Quando julga, Então não desce de classe', () => {
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, RECIFRA_HEAD, null)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, RECIFRA_HEAD, null)).toBe(false);
   });
 
   it('Dado tabela existente que não está declarada com pgTable literal, Quando julga, Então não desce de classe', () => {
@@ -637,9 +655,7 @@ describe('exceção por conteúdo · brechas achadas na revisão (ADR-121)', () 
       'export const prescriptionSignatures = pgTable(',
       'export const prescriptionSignatures = tabela(',
     );
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, RECIFRA_HEAD, semDecl)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, RECIFRA_HEAD, semDecl)).toBe(false);
   });
 
   it('Dado coluna citada só por identificador solto (sem tabela.coluna), Quando julga, Então não desce de classe', () => {
@@ -648,7 +664,7 @@ describe('exceção por conteúdo · brechas achadas na revisão (ADR-121)', () 
       '    columns: { role: staffRole },',
       '  },',
     ]);
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, head, SCHEMA)).toBe(false);
+    expect(acrescida(RECIFRA_BASE, head, SCHEMA)).toBe(false);
   });
 
   it.each([
@@ -663,7 +679,7 @@ describe('exceção por conteúdo · brechas achadas na revisão (ADR-121)', () 
       const head = inserir(RECIFRA_BASE, FIM_DA_LISTA, [
         `  // tabelas clínicas${sep}...(() => [])(),`,
       ]);
-      expect(listaDeCifraSoAcrescida(RECIFRA_BASE, head, SCHEMA)).toBe(false);
+      expect(acrescida(RECIFRA_BASE, head, SCHEMA)).toBe(false);
     },
   );
 
@@ -671,7 +687,7 @@ describe('exceção por conteúdo · brechas achadas na revisão (ADR-121)', () 
     const head = inserir(RECIFRA_BASE, FIM_DA_LISTA, [
       '  // próxima tabela clínica: ver ADR-121',
     ]);
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, head, SCHEMA)).toBe(true);
+    expect(acrescida(RECIFRA_BASE, head, SCHEMA)).toBe(true);
   });
 
   it('Dado linhas novas, Quando lista as tabelas citadas, Então pega import, table e prefixo de coluna, sem comentário', () => {
@@ -824,12 +840,12 @@ describe('exceção por conteúdo · brechas da revisão rodada 2 (ADR-121)', ()
 
   it('Dado pgTable composto com a tabela de identidade (&&), Quando julga, Então não desce de classe', () => {
     const schema = `${SCHEMA}\nexport const staffDirectory = pgTable('staff_directory', {}) && userAccounts;\n`;
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comStaff, schema)).toBe(false);
+    expect(acrescida(RECIFRA_BASE, comStaff, schema)).toBe(false);
   });
 
   it('Dado declaração comentada seguida de apelido, Quando julga, Então não desce de classe', () => {
     const schema = `${SCHEMA}\n/*\nexport const staffDirectory = pgTable('staff_directory', {});\n*/\nexport const staffDirectory = userAccounts;\n`;
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comStaff, schema)).toBe(false);
+    expect(acrescida(RECIFRA_BASE, comStaff, schema)).toBe(false);
   });
 
   it('Dado pgTable redeclarado ou importado com apelido no schema, Quando resolve, Então null', () => {
@@ -864,15 +880,10 @@ describe('exceção por conteúdo · brechas da revisão rodada 2 (ADR-121)', ()
       'export const legenda = woundPhotos.caption;',
     ]) {
       const schema = `${SCHEMA_COM_FOTOS}\n${extra}\n`;
-      expect(
-        listaDeCifraSoAcrescida(RECIFRA_BASE, comFotos(), schema),
-        extra,
-      ).toBe(false);
+      expect(acrescida(RECIFRA_BASE, comFotos(), schema), extra).toBe(false);
     }
     const leitura = `${SCHEMA_COM_FOTOS}\nexport type Foto = typeof woundPhotos.$inferSelect;\nexport const outra = pgTable('outra', { c: uuid('c').references(() => woundPhotos.id) });\n`;
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, comFotos(), leitura)).toBe(
-      true,
-    );
+    expect(acrescida(RECIFRA_BASE, comFotos(), leitura)).toBe(true);
   });
 
   it('Dado diretiva com chave columns duplicada que apagaria o cpf, Quando julga, Então não desce de classe', () => {
@@ -889,7 +900,7 @@ describe('exceção por conteúdo · brechas da revisão rodada 2 (ADR-121)', ()
       return juntar(l);
     };
     expect(
-      listaDeCifraSoAcrescida(
+      acrescida(
         RECIFRA_BASE,
         duplicada(
           '    // biome-ignore lint/suspicious/noDuplicateObjectKeys: x',
@@ -898,32 +909,22 @@ describe('exceção por conteúdo · brechas da revisão rodada 2 (ADR-121)', ()
       ),
     ).toBe(false);
     expect(
-      listaDeCifraSoAcrescida(
-        RECIFRA_BASE,
-        duplicada('    // @ts-expect-error'),
-        SCHEMA,
-      ),
+      acrescida(RECIFRA_BASE, duplicada('    // @ts-expect-error'), SCHEMA),
     ).toBe(false);
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, duplicada(null), SCHEMA)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, duplicada(null), SCHEMA)).toBe(false);
   });
 
   it('Dado só uma diretiva nova num comentário da lista, Quando julga, Então não desce de classe', () => {
     const entrada = [...ENTRADA_NOVA];
     entrada.splice(1, 0, '    // @ts-ignore');
-    expect(
-      listaDeCifraSoAcrescida(
-        RECIFRA_BASE,
-        comFotos(entrada),
-        SCHEMA_COM_FOTOS,
-      ),
-    ).toBe(false);
+    expect(acrescida(RECIFRA_BASE, comFotos(entrada), SCHEMA_COM_FOTOS)).toBe(
+      false,
+    );
     const nota = [...ENTRADA_NOVA];
     nota.splice(1, 0, '    // fotos de ferida (LGPD art. 11)');
-    expect(
-      listaDeCifraSoAcrescida(RECIFRA_BASE, comFotos(nota), SCHEMA_COM_FOTOS),
-    ).toBe(true);
+    expect(acrescida(RECIFRA_BASE, comFotos(nota), SCHEMA_COM_FOTOS)).toBe(
+      true,
+    );
   });
 
   it('Dado entrada nova no meio de um item existente, Quando julga, Então não desce de classe', () => {
@@ -931,9 +932,7 @@ describe('exceção por conteúdo · brechas da revisão rodada 2 (ADR-121)', ()
     const i = l.indexOf(PATIENTS_COLUNAS);
     l.splice(i, 0, ...ENTRADA_NOVA);
     const head = inserir(juntar(l), FIM_DO_IMPORT, ['  woundPhotos,']);
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, head, SCHEMA_COM_FOTOS)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, head, SCHEMA_COM_FOTOS)).toBe(false);
   });
 
   it('Dado entrada com coluna de outra tabela ou nome diferente do SQL, Quando julga, Então não desce de classe', () => {
@@ -941,22 +940,14 @@ describe('exceção por conteúdo · brechas da revisão rodada 2 (ADR-121)', ()
       l.includes('columns:') ? '    columns: { caption: patients.cpf },' : l,
     );
     expect(
-      listaDeCifraSoAcrescida(
-        RECIFRA_BASE,
-        comFotos(outraTabela),
-        SCHEMA_COM_FOTOS,
-      ),
+      acrescida(RECIFRA_BASE, comFotos(outraTabela), SCHEMA_COM_FOTOS),
     ).toBe(false);
     const outroNome = ENTRADA_NOVA.map((l) =>
       l.includes('name:') ? "    name: 'patients'," : l,
     );
-    expect(
-      listaDeCifraSoAcrescida(
-        RECIFRA_BASE,
-        comFotos(outroNome),
-        SCHEMA_COM_FOTOS,
-      ),
-    ).toBe(false);
+    expect(acrescida(RECIFRA_BASE, comFotos(outroNome), SCHEMA_COM_FOTOS)).toBe(
+      false,
+    );
   });
 
   it('Dado a lista real, Quando lê os itens, Então cada um tem nome e tabela', () => {
@@ -1053,7 +1044,7 @@ describe('exceção por conteúdo · brechas da revisão rodada 3 (ADR-121)', ()
       'fullName: patients.fullName',
     ]) {
       expect(
-        listaDeCifraSoAcrescida(RECIFRA_BASE, entradaPatients(colunas), SCHEMA),
+        acrescida(RECIFRA_BASE, entradaPatients(colunas), SCHEMA),
         colunas,
       ).toBe(false);
     }
@@ -1099,18 +1090,16 @@ describe('exceção por conteúdo · brechas da revisão rodada 3 (ADR-121)', ()
     const i = l.indexOf('      subjective: evolutionNotes.subjective,');
     expect(i).toBeGreaterThan(0);
     l.splice(i + 1, 0, '      patientId: evolutionNotes.patientId,');
-    expect(listaDeCifraSoAcrescida(RECIFRA_BASE, juntar(l), SCHEMA)).toBe(
-      false,
-    );
+    expect(acrescida(RECIFRA_BASE, juntar(l), SCHEMA)).toBe(false);
     expect(
-      listaDeCifraSoAcrescida(
+      acrescida(
         RECIFRA_BASE,
         comFotos('caption: woundPhotos.caption'),
         schemaFotos("caption: text('caption')"),
       ),
     ).toBe(true);
     expect(
-      listaDeCifraSoAcrescida(
+      acrescida(
         RECIFRA_BASE,
         comFotos('phone: woundPhotos.phone'),
         schemaFotos("phone: text('phone')"),
@@ -1142,7 +1131,7 @@ describe('exceção por conteúdo · brechas da revisão rodada 3 (ADR-121)', ()
       'if (process.argv.length > 99) woundPhotos.caption.name = "x";',
     ]) {
       expect(
-        listaDeCifraSoAcrescida(
+        acrescida(
           RECIFRA_BASE,
           comFotos('caption: woundPhotos.caption'),
           `${base}\n${extra}\n`,

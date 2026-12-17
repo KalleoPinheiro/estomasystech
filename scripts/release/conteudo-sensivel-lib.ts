@@ -26,6 +26,11 @@ export const ARQUIVO_RECIFRA = 'src/infrastructure/persistence/drizzle/reencrypt
 export const ARQUIVO_BIOME = 'biome.json';
 /** Onde as tabelas da lista são declaradas; a casca lê o HEAD dele junto com a recifragem. */
 export const ARQUIVO_SCHEMA = 'src/infrastructure/persistence/drizzle/schema.ts';
+/**
+ * Onde moram os repositórios que leem as colunas cifradas. Com a recifragem alterada, a casca lê o HEAD dos `.ts`
+ * daqui (menos a própria recifragem e o schema) para provar que cada coluna nova já é lida decifrada.
+ */
+export const DIR_PERSISTENCIA = 'src/infrastructure/persistence/';
 /** Caminhos cujo conteúdo a casca lê da base e do HEAD para as exceções. */
 export const ARQUIVOS_COM_EXCECAO: readonly string[] = [ARQUIVO_RECIFRA, ARQUIVO_BIOME];
 
@@ -334,6 +339,35 @@ export function colunasNovas(novas: readonly string[]): [string, string][] {
   return pares;
 }
 
+/** Chamada `x.decrypt(...)`, `x.decryptNullable(...)`... cujo primeiro argumento é `algo.<coluna>`. */
+function decifraColuna(no: ts.Node, coluna: string): boolean {
+  if (!ts.isCallExpression(no) || !ts.isPropertyAccessExpression(no.expression)) return false;
+  if (!/^decrypt/.test(no.expression.name.text)) return false;
+  const arg = no.arguments[0];
+  return arg !== undefined && ts.isPropertyAccessExpression(arg) && arg.name.text === coluna;
+}
+
+/**
+ * Prova de que `tabela.coluna` já é guardada cifrada (decisão do dono no PR 1126): algum arquivo de persistência do
+ * HEAD cita a tabela e lê a coluna com `decrypt*`. Lido pela árvore do TypeScript, então comentário e string não
+ * contam. Sem essa prova, uma coluna em texto puro (como o hash do PDF da receita assinada) entraria na lista e o
+ * job a cifraria, quebrando quem lê o valor puro.
+ */
+export function lidaDecifrada(fontes: readonly string[], tabela: string, coluna: string): boolean {
+  return fontes.some((fonte) => {
+    const sf = ts.createSourceFile('fonte.ts', fonte, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+    let citaTabela = false;
+    let decifra = false;
+    const visitar = (no: ts.Node): void => {
+      if (ts.isIdentifier(no) && no.text === tabela) citaTabela = true;
+      if (decifraColuna(no, coluna)) decifra = true;
+      ts.forEachChild(no, visitar);
+    };
+    visitar(sf);
+    return citaTabela && decifra;
+  });
+}
+
 /** Comentário que muda o que o compilador ou o lint veem (`@ts-`, `biome-ignore`, `eslint`, `///`...). */
 const COMENTARIO_DIRETIVA = /^\/\/\/|@ts-|biome-ignore|eslint|prettier-ignore|@jsx|#!/i;
 
@@ -425,7 +459,12 @@ function entradaDe(el: ts.ObjectLiteralExpression): EntradaDaLista | null {
  * `true` só quando o HEAD é a base com linhas novas aceitas no import de `./schema` e em `CIPHERED_TABLES`, e
  * cada tabela citada por elas é declarada no `schema` do HEAD com nome SQL fora da lista proibida.
  */
-export function listaDeCifraSoAcrescida(base: string, head: string, schema: string | null): boolean {
+export function listaDeCifraSoAcrescida(
+  base: string,
+  head: string,
+  schema: string | null,
+  fontes: readonly string[],
+): boolean {
   const b = base.split('\n');
   const h = head.split('\n');
   const abreLista = (l: string) => l === ABRE_LISTA;
@@ -445,7 +484,9 @@ export function listaDeCifraSoAcrescida(base: string, head: string, schema: stri
     const sql = schema === null ? null : tabelaSqlNoSchema(schema, t);
     return sql !== null && !IDENT_PROIBIDO.test(sql) && entradas.every((e) => e.tabela !== t || e.nome === sql);
   }) &&
-    colunasNovas([...noImport, ...naLista]).every(([t, c]) => schema !== null && colunaCifravel(schema, t, c)) &&
+    colunasNovas([...noImport, ...naLista]).every(
+      ([t, c]) => schema !== null && colunaCifravel(schema, t, c) && lidaDecifrada(fontes, t, c),
+    ) &&
     chavesNovas(naLista).every(([t, c]) => schema !== null && chaveDeCursor(schema, t, c));
 }
 
@@ -657,6 +698,17 @@ export interface Excecao {
   detalhe: string;
 }
 
+/** Arquivo `.ts` de persistência que serve de prova de leitura decifrada (não a recifragem, o schema nem teste). */
+export function ehFonteDePersistencia(arquivo: string): boolean {
+  return (
+    arquivo.startsWith(DIR_PERSISTENCIA) &&
+    arquivo.endsWith('.ts') &&
+    !arquivo.endsWith('.test.ts') &&
+    arquivo !== ARQUIVO_RECIFRA &&
+    arquivo !== ARQUIVO_SCHEMA
+  );
+}
+
 /** Exceção que vale para `arquivo` dado o par de conteúdos, ou `null` (o caminho segue classe 3). */
 export function excecaoPorConteudo(arquivo: string, pares: readonly ParConteudo[] | undefined): Excecao | null {
   const par = pares?.find((p) => p.arquivo === arquivo);
@@ -664,7 +716,10 @@ export function excecaoPorConteudo(arquivo: string, pares: readonly ParConteudo[
   // (revisão automática do PR 1126).
   if (!par || par.base === null || par.head === null || par.base === par.head) return null;
   const schema = pares?.find((p) => p.arquivo === ARQUIVO_SCHEMA)?.head ?? null;
-  if (arquivo === ARQUIVO_RECIFRA && listaDeCifraSoAcrescida(par.base, par.head, schema)) {
+  const fontes = (pares ?? [])
+    .filter((p) => ehFonteDePersistencia(p.arquivo))
+    .flatMap((p) => (p.head === null ? [] : [p.head]));
+  if (arquivo === ARQUIVO_RECIFRA && listaDeCifraSoAcrescida(par.base, par.head, schema, fontes)) {
     return { regra: 'cifra-lista-acrescida', detalhe: 'só tabelas ou colunas novas na lista de recifragem (ADR-121)' };
   }
   if (arquivo === ARQUIVO_BIOME && lintSoEndurecido(par.base, par.head)) {
