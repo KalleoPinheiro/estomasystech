@@ -9,7 +9,7 @@ A descrição é a primeira frase do campo `description` no frontmatter de cada 
 
 ## Fluxo do projeto
 
-`the-judge` e as skills `tlc-*`. O `the-judge` sai de [`.claude/skills/the-judge/SKILL.md`](the-judge/SKILL.md).
+`the-judge`, `verify` e as skills `tlc-*`. O `the-judge` sai de [`.claude/skills/the-judge/SKILL.md`](the-judge/SKILL.md).
 
 | Skill | Descrição |
 | --- | --- |
@@ -20,6 +20,7 @@ A descrição é a primeira frase do campo `description` no frontmatter de cada 
 | `tlc-prd` | Interviews an idea into a PRD file covering situation, problem, success, boundary, and journey states, and stops before any technical design. |
 | `tlc-spec-driven` | Feature planning and implementation with 4 adaptive phases (Specify, Design, Tasks, Execute). |
 | `tlc-spec-lean` | Spec-driven feature work that freezes obligations instead of the plan: one human-reviewed plan with EARS criteria, path, entities, interface and one-way doors, then proof-backed checks, then build, then an independent Verifier. |
+| `verify` | Proves a delivery is done before Claude says so, by running the affected flow in the real app with synthetic data and returning evidence the owner can check without running anything - full-page prints at 360 and 1280 px, a video (mp4 + gif) of the flow per width, and the output of typecheck, lint, the tests of what changed and the test-integrity gate (rule 8). |
 
 ## Uso geral
 
