@@ -329,6 +329,29 @@ describe('achadosVitest', () => {
       }),
     ).toEqual([]);
   });
+
+  it('relatório só com casos ignorados não conta como integração que rodou', () => {
+    const [a] = achadosVitest(
+      {
+        success: true,
+        numTotalTests: 2,
+        testResults: [
+          {
+            name: '/repo/t.ts',
+            status: 'passed',
+            assertionResults: [
+              { fullName: 'x', status: 'skipped' },
+              { fullName: 'y', status: 'todo' },
+            ],
+          },
+        ],
+      },
+      '/repo',
+      'c.mts',
+    );
+    expect(a?.titulo).toBe('Patrulha: a integração não rodou os testes');
+    expect(a?.oQue).toContain('sem rodar nenhum caso');
+  });
 });
 
 describe('achadosAudit', () => {

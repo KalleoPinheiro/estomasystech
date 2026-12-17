@@ -201,7 +201,11 @@ export function achadosVitest(r: VtRelatorio, raiz: string, config: string): Ach
     }
   }
   // Setup global que falha (banco, migração) deixa um relatório válido sem nenhum caso: isso não é noite limpa.
-  const semTestes = r.numTotalTests === 0 || (r.testResults ?? []).length === 0;
+  // `numTotalTests` conta skip e todo, então conto só os casos que de fato rodaram.
+  const rodaram = (r.testResults ?? [])
+    .flatMap((arq) => arq.assertionResults)
+    .filter((a) => a.status === 'passed' || a.status === 'failed').length;
+  const semTestes = rodaram === 0;
   if (achados.length === 0 && (r.success === false || semTestes)) {
     achados.push({
       chave: chave('integracao:nao-rodou'),
