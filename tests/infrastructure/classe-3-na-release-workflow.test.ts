@@ -213,7 +213,8 @@ describe('Feature: Release deploy mostra o resumo de classe 3 antes do producao 
   /**
    * Repositório com tags. `comResumo` diz quais tags trazem `scripts/release/resumo-release.ts`. O `npm` falso
    * registra os argumentos e, no `ci`, cria um `tsx` falso que registra onde rodou e imprime `resumo`. O `gh` falso
-   * devolve `runs` (linhas `id sha`, já filtradas pelo `--jq`) e, para os jobs de um run, o conteúdo de `jobs-<id>`.
+   * devolve `runs-<página>` (linhas `id sha`, já filtradas pelo `--jq`; página sem arquivo é `FIM`), falha com o
+   * arquivo `gh-falha` e, para os jobs de um run, devolve o conteúdo de `jobs-<id>`.
    */
   function repo(
     tags: { nome: string; comResumo: boolean }[],
@@ -251,7 +252,10 @@ describe('Feature: Release deploy mostra o resumo de classe 3 antes do producao 
       'gh',
       `echo "gh $*" >> "${dir}/gh"
 case "$*" in
-  *"/actions/workflows/release-deploy.yml/runs?"*) cat "${dir}/runs" ;;
+  *"/actions/workflows/release-deploy.yml/runs?"*)
+    [ ! -f "${dir}/gh-falha" ] || exit 1
+    p="$(printf '%s' "$*" | sed 's#.*[?&]page=\\([0-9]*\\).*#\\1#')"
+    if [ -f "${dir}/runs-$p" ]; then cat "${dir}/runs-$p"; else echo FIM; fi ;;
   *"/actions/runs/"*"/jobs"*) id="$(printf '%s' "$*" | sed 's#.*/actions/runs/\\([0-9]*\\)/jobs.*#\\1#')"; cat "${dir}/jobs-$id" ;;
   *) exit 9 ;;
 esac`,
@@ -269,8 +273,14 @@ fi`,
     return { cwd, sha: git(cwd, 'rev-parse', 'HEAD'), bin, de };
   }
 
-  const env = (sha: string, VERSION: string, ANCORA: string) => ({
+  const env = (
+    sha: string,
+    VERSION: string,
+    ANCORA: string,
+    DRY_RUN = 'false',
+  ) => ({
     SHA: sha,
+    DRY_RUN,
     VERSION,
     ANCORA,
     GH_REPO: 'dono/repo',
@@ -283,8 +293,8 @@ fi`,
       return '';
     }
   };
-  const runs = (linhas: string[], jobs: Record<string, string>) => {
-    writeFileSync(path.join(dir, 'runs'), `${linhas.join('\n')}\n`);
+  const runs = (linhas: string[], jobs: Record<string, string>, pagina = 1) => {
+    writeFileSync(path.join(dir, `runs-${pagina}`), `${linhas.join('\n')}\n`);
     for (const [id, n] of Object.entries(jobs))
       writeFileSync(path.join(dir, `jobs-${id}`), `${n}\n`);
   };
@@ -351,9 +361,50 @@ fi`,
       'x',
     );
     if (jobs) runs([`1 ${de('v1.0.0')}`], jobs);
+    else writeFileSync(path.join(dir, 'gh-falha'), '');
     const r = rodar(passoAncora, cwd, env(sha, '1.1.0', ''), bin);
     expect(r.status).not.toBe(0);
     expect(r.saida).toBe('');
+  });
+
+  it('Dado a publicação aprovada só na segunda página de runs, Quando acha a âncora, Então lê a página seguinte e acha', () => {
+    const { cwd, sha, bin, de } = repo(
+      [{ nome: 'v1.0.0', comResumo: true }],
+      'x',
+    );
+    runs(
+      Array.from({ length: 3 }, (_, i) => `${90 - i} ${de('v1.0.0')}`),
+      { '90': '0', '89': '0', '88': '0', '7': '1' },
+    );
+    runs([`7 ${de('v1.0.0')}`], {}, 2);
+    const r = rodar(passoAncora, cwd, env(sha, '1.1.0', ''), bin);
+    expect(r.status).toBe(0);
+    expect(r.saida).toBe(`sha=${de('v1.0.0')}\n`);
+    expect(lerOu('gh')).toContain('page=2');
+    expect(lerOu('gh')).not.toContain('page=3');
+  });
+
+  it.each([
+    ['true', 0],
+    ['false', 1],
+  ])(
+    'Dado nenhuma publicação aprovada e dry_run=%s, Quando acha a âncora, Então o ensaio segue e só a release de verdade para',
+    (dry, status) => {
+      const { cwd, sha, bin } = repo(
+        [{ nome: 'v1.0.0', comResumo: true }],
+        'x',
+      );
+      const r = rodar(passoAncora, cwd, env(sha, '1.1.0', '', dry), bin);
+      expect(r.status).toBe(status);
+      expect(r.saida).toBe('');
+    },
+  );
+
+  it('Dado o workflow, Quando lido, Então o resumo só roda com a âncora achada', () => {
+    expect(job).toContain(
+      `name: Montar o resumo com o juiz da última publicação aprovada\n        if: steps.ancora.outputs.sha != ''\n`,
+    );
+    expect(job).toContain(`DRY_RUN: ${'${{'} inputs.dry_run }}`);
   });
 
   it('Dado a publicação aprovada com o resumo e uma tag forjada no SHA, Quando roda, Então o intervalo e o juiz vêm da publicação aprovada', () => {

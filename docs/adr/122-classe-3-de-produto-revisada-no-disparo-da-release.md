@@ -68,8 +68,13 @@ continua sendo a defesa.
    5 itens o resumo sugere publicar em partes (resumo grande cansa).
 4. **Falha fechada nos dois lados.** No PR: base sem o campo, JSON ilegível, campo com outro valor ou classe
    diferente de 3 no JSON mantêm o clique. Na release: commit que não classifica entra como "para revisar", e se o
-   resumo não puder ser montado, ou a última publicação aprovada não for achada, o job `resumo-classe-3` falha; o `validar` depende dele, e a release não chega ao
-   `producao`.
+   resumo não puder ser montado, ou a última publicação aprovada não for achada, o job `resumo-classe-3` falha; o
+   `validar` depende dele, e a release não chega ao `producao`. A busca lê os runs página por página, porque ensaios
+   e releases que falharam empurram a publicação aprovada para páginas antigas. No `dry_run`, que não publica, sem a
+   publicação aprovada o job só avisa e o ensaio da migração e do rollback segue sem o resumo.
+5. **O caminho manual de reserva também revisa.** Publicar pelo roteiro manual (`producao.md` § 3.1) exige que o
+   dono leia antes o mesmo resumo, gerado à mão com o juiz da última publicação aprovada. Um deploy manual não vira
+   publicação aprovada: o próximo Release deploy volta a listar esses commits.
 
 ## Por que é seguro
 
@@ -94,6 +99,10 @@ continua sendo a defesa.
   seguintes entrarem como não classificados.
 - **Tag `v*` sem ruleset.** O resumo já não depende de tag, mas a tag ainda dá nome às versões. Um ruleset que
   reserve `refs/tags/v*` para a publicação é configuração do repositório e decisão do dono, fora deste ADR.
+- **Sem publicação aprovada achável, a release para.** Se os runs da última publicação aprovada sumirem (por
+  exemplo, apagados à mão ou fora da retenção do GitHub), o `resumo-classe-3` falha em toda release de verdade. Sair
+  disso pede uma decisão do dono (por exemplo, uma publicação pelo caminho manual com a revisão do item 5 e uma
+  mudança pontual do ponto de partida). O `dry_run` continua rodando.
 - **Um commit de classe 1 sozinho continua sem clique,** inclusive um `postinstall`. Ele não muda o resumo (o
   juiz não instala o SHA publicado), mas roda no CI e no `validar`, como antes deste ADR.
 - **Migração não aditiva entra na staging sem clique.** O ensaio de migração do `validar` (ADR-113) continua

@@ -198,7 +198,8 @@ jobs:
   # SHA publicado. Não vem de tag: qualquer um que empurre branch pode empurrar uma tag `v*` e escolher o intervalo e
   # o juiz (revisão rodada 3 do PR 1133). O juiz é instalado com `--ignore-scripts`; o SHA publicado entra só como
   # objeto git. Publicação aprovada sem o resumo (a primeira com o ADR-122): lista todo commit como não classificado.
-  # Sem achar a publicação aprovada ou sem montar o resumo, o job falha e a release não chega ao `producao`.
+  # Sem achar a publicação aprovada ou sem montar o resumo, o job falha e a release não chega ao `producao`; no
+  # `dry_run`, que não publica, sem a publicação aprovada o job avisa e o ensaio segue sem o resumo.
   resumo-classe-3:
     name: Resumo de classe 3 desde a última publicação aprovada
     runs-on: ubuntu-24.04
@@ -224,23 +225,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::SHA inválido"; exit 1; fi
           primeiro_pai="$(git rev-list --first-parent "$SHA")"
-          runs="$(gh api "repos/${GH_REPO}/actions/workflows/release-deploy.yml/runs?branch=main&event=workflow_dispatch&status=completed&per_page=100" \
-            --jq '.workflow_runs[] | select(.head_branch == "main") | "\(.id) \(.head_sha)"')"
-          while read -r id sha; do
-            [[ "$id" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || continue
-            grep -qx "$sha" <<< "$primeiro_pai" || continue
-            ok="$(gh api "repos/${GH_REPO}/actions/runs/${id}/jobs?per_page=100" \
-              --jq '[.jobs[] | select(.name == "Produção (backup, tag e deploy)" and .conclusion == "success")] | length')"
-            if [ "$ok" = 1 ]; then
-              echo "sha=$sha" >> "$GITHUB_OUTPUT"
-              echo "Última publicação aprovada: $sha (run $id)."
-              exit 0
-            fi
-          done <<< "$runs"
-          echo "::error title=Sem publicação aprovada::Não achei, nos últimos 100 runs deste workflow, um producao verde na linha da main até $SHA. Sem ponto de partida confiável não há resumo."
+          # Página por página (o --paginate pode parar na primeira sem avisar): ensaios e releases que falharam também
+          # são runs de dispatch e empurram a publicação aprovada para páginas antigas. FIM marca a página vazia.
+          for pagina in $(seq 1 50); do
+            runs="$(gh api "repos/${GH_REPO}/actions/workflows/release-deploy.yml/runs?branch=main&event=workflow_dispatch&status=completed&per_page=100&page=${pagina}" \
+              --jq 'if (.workflow_runs | length) == 0 then "FIM" else (.workflow_runs[] | select(.head_branch == "main") | "\(.id) \(.head_sha)") end')"
+            [ "$runs" != FIM ] || break
+            while read -r id sha; do
+              [[ "$id" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || continue
+              grep -qx "$sha" <<< "$primeiro_pai" || continue
+              ok="$(gh api "repos/${GH_REPO}/actions/runs/${id}/jobs?per_page=100" \
+                --jq '[.jobs[] | select(.name == "Produção (backup, tag e deploy)" and .conclusion == "success")] | length')"
+              if [ "$ok" = 1 ]; then
+                echo "sha=$sha" >> "$GITHUB_OUTPUT"
+                echo "Última publicação aprovada: $sha (run $id)."
+                exit 0
+              fi
+            done <<< "$runs"
+          done
+          # O dry_run não publica: segue o ensaio sem o resumo, para não travar o ensaio da migração e do rollback.
+          if [ "$DRY_RUN" = true ]; then
+            echo "::warning title=Sem publicação aprovada::Não achei um producao verde deste workflow na linha da main até $SHA. O dry_run segue sem o resumo; a release de verdade para aqui."
+            exit 0
+          fi
+          echo "::error title=Sem publicação aprovada::Não achei um producao verde deste workflow na linha da main até $SHA. Sem ponto de partida confiável não há resumo."
           exit 1
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -248,6 +260,7 @@ jobs:
           node-version: "24"
 
       - name: Montar o resumo com o juiz da última publicação aprovada
+        if: steps.ancora.outputs.sha != ''
         shell: bash
         env:
           SHA: ${{ github.sha }}

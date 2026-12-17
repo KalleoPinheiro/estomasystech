@@ -236,6 +236,14 @@ proposital enquanto as migrações não têm `down`
 > o workflow *Release deploy* faz backup, tag, deploy e fumaça com **uma única aprovação** do dono (o
 > *Environment* `producao`). O roteiro manual abaixo continua valendo como reserva (ssh e painel do Coolify).
 
+> **Classe 3 adiada para a release ([ADR-122](../adr/122-classe-3-de-produto-revisada-no-disparo-da-release.md)):**
+> a classe 3 só de produto entra na `main` sem clique no PR e é revisada no resumo do *Release deploy*. No roteiro
+> manual abaixo, **antes do backup, da migração ou do deploy**, o dono lê o mesmo resumo, gerado à mão com o juiz da
+> última publicação aprovada (o SHA do último run do *Release deploy* com o `producao` verde): num worktree desse SHA,
+> `npm ci --ignore-scripts` e `npx tsx scripts/release/resumo-release.ts --desde <esse SHA> --ate <SHA da tag> --repo
+> KalleoPinheiro/estomasystech`. Sem esse resumo lido, não publique pelo caminho manual. O deploy manual não conta como
+> publicação aprovada: o próximo *Release deploy* lista esses commits de novo.
+
 > **Fluxo em transição ([ADR-097](../adr/097-fluxo-enxuto-ate-a-producao-com-portoes-deterministicos.md)):**
 > o caminho até a produção será enxugado em fases (checks determinísticos, aprovação humana só em risco alto,
 > `main` sem bypass). Nada muda neste roteiro até cada fase ser implementada e este texto, atualizado.
