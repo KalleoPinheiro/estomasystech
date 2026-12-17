@@ -27,6 +27,10 @@ Depois de cada rodada de E2E, `scripts/patrulha/repetir.sh` repete 5 vezes sem r
 passou no retry (até 10 por relatório) e grava `<relatorio>.repeticao.json`. Nenhuma repetição verde é
 **quebrado** (rótulo `bug`); alguma verde é **instável** (rótulo `flaky`); sem repetição, `needs-triage`.
 
+Falha da própria patrulha também vira achado, para a noite nunca se dizer limpa sem ter rodado: job que não
+deixa cada relatório esperado (um por shard do E2E de produção) e `npm audit` que não devolve a lista de
+vulnerabilidades (registro fora do ar).
+
 ## A issue
 
 Uma por achado, com título `Patrulha: ...`, as seções *O que aconteceu*, *Como reproduzir* (comando pronto para

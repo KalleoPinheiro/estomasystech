@@ -44,13 +44,13 @@ const COMANDOS_E2E: Record<string, string[]> = {
   'e2e-console': ['npx playwright test -c playwright.console.config.ts'],
 };
 
-/** Job do workflow → artefato que prova que ele deixou relatório. */
-const JOB_RELATORIO: Record<string, RegExp> = {
-  integracao: /^integracao\.json$/,
-  'e2e-prod': /^e2e-prod-\d\.json$/,
-  'e2e-dev': /^e2e-dev\.json$/,
-  auditoria: /^audit\.json$/,
-  estado: /^workflows\.json$/,
+/** Job do workflow → relatórios que ele tem de deixar. Um por shard: shard que cai não some atrás dos outros. */
+const RELATORIOS_EXIGIDOS: Record<string, string[]> = {
+  integracao: ['integracao.json'],
+  'e2e-prod': ['e2e-prod-1.json', 'e2e-prod-2.json', 'e2e-prod-3.json'],
+  'e2e-dev': ['e2e-dev.json', 'e2e-console.json'],
+  auditoria: ['audit.json'],
+  estado: ['workflows.json'],
 };
 
 function opcao(args: string[], nome: string): string | undefined {
@@ -121,12 +121,7 @@ function coletar(dir: string, raiz: string, jobs: ResultadosJobs): Achado[] {
     const a = achadoWorkflow(nome, runs);
     if (a) achados.push(a);
   }
-  const comRelatorio = new Set(
-    Object.entries(JOB_RELATORIO)
-      .filter(([, re]) => arquivos.some((a) => re.test(a)))
-      .map(([job]) => job),
-  );
-  achados.push(...achadosJobs(jobs, comRelatorio));
+  achados.push(...achadosJobs(jobs, arquivos, RELATORIOS_EXIGIDOS));
   return achados;
 }
 

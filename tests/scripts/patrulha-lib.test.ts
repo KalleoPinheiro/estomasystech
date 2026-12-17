@@ -249,6 +249,19 @@ describe('achadosAudit', () => {
       'Patrulha: vulnerabilidade critical em zeta (produção)',
     ]);
   });
+
+  it('audit que não rodou (registro fora do ar) vira achado, não noite limpa', () => {
+    // Formato real do npm 11 com o registro inacessível: `message` e `error`, sem `vulnerabilities`.
+    const achados = achadosAudit({
+      message:
+        'request to http://127.0.0.1:9/-/npm/v1/security/advisories/bulk failed',
+      error: { summary: '', detail: '' },
+    });
+    expect(achados.map((a) => a.titulo)).toEqual([
+      'Patrulha: o npm audit não rodou',
+    ]);
+    expect(achados[0].erro).toContain('advisories/bulk failed');
+  });
 });
 
 describe('achadoWorkflow', () => {
@@ -279,6 +292,11 @@ describe('achadoWorkflow', () => {
 });
 
 describe('achadosJobs', () => {
+  const exigidos = {
+    'e2e-prod': ['e2e-prod-1.json', 'e2e-prod-2.json', 'e2e-prod-3.json'],
+    'e2e-dev': ['e2e-dev.json', 'e2e-console.json'],
+  };
+
   it('job que falhou sem relatório vira achado; com relatório, o relatório já fala por ele', () => {
     const achados = achadosJobs(
       {
@@ -286,11 +304,36 @@ describe('achadosJobs', () => {
         'e2e-dev': { result: 'failure' },
         estado: { result: 'success' },
       },
-      new Set(['e2e-dev']),
+      ['e2e-dev.json', 'e2e-console.json'],
+      exigidos,
     );
     expect(achados.map((a) => a.titulo)).toEqual([
       'Patrulha: o job build terminou em failure sem relatório',
     ]);
+  });
+
+  it('shard que caiu sem relatório vira achado mesmo com os outros shards limpos', () => {
+    const achados = achadosJobs(
+      { 'e2e-prod': { result: 'failure' } },
+      ['e2e-prod-1.json', 'e2e-prod-3.json'],
+      exigidos,
+    );
+    expect(achados.map((a) => a.titulo)).toEqual([
+      'Patrulha: o job e2e-prod não deixou e2e-prod-2.json',
+    ]);
+  });
+
+  it('relatório que falta num job verde também aparece; job pulado não', () => {
+    expect(
+      achadosJobs(
+        { 'e2e-dev': { result: 'success' } },
+        ['e2e-dev.json'],
+        exigidos,
+      ).map((a) => a.titulo),
+    ).toEqual(['Patrulha: o job e2e-dev não deixou e2e-console.json']);
+    expect(
+      achadosJobs({ 'e2e-prod': { result: 'skipped' } }, [], exigidos),
+    ).toEqual([]);
   });
 });
 

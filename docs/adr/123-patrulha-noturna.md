@@ -44,6 +44,8 @@ tinham nada a ver com elas. Não existe branch de release aberta (ADR-109): o al
    resumo do run e não toca em issue. Disparo manual fora da `main` também é ensaio.
 6. Só high e critical do `npm audit` de produção viram achado. Workflow da `main` vira achado quando a última
    execução terminada falhou; a issue diz há quantas seguidas e desde quando.
+7. **A patrulha não se declara limpa sem ter rodado.** Cada job tem de deixar seus relatórios (um por shard); o que
+   faltar vira achado, e `npm audit` sem lista de vulnerabilidades também.
 
 ## Consequências
 

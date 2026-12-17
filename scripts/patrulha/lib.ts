@@ -180,12 +180,29 @@ export function achadosVitest(r: VtRelatorio, raiz: string, config: string): Ach
 // ---------- npm audit ----------
 
 type AuditVuln = { severity: string; range?: string; fixAvailable?: unknown };
-export type AuditRelatorio = { vulnerabilities?: Record<string, AuditVuln> };
+export type AuditRelatorio = {
+  vulnerabilities?: Record<string, AuditVuln>;
+  error?: unknown;
+  message?: string;
+};
 
 const GRAVES = new Set(['high', 'critical']);
 
+/** Sem `vulnerabilities` o audit não rodou (o npm escreve `error` e sai 1 com o registro fora do ar). */
 export function achadosAudit(r: AuditRelatorio): Achado[] {
-  return Object.entries(r.vulnerabilities ?? {})
+  if (r.error !== undefined || r.vulnerabilities === undefined) {
+    return [
+      {
+        chave: chave('audit:nao-rodou'),
+        titulo: 'Patrulha: o npm audit não rodou',
+        oQue: 'O `npm audit --omit=dev --json` não devolveu a lista de vulnerabilidades: a auditoria desta noite não aconteceu.',
+        reproducao: ['npm audit --omit=dev --json'],
+        erro: limparErro(r.message ?? JSON.stringify(r.error ?? r)),
+        rotulos: [ROTULO, 'testes-CI'],
+      },
+    ];
+  }
+  return Object.entries(r.vulnerabilities)
     .filter(([, v]) => GRAVES.has(v.severity))
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([nome, v]) => ({
@@ -220,18 +237,40 @@ export function achadoWorkflow(nome: string, runs: RunWorkflow[]): Achado | null
 
 export type ResultadosJobs = Record<string, { result: string }>;
 
-/** Job que quebrou sem deixar relatório (build, instalação): sem isto a noite parece limpa. */
-export function achadosJobs(jobs: ResultadosJobs, comRelatorio: ReadonlySet<string>): Achado[] {
-  return Object.entries(jobs)
-    .filter(([nome, j]) => j.result !== 'success' && j.result !== 'skipped' && !comRelatorio.has(nome))
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([nome, j]) => ({
-      chave: chave(`job:${nome}`),
-      titulo: `Patrulha: o job ${nome} terminou em ${j.result} sem relatório`,
-      oQue: `O job ${nome} da patrulha terminou em ${j.result} e não deixou relatório de testes. O log do run diz por quê.`,
-      reproducao: ['gh run view --log-failed <id do run da patrulha>'],
-      rotulos: [ROTULO, 'testes-CI'],
-    }));
+/**
+ * Job que quebrou ou deixou de entregar relatório: sem isto a noite parece limpa. `exigidos` diz, por job, os
+ * arquivos que ele tem de deixar (um por shard); job fora da lista que falhou vira achado direto. Job pulado não:
+ * quem o pulou (o build, por exemplo) já aparece.
+ */
+export function achadosJobs(
+  jobs: ResultadosJobs,
+  arquivos: readonly string[],
+  exigidos: Readonly<Record<string, readonly string[]>>,
+): Achado[] {
+  const presentes = new Set(arquivos);
+  const achados: Achado[] = [];
+  for (const [nome, j] of Object.entries(jobs).sort(([a], [b]) => a.localeCompare(b))) {
+    if (j.result === 'skipped') continue;
+    const lista = exigidos[nome];
+    if (!lista) {
+      if (j.result !== 'success') achados.push(achadoDeJob(nome, `terminou em ${j.result} sem relatório`, j.result));
+      continue;
+    }
+    for (const arq of lista.filter((x) => !presentes.has(x))) {
+      achados.push(achadoDeJob(nome, `não deixou ${arq}`, j.result));
+    }
+  }
+  return achados;
+}
+
+function achadoDeJob(nome: string, oQueHouve: string, resultado: string): Achado {
+  return {
+    chave: chave(`job:${nome}:${oQueHouve.replace(/ em \w+ /, ' ')}`),
+    titulo: `Patrulha: o job ${nome} ${oQueHouve}`,
+    oQue: `O job ${nome} da patrulha ${oQueHouve} (resultado: ${resultado}). O que ele devia testar ficou sem relato; o log do run diz por quê.`,
+    reproducao: ['gh run view --log-failed <id do run da patrulha>'],
+    rotulos: [ROTULO, 'testes-CI'],
+  };
 }
 
 // ---------- Issues ----------
