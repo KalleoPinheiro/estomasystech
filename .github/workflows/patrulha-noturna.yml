@@ -1,0 +1,305 @@
+name: Patrulha noturna
+
+# ADR-123. Toda noite roda na `main` o que o push não roda (integração e E2E completos), repete 5 vezes sem
+# retry o que falhou para separar instável de quebrado, olha o `npm audit` de produção e o estado dos
+# workflows da `main`, e abre ou atualiza uma issue por achado (rótulo `patrulha`). Não corrige, não faz merge,
+# não fala com produção nem com o Coolify. Regras em `scripts/patrulha/lib.ts`; uso em
+# `docs/engineering/patrulha-noturna.md`.
+#
+# No PR que mexe na própria patrulha ela roda como ensaio: monta o plano no resumo e não toca em issue.
+on:
+  schedule:
+    # 05:17 UTC = 02:17 em Brasília. Minuto quebrado para fugir da fila da hora cheia do Actions.
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/patrulha-noturna.yml"
+      - "scripts/patrulha/**"
+
+concurrency:
+  group: patrulha-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  AUTH_SECRET: ci-placeholder-secret-0000000000000000
+  NODE_OPTIONS: --max-old-space-size=8192
+  TZ: UTC
+
+jobs:
+  integracao:
+    name: Integração (Postgres 18)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: gate
+          POSTGRES_DB: estomas_integ
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      INTEGRATION_DATABASE_URL: postgres://postgres:gate@127.0.0.1:5432/estomas_integ
+      PG_POOL_MAX: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
+      - run: >-
+          npx vitest run -c vitest.integracao.config.mts
+          --reporter=default --reporter=json --outputFile.json=relatorios/integracao.json
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: relatorio-integracao
+          path: relatorios/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build-prod:
+    name: Build de produção
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: patrulha-build-next
+          path: |
+            .next
+            !.next/cache
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
+  e2e-prod:
+    name: E2E produção, completo (shard ${{ matrix.shard }}/3)
+    needs: build-prod
+    runs-on: ubuntu-24.04
+    # A repetição do que falhou roda no mesmo job, depois da suíte: o prazo cobre as duas.
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: patrulha-build-next
+          path: .next
+
+      - name: Playwright (shard, suíte inteira)
+        id: pw
+        run: |
+          mkdir -p relatorios
+          PLAYWRIGHT_JSON_OUTPUT_FILE="relatorios/e2e-prod-$SHARD.json" \
+            npx playwright test -c playwright.prod.config.ts --shard="$SHARD/3" --reporter=list,json
+
+      - name: Repetir o que falhou (5 vezes, sem retry)
+        if: always() && steps.pw.outcome != 'skipped'
+        run: bash scripts/patrulha/repetir.sh "relatorios/e2e-prod-$SHARD.json" -c playwright.prod.config.ts
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: relatorio-e2e-prod-${{ matrix.shard }}
+          path: relatorios/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: rastros-e2e-prod-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e-dev:
+    name: E2E dev (papéis, login e console limpo)
+    runs-on: ubuntu-24.04
+    # 60, não 40: cada uma das 5 repetições sobe um `npm run dev` novo, até duas vezes (dev e console).
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      # O `retries: 1` desta configuração esconde instável: o relatório marca `flaky` e a repetição decide.
+      - name: Playwright dev
+        id: pw
+        run: |
+          mkdir -p relatorios
+          PLAYWRIGHT_JSON_OUTPUT_FILE=relatorios/e2e-dev.json npx playwright test --reporter=list,json
+
+      - name: Console limpo (dev)
+        id: console
+        if: always() && steps.pw.outcome != 'skipped'
+        run: |
+          PLAYWRIGHT_JSON_OUTPUT_FILE=relatorios/e2e-console.json \
+            npx playwright test -c playwright.console.config.ts --reporter=list,json
+
+      - name: Repetir o que falhou (5 vezes, sem retry)
+        if: always() && steps.pw.outcome != 'skipped'
+        run: |
+          bash scripts/patrulha/repetir.sh relatorios/e2e-dev.json
+          bash scripts/patrulha/repetir.sh relatorios/e2e-console.json -c playwright.console.config.ts
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: relatorio-e2e-dev
+          path: relatorios/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: rastros-e2e-dev
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  auditoria:
+    name: npm audit (produção)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      # O audit sai 1 quando acha algo; quem decide o que é achado é o relatório (só high e critical).
+      - run: |
+          mkdir -p relatorios
+          npm audit --omit=dev --json > relatorios/audit.json || true
+          node -e "JSON.parse(require('fs').readFileSync('relatorios/audit.json','utf8'))"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: relatorio-auditoria
+          path: relatorios/
+          retention-days: 7
+
+  estado:
+    name: Estado dos workflows na main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          mkdir -p relatorios
+          echo '{}' > relatorios/workflows.json
+          for par in "CI:ci.yml" "Staging:staging.yml" "Docker:docker.yml"; do
+            nome="${par%%:*}"; arquivo="${par#*:}"
+            gh api "repos/$REPO/actions/workflows/$arquivo/runs?branch=main&event=push&per_page=10" \
+              --jq '[.workflow_runs[] | {conclusion, created_at, html_url}]' > runs.json
+            jq --arg n "$nome" --slurpfile r runs.json '. + {($n): $r[0]}' relatorios/workflows.json > tmp.json
+            mv tmp.json relatorios/workflows.json
+          done
+          cat relatorios/workflows.json
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: relatorio-estado
+          path: relatorios/
+          retention-days: 7
+
+  relatorio:
+    name: Relatório e issues
+    needs: [integracao, build-prod, e2e-prod, e2e-dev, auditoria, estado]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      PATRULHA_JOBS: ${{ toJSON(needs) }}
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      EVENTO: ${{ github.event_name }}
+      REF: ${{ github.ref }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: relatorio-*
+          path: relatorios
+          merge-multiple: true
+
+      # Só a rodada da noite e o disparo manual na `main` mexem em issue; PR e outra branch são ensaio.
+      - run: |
+          aplicar=""
+          if [ "$EVENTO" != pull_request ] && [ "$REF" = refs/heads/main ]; then aplicar="--aplicar"; fi
+          npx tsx scripts/patrulha/run.ts relatorio --dir relatorios --repo "$REPO" --run-url "$RUN_URL" $aplicar

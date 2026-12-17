@@ -188,6 +188,7 @@ npm run dev                   # http://localhost:3000
 | `E2E_ADMIN_PASSWORD` / `E2E_CLINIC_ADMIN_PASSWORD` / `E2E_ROLE_PASSWORD` | não | senhas que as contas da suíte E2E definem no convite | geradas a cada execução; defina só para repetir uma execução |
 | `ESTOMASYSTECH_DB_DRIVER` / `ESTOMASYSTECH_PGLITE_TEMPLATE_PATH` | não — não defina | internas das suítes: banco PGlite e snapshot migrado dos testes | definidas por `playwright*.config.ts` e `tests/`; fora do `.env.example` |
 | `GITHUB_OUTPUT` | não | arquivo de saídas de step do Actions, onde `julgar-pr` grava `protegido` (só no Actions) | [ADR-100](../adr/100-veredito-do-the-judge-montado-no-actions.md) |
+| `GITHUB_TOKEN` / `GITHUB_STEP_SUMMARY` / `PATRULHA_JOBS` | não | token, arquivo de resumo e resultado dos jobs que a patrulha noturna lê para abrir issues e escrever a noite (só no Actions) | [ADR-123](../adr/123-patrulha-noturna.md) |
 | `VEREDITO_JUDGE_ATIVO` | não | `true` liga a exigência do veredito; fora disso o check passa com aviso (variável do repositório; sai na v0.8.0) | [ADR-100](../adr/100-veredito-do-the-judge-montado-no-actions.md) |
 
 ## 5. Testes
