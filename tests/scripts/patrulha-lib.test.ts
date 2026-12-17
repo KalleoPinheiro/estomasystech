@@ -1,0 +1,407 @@
+import { describe, expect, it } from 'vitest';
+import {
+  type Achado,
+  achadoE2E,
+  achadosAudit,
+  achadosJobs,
+  achadosVitest,
+  achadoWorkflow,
+  chaveDaIssue,
+  classificar,
+  contarRepeticoes,
+  errosGlobaisPlaywright,
+  falhasPlaywright,
+  formatarCorpo,
+  formatarResumo,
+  type IssueAberta,
+  limparErro,
+  type PwRelatorio,
+  planejar,
+} from '../../scripts/patrulha/lib';
+
+// Patrulha noturna (ADR-123): as regras que viram relatório em issue. Os relatórios abaixo têm o formato do
+// `--reporter=json` do Playwright 1.61 e do Vitest 4, conferido com saída real ao escrever o script.
+
+const relatorioPw: PwRelatorio = {
+  suites: [
+    {
+      title: 'sessao-expirada.spec.ts',
+      file: 'sessao-expirada.spec.ts',
+      specs: [
+        {
+          title: 'volta ao login',
+          file: 'sessao-expirada.spec.ts',
+          line: 48,
+          tests: [
+            {
+              status: 'flaky',
+              results: [
+                {
+                  status: 'failed',
+                  error: { message: '\u001b[31mTimeout\u001b[39m 5000ms' },
+                },
+                { status: 'passed' },
+              ],
+            },
+          ],
+        },
+      ],
+      suites: [
+        {
+          title: 'ficha',
+          file: 'sessao-expirada.spec.ts',
+          specs: [
+            {
+              title: 'abre a ficha',
+              file: 'sessao-expirada.spec.ts',
+              line: 90,
+              tests: [
+                {
+                  status: 'unexpected',
+                  results: [
+                    { status: 'failed', error: { message: 'expect falhou' } },
+                  ],
+                },
+              ],
+            },
+            {
+              title: 'passa',
+              file: 'sessao-expirada.spec.ts',
+              line: 120,
+              tests: [{ status: 'expected', results: [{ status: 'passed' }] }],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  errors: [{ message: 'global-setup: servidor não subiu' }],
+};
+
+const rodada = {
+  data: '2026-12-18',
+  runUrl: 'https://github.com/o/r/actions/runs/1',
+};
+
+describe('falhasPlaywright', () => {
+  it('pega os testes que falharam e os que só passaram no retry, com arquivo:linha e título completo', () => {
+    const falhas = falhasPlaywright(relatorioPw, 'e2e');
+    expect(falhas).toEqual([
+      {
+        local: 'e2e/sessao-expirada.spec.ts:48',
+        arquivo: 'e2e/sessao-expirada.spec.ts',
+        titulo: 'volta ao login',
+        erro: 'Timeout 5000ms',
+        soNoRetry: true,
+      },
+      {
+        local: 'e2e/sessao-expirada.spec.ts:90',
+        arquivo: 'e2e/sessao-expirada.spec.ts',
+        titulo: 'ficha › abre a ficha',
+        erro: 'expect falhou',
+        soNoRetry: false,
+      },
+    ]);
+  });
+
+  it('relatório sem suites não tem falha', () => {
+    expect(falhasPlaywright({}, 'e2e')).toEqual([]);
+  });
+
+  it('lê os erros fora de teste', () => {
+    expect(errosGlobaisPlaywright(relatorioPw)).toEqual([
+      'global-setup: servidor não subiu',
+    ]);
+  });
+});
+
+describe('classificar e contarRepeticoes', () => {
+  it('nenhuma repetição que passou é quebrado; alguma é instável; sem repetição não decide', () => {
+    expect(classificar({ total: 5, passaram: 0 })).toBe('quebrado');
+    expect(classificar({ total: 5, passaram: 3 })).toBe('instavel');
+    expect(classificar({ total: 5, passaram: 5 })).toBe('instavel');
+    expect(classificar(undefined)).toBe('sem-repeticao');
+    expect(classificar({ total: 0, passaram: 0 })).toBe('sem-repeticao');
+  });
+
+  it('conta cada tentativa do --repeat-each pelo arquivo:linha', () => {
+    const rep: PwRelatorio = {
+      suites: [
+        {
+          title: 'a.spec.ts',
+          file: 'a.spec.ts',
+          specs: [
+            {
+              title: 't',
+              file: 'a.spec.ts',
+              line: 3,
+              tests: [
+                { status: 'expected', results: [{ status: 'passed' }] },
+                { status: 'unexpected', results: [{ status: 'failed' }] },
+                { status: 'unexpected', results: [{ status: 'timedOut' }] },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(contarRepeticoes(rep, 'e2e').get('e2e/a.spec.ts:3')).toEqual({
+      total: 3,
+      passaram: 1,
+    });
+  });
+});
+
+describe('achadoE2E', () => {
+  const [flaky, quebrado] = falhasPlaywright(relatorioPw, 'e2e');
+  const comando = [
+    'npm run build',
+    'npx playwright test -c playwright.prod.config.ts',
+  ];
+
+  it('a reprodução repete só aquele teste, sem retry, depois do preparo', () => {
+    const a = achadoE2E(quebrado, comando, { total: 5, passaram: 0 });
+    expect(a.reproducao).toEqual([
+      'npm run build',
+      'npx playwright test -c playwright.prod.config.ts e2e/sessao-expirada.spec.ts:90 --repeat-each=5 --retries=0',
+    ]);
+    expect(a.classe).toBe('quebrado');
+    expect(a.titulo).toBe(
+      'Patrulha: E2E quebrado em e2e/sessao-expirada.spec.ts:90',
+    );
+    expect(a.rotulos).toEqual(['patrulha', 'bug']);
+  });
+
+  it('flaky sem repetição continua instável; repetição que nunca passa vira quebrado', () => {
+    expect(achadoE2E(flaky, comando, undefined).classe).toBe('instavel');
+    expect(achadoE2E(flaky, comando, { total: 5, passaram: 0 }).classe).toBe(
+      'quebrado',
+    );
+    expect(achadoE2E(quebrado, comando, undefined).titulo).toContain(
+      'E2E com falha em',
+    );
+  });
+
+  it('a chave não muda quando o teste troca de linha nem de classe, e muda entre configurações', () => {
+    const outraLinha = { ...quebrado, local: 'e2e/sessao-expirada.spec.ts:95' };
+    const a = achadoE2E(quebrado, comando, { total: 5, passaram: 0 });
+    expect(
+      achadoE2E(outraLinha, comando, { total: 5, passaram: 2 }).chave,
+    ).toBe(a.chave);
+    expect(
+      achadoE2E(quebrado, ['npx playwright test'], undefined).chave,
+    ).not.toBe(a.chave);
+  });
+});
+
+describe('achadosVitest', () => {
+  it('um achado por caso que falhou e um por arquivo que nem carregou', () => {
+    const achados = achadosVitest(
+      {
+        testResults: [
+          {
+            name: '/repo/tests/integration/a.test.ts',
+            status: 'failed',
+            assertionResults: [
+              {
+                fullName: 'grupo caso "x"',
+                status: 'failed',
+                failureMessages: ['AssertionError'],
+              },
+              { fullName: 'ok', status: 'passed' },
+            ],
+          },
+          {
+            name: '/repo/tests/integration/b.test.ts',
+            status: 'failed',
+            message: 'Cannot find module',
+            assertionResults: [],
+          },
+          {
+            name: '/repo/tests/integration/c.test.ts',
+            status: 'passed',
+            assertionResults: [],
+          },
+        ],
+      },
+      '/repo',
+      'vitest.integracao.config.mts',
+    );
+    expect(achados.map((a) => a.reproducao[0])).toEqual([
+      'npx vitest run -c vitest.integracao.config.mts tests/integration/a.test.ts -t "grupo caso \\"x\\""',
+      'npx vitest run -c vitest.integracao.config.mts tests/integration/b.test.ts',
+    ]);
+    expect(achados[1].erro).toBe('Cannot find module');
+  });
+});
+
+describe('achadosAudit', () => {
+  it('só high e critical, em ordem de nome', () => {
+    const achados = achadosAudit({
+      vulnerabilities: {
+        zeta: { severity: 'critical', fixAvailable: true },
+        alfa: { severity: 'high', range: '<2.0.0', fixAvailable: false },
+        meio: { severity: 'moderate' },
+      },
+    });
+    expect(achados.map((a) => a.titulo)).toEqual([
+      'Patrulha: vulnerabilidade high em alfa (produção)',
+      'Patrulha: vulnerabilidade critical em zeta (produção)',
+    ]);
+  });
+});
+
+describe('achadoWorkflow', () => {
+  const run = (conclusion: string | null, dia: string) => ({
+    conclusion,
+    created_at: `2026-12-${dia}T10:00:00Z`,
+    html_url: `https://x/${dia}`,
+  });
+
+  it('conta as falhas seguidas desde a primeira, pulando o que ainda roda', () => {
+    const a = achadoWorkflow('Staging', [
+      run(null, '17'),
+      run('failure', '16'),
+      run('failure', '15'),
+      run('success', '14'),
+    ]);
+    expect(a?.oQue).toBe(
+      'As últimas 2 execuções na main falharam, desde 2026-12-15. A última: https://x/16',
+    );
+  });
+
+  it('último verde não é achado', () => {
+    expect(
+      achadoWorkflow('CI', [run('success', '17'), run('failure', '16')]),
+    ).toBeNull();
+    expect(achadoWorkflow('CI', [])).toBeNull();
+  });
+});
+
+describe('achadosJobs', () => {
+  it('job que falhou sem relatório vira achado; com relatório, o relatório já fala por ele', () => {
+    const achados = achadosJobs(
+      {
+        build: { result: 'failure' },
+        'e2e-dev': { result: 'failure' },
+        estado: { result: 'success' },
+      },
+      new Set(['e2e-dev']),
+    );
+    expect(achados.map((a) => a.titulo)).toEqual([
+      'Patrulha: o job build terminou em failure sem relatório',
+    ]);
+  });
+});
+
+describe('limparErro', () => {
+  it('corta erro longo', () => {
+    const e = limparErro('x'.repeat(2000));
+    expect(e.length).toBeLessThan(1600);
+    expect(e.endsWith('[…cortado]')).toBe(true);
+  });
+});
+
+describe('planejar', () => {
+  const achado: Achado = {
+    chave: 'abcdef012345',
+    titulo: 'Patrulha: E2E instável em e2e/a.spec.ts:3',
+    oQue: 'x',
+    reproducao: ['npx playwright test e2e/a.spec.ts:3'],
+    rotulos: ['patrulha', 'flaky'],
+  };
+
+  it('achado novo cria uma issue com a chave no corpo', () => {
+    const [acao] = planejar([achado], [], rodada);
+    expect(acao.acao).toBe('criar');
+    expect(chaveDaIssue(acao.corpo)).toBe('abcdef012345');
+    expect(acao.corpo).toContain(
+      '- Vista em 1 rodada; primeira em 2026-12-18, última em 2026-12-18.',
+    );
+  });
+
+  it('achado repetido na mesma rodada vira uma ação só', () => {
+    expect(planejar([achado, { ...achado }], [], rodada)).toHaveLength(1);
+  });
+
+  it('achado já aberto atualiza a issue, troca o título e conta a rodada uma vez por dia', () => {
+    const corpo = formatarCorpo(
+      achado,
+      { data: '2026-12-15', runUrl: 'u' },
+      2,
+      '2026-12-14',
+    );
+    const aberta: IssueAberta = { number: 42, title: 'antigo', body: corpo };
+    const quebrado = {
+      ...achado,
+      titulo: 'Patrulha: E2E quebrado em e2e/a.spec.ts:3',
+    };
+    const [acao] = planejar([quebrado], [aberta], rodada);
+    expect(acao).toMatchObject({
+      acao: 'atualizar',
+      numero: 42,
+      titulo: quebrado.titulo,
+    });
+    expect(acao.corpo).toContain(
+      '- Vista em 3 rodadas; primeira em 2026-12-14, última em 2026-12-18.',
+    );
+
+    const mesmoDia: IssueAberta = { number: 42, title: 'x', body: acao.corpo };
+    const [deNovo] = planejar([quebrado], [mesmoDia], rodada);
+    expect(deNovo.corpo).toContain('- Vista em 3 rodadas;');
+  });
+
+  it('rodar o plano duas vezes sobre o resultado não cria issue nova (idempotente)', () => {
+    const primeira = planejar([achado], [], rodada);
+    const abertas = primeira.map((a, i) => ({
+      number: i + 1,
+      title: 't',
+      body: a.corpo,
+    }));
+    expect(
+      planejar([achado], abertas, rodada).every((a) => a.acao === 'atualizar'),
+    ).toBe(true);
+  });
+
+  it('issue aberta cujo achado sumiu não recebe ação (fechar é de quem corrige)', () => {
+    const aberta: IssueAberta = {
+      number: 7,
+      title: 't',
+      body: '<!-- patrulha:chave=111111111111 -->',
+    };
+    expect(planejar([], [aberta], rodada)).toEqual([]);
+  });
+
+  it('crase tripla no erro não quebra o bloco de código do corpo', () => {
+    const corpo = formatarCorpo(
+      { ...achado, erro: 'a ``` b' },
+      rodada,
+      1,
+      rodada.data,
+    );
+    expect(corpo).toContain("a ''' b");
+  });
+});
+
+describe('formatarResumo', () => {
+  it('noite limpa diz que não há achado', () => {
+    expect(formatarResumo([], [], true)).toContain('Noite limpa');
+  });
+
+  it('ensaio avisa que não tocou em issue', () => {
+    const a: Achado = {
+      chave: 'c',
+      titulo: 'Patrulha: x | y',
+      oQue: '',
+      reproducao: [],
+      rotulos: [],
+    };
+    const resumo = formatarResumo(
+      [a],
+      [{ acao: 'atualizar', chave: 'c', numero: 9, titulo: 't', corpo: '' }],
+      false,
+    );
+    expect(resumo).toContain('ensaio');
+    expect(resumo).toContain('| x \\| y | — | atualiza #9 |');
+  });
+});
