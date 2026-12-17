@@ -59,14 +59,16 @@ Quando mais de uma regra casa, vale a primeira da lista (a mais específica): `s
 
 ### Exceções pelo conteúdo (ADR-121)
 
-Dois caminhos sensíveis descem para **classe 1** quando o conteúdo no merge-base e no head (objetos git) prova
-uma mudança estreita (`scripts/release/conteudo-sensivel-lib.ts`). Qualquer outra mudança no arquivo, ou par de
-conteúdos ausente, segue classe 3.
+Dois caminhos sensíveis descem para **classe 1** quando o conteúdo no merge-base e no head prova uma mudança
+estreita (`scripts/release/conteudo-sensivel-lib.ts`). Qualquer outra mudança no arquivo, ou par de conteúdos
+ausente, segue classe 3. No CI os dois lados são objetos git. Rodado à mão sem `--head`, o head é o arquivo na
+pasta de trabalho, ainda sem commit; use `npm run check:risco -- --base <sha> --head HEAD` para julgar o commit
+como o CI julga.
 
 | Regra | Arquivo | Só desce quando |
 | --- | --- | --- |
-| `cifra-lista-acrescida` | `reencrypt-clinical-data.ts` | só há linhas novas no import de `./schema` e em `CIPHERED_TABLES`, nas formas fixas, cada item segue `{ name, table, key, columns }` sem chave repetida nem diretiva nova, e cada tabela citada é um `pgTable` do `schema.ts`, lido pela árvore do TypeScript, com nome igual ao `name` e fora de identidade, auth ou auditoria; cada coluna nova é `text` livre, sem chave, vínculo, índice cego, contato ou nome |
-| `lint-endurecido` | `biome.json` | só saem caminhos literais (sem curinga nem `!`) do `includes` de overrides de relaxamento (`warn`/`off`), sobrando ao menos um, e o arquivo retirado cai numa regra `error` igual ou mais estrita |
+| `cifra-lista-acrescida` | `reencrypt-clinical-data.ts` | só há linhas novas no import de `./schema` e em `CIPHERED_TABLES`, nas formas fixas, cada item segue `{ name, table, key, columns }` sem chave repetida nem diretiva nova, e cada tabela citada é um `pgTable` do `schema.ts`, lido pela árvore do TypeScript, com nome igual ao `name` e fora de identidade, auth ou auditoria; cada coluna nova é `text` livre, sem chave, vínculo, índice cego, contato ou nome, com a propriedade de `columns` igual ao nome da coluna, e a `key` nova é coluna com `.primaryKey()` |
+| `lint-endurecido` | `biome.json` | só saem caminhos literais (sem curinga nem `!`) do `includes` de overrides de relaxamento (`warn`/`off`), sobrando ao menos um, e o arquivo retirado cai numa regra `error` igual ou mais estrita (limites numéricos iguais ou menores, demais opções iguais) |
 
 ### Migração
 

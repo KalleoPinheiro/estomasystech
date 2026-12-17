@@ -33,10 +33,10 @@ const RECIFRA_BASE = fixture('recifra-pr1119-base.ts.txt');
 const RECIFRA_HEAD = fixture('recifra-pr1119-head.ts.txt');
 const SCHEMA = fixture('schema-pr1119-head.ts.txt');
 /** Schema com a tabela clínica fictícia das entradas novas dos testes. */
-const SCHEMA_COM_FOTOS = `${SCHEMA}\nexport const woundPhotos = pgTable(\n  'wound_photos',\n  { id: uuid('id'), caption: text('caption') },\n);\n`;
+const SCHEMA_COM_FOTOS = `${SCHEMA}\nexport const woundPhotos = pgTable(\n  'wound_photos',\n  { id: uuid('id').primaryKey(), caption: text('caption') },\n);\n`;
 /** Schema mínimo para as propriedades de muitas sementes: só o que a entrada nova cita (ler o real 200 vezes é lento). */
 const SCHEMA_MINIMO =
-  "import { pgTable, text, uuid } from 'drizzle-orm/pg-core';\nexport const woundPhotos = pgTable(\n  'wound_photos',\n  { id: uuid('id'), caption: text('caption') },\n);\n";
+  "import { pgTable, text, uuid } from 'drizzle-orm/pg-core';\nexport const woundPhotos = pgTable(\n  'wound_photos',\n  { id: uuid('id').primaryKey(), caption: text('caption') },\n);\n";
 const BIOME_BASE = fixture('biome-pr1116-base.json.txt');
 const BIOME_HEAD = fixture('biome-pr1116-head.json.txt');
 
@@ -614,7 +614,7 @@ describe('exceção por conteúdo · brechas achadas na revisão (ADR-121)', () 
   });
 
   it('Dado pgTable novo de tabela clínica com nome próprio, Quando julga, Então desce de classe', () => {
-    const schema = `${SCHEMA}\nexport const staffDirectory = pgTable(\n  'staff_directory',\n  { id: uuid('id'), role: text('role') },\n);\n`;
+    const schema = `${SCHEMA}\nexport const staffDirectory = pgTable(\n  'staff_directory',\n  { id: uuid('id').primaryKey(), role: text('role') },\n);\n`;
     const soRole = comApelido.replace(
       'columns: { role: staffDirectory.role, emailHash: staffDirectory.emailHash },',
       'columns: { role: staffDirectory.role },',
@@ -1035,7 +1035,7 @@ describe('exceção por conteúdo · brechas da revisão rodada 3 (ADR-121)', ()
       ['  woundPhotos,'],
     );
   const schemaFotos = (campos: string, extra = '') =>
-    `${SCHEMA}\nexport const woundPhotos = pgTable(\n  'wound_photos',\n  { id: uuid('id'), ${campos} },${extra}\n);\n`;
+    `${SCHEMA}\nexport const woundPhotos = pgTable(\n  'wound_photos',\n  { id: uuid('id').primaryKey(), ${campos} },${extra}\n);\n`;
 
   it('Dado índice cego, vínculo ou nome de tabela permitida na lista, Quando julga, Então não desce de classe', () => {
     const entradaPatients = (colunas: string) =>

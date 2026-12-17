@@ -34,13 +34,14 @@ De 15 nov a 16 dez, 43 de 154 PRs pararam no clique de classe 3 (mediana de 39 m
 ## Decisão
 
 O caminho continua sensível. O classificador lê o conteúdo do arquivo no merge-base (o mesmo ponto do diff) e no
-head, ambos como objeto git, e desce o arquivo para **classe 1** só quando prova uma destas formas exatas. Fora
-delas, classe 3, como hoje.
+head, e desce o arquivo para **classe 1** só quando prova uma destas formas exatas. Fora delas, classe 3, como
+hoje. No CI o head vem de `--head` e os dois lados são objetos git. Rodado à mão sem `--head`, o lado do head é o
+arquivo na pasta de trabalho, ainda sem commit; para julgar o commit como o CI julga, passe `--head HEAD`.
 
 | Regra | Arquivo | Condição (todas) |
 | --- | --- | --- |
-| `cifra-lista-acrescida` | `src/infrastructure/persistence/drizzle/reencrypt-clinical-data.ts` | Fora do bloco `import { … } from './schema';` e da lista `CIPHERED_TABLES`, o texto é idêntico. Dentro deles, nenhuma linha da base muda ou sai (só inserção). Linha nova no import é um nome por linha, sem `as`. Linha nova na lista é uma das formas fixas (`{`, `},`, `name: 'snake_case',`, `table: ident,`, `key: tabela.coluna,`, `chave: tabela.coluna,`, `columns: { … }` só de pares assim, comentário `//`), sem caractere de controle nem separador de linha invisível (`\r`, U+2028, U+2029). O head, lido pela árvore do TypeScript (sem executar), parseia sem erro e cada item de `CIPHERED_TABLES` é `{ name: 'literal', table: T, key: T.c, columns: { k: T.c, … } }`, sem chave repetida, espalhamento ou coluna de outra tabela. O arquivo não ganha comentário-diretiva (`@ts-`, `biome-ignore`, `eslint`, `///`). Cada tabela citada pelas linhas novas é declarada no `schema.ts` do head, também lido pela árvore, uma única vez como `export const t = pgTable('nome', …)`: chamada nua ao `pgTable` importado de `drizzle-orm/pg-core` sem apelido nem redeclaração, nome literal igual ao `name` do item, e todo outro uso de `t` no schema só lê (`t.coluna`, `typeof t`). Nem as linhas novas nem o nome SQL citam identidade, auth, token, MFA, sessão, auditoria, consentimento ou infraestrutura (`user`, `account`, `auth`, `token`, `mfa`, `session`, `password`, `secret`, `audit`, `consent`, `ratelimit`, `jobrun`, `release`, `clinics`). |
-| `lint-endurecido` | `biome.json` | Base e head são JSONC legível, com o mesmo número de overrides. A única diferença é a retirada de caminhos **literais** (sem `!` nem curinga; colchete só escapado, como `\\[id\\]`) do `includes` de overrides **de relaxamento** (só `includes` e `linter.rules`, nenhuma regra em `error` nem `enabled: true`), na mesma ordem, sobrando ao menos uma positiva. Para cada regra do override, a regra no `linter.rules` de cima está em `error` com limites numéricos iguais ou menores, e nenhum override anterior que mexe na mesma regra pode casar com um arquivo retirado (glob lido por cima: padrão que o classificador não entende conta como casando). |
+| `cifra-lista-acrescida` | `src/infrastructure/persistence/drizzle/reencrypt-clinical-data.ts` | Fora do bloco `import { … } from './schema';` e da lista `CIPHERED_TABLES`, o texto é idêntico. Dentro deles, nenhuma linha da base muda ou sai (só inserção). Linha nova no import é um nome por linha, sem `as`. Linha nova na lista é uma das formas fixas (`{`, `},`, `name: 'snake_case',`, `table: ident,`, `key: tabela.coluna,`, `chave: tabela.coluna,`, `columns: { … }` só de pares assim, comentário `//`), sem caractere de controle nem separador de linha invisível (`\r`, U+2028, U+2029). O head, lido pela árvore do TypeScript (sem executar), parseia sem erro e cada item de `CIPHERED_TABLES` é `{ name: 'literal', table: T, key: T.c, columns: { c: T.c, … } }`, com o nome de cada propriedade de `columns` igual ao da coluna citada, sem chave repetida, espalhamento ou coluna de outra tabela. A `key` de item novo é coluna declarada com `.primaryKey()`. O arquivo não ganha comentário-diretiva (`@ts-`, `biome-ignore`, `eslint`, `///`). Cada tabela citada pelas linhas novas é declarada no `schema.ts` do head, também lido pela árvore, uma única vez como `export const t = pgTable('nome', …)`: chamada nua ao `pgTable` importado de `drizzle-orm/pg-core` sem apelido nem redeclaração, nome literal igual ao `name` do item, e todo outro uso de `t` no schema só lê (`t.coluna`, `typeof t`). Nem as linhas novas nem o nome SQL citam identidade, auth, token, MFA, sessão, auditoria, consentimento ou infraestrutura (`user`, `account`, `auth`, `token`, `mfa`, `session`, `password`, `secret`, `audit`, `consent`, `ratelimit`, `jobrun`, `release`, `clinics`). |
+| `lint-endurecido` | `biome.json` | Base e head são JSONC legível, com o mesmo número de overrides. A única diferença é a retirada de caminhos **literais** (sem `!` nem curinga; colchete só escapado, como `\\[id\\]`) do `includes` de overrides **de relaxamento** (só `includes` e `linter.rules`, nenhuma regra em `error` nem `enabled: true`), na mesma ordem, sobrando ao menos uma positiva. Para cada regra do override, a regra no `linter.rules` de cima está em `error` com limites numéricos iguais ou menores e as demais opções iguais, e nenhum override anterior que mexe na mesma regra pode casar com um arquivo retirado (glob lido por cima: padrão que o classificador não entende conta como casando). |
 
 A classe da PR continua sendo a maior entre os arquivos: a mesma PR com outro caminho sensível segue classe 3.
 `stryker.config.json`, configs do Vitest e do Playwright e os outros arquivos de cifra ficam como estão.
@@ -94,6 +95,18 @@ A terceira e última rodada achou mais quatro, com reprodução executada, e tod
 9. Config do Biome aninhada (`src/x/biome.jsonc` com `"root": false`) afrouxava o lint em classe 1. Agora qualquer
    `biome.json`/`biome.jsonc`, em qualquer pasta, é caminho do portão (classe 3).
 10. O leitor de JSONC tirava `,` antes de `]`/`}` também dentro de string. Agora string com isso não desce de classe.
+
+A revisão automática do PR 1126 achou mais cinco, todos reproduzidos e convertidos em teste:
+
+11. Termos de contato em português (`celular`, `contato`, `whatsapp`) não estavam na lista de nomes de coluna
+    barrados. Agora estão.
+12. `key:` podia apontar para uma coluna que aceita nulo (por exemplo `signedPdf`), e o cursor da recifragem
+    pularia linhas. Agora a chave nova tem de ser uma coluna com `.primaryKey()` na declaração da tabela.
+13. `columns` aceitava `signerCertSerial: tabela.signerCertSubject`: o nome lido não era a coluna recifrada.
+    Agora o nome da propriedade tem de ser o nome da coluna citada.
+14. Uma opção não numérica maior na raiz (como uma lista `allow` do `noConsole`) afrouxava o arquivo retirado.
+    Agora opção não numérica tem de ser igual na raiz e no override.
+15. Um JSONC quebrado (`{ /*`) fazia o leitor lançar erro em vez de responder classe 3. Agora responde classe 3.
 
 ## Risco aceito
 

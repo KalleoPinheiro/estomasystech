@@ -36,6 +36,8 @@ const FECHA_IMPORT = "} from './schema';";
 const ABRE_LISTA = 'export const CIPHERED_TABLES: readonly CipheredTable[] = [';
 const FECHA_LISTA = '];';
 
+/** Comentário de linha inteira: não referencia nada. */
+const COMENTARIO = /^ +\/\/ /;
 /** Identificador do import: uma linha, um nome. */
 const LINHA_IMPORT = /^ {2}[A-Za-z_]\w*,$/;
 const IDENT = '[A-Za-z_]\\w*';
@@ -52,7 +54,7 @@ const LINHAS_DA_LISTA: readonly RegExp[] = [
   new RegExp(`^ +key: ${COLUNA},$`),
   new RegExp(`^ +${PAR_COLUNA},$`),
   new RegExp(`^ +columns: \\{ ${PAR_COLUNA}(?:, ${PAR_COLUNA})* \\},$`),
-  /^ +\/\/ .*$/,
+  COMENTARIO,
 ];
 /**
  * Caractere de controle, fim de linha que o `split('\n')` não vê (`\r`, U+2028, U+2029) ou formatação invisível:
@@ -87,7 +89,7 @@ export function linhasInseridas(base: readonly string[], head: readonly string[]
   const novas: string[] = [];
   let j = 0;
   for (const linha of head) {
-    if (j < base.length && linha === base[j]) j++;
+    if (linha === base[j]) j++;
     else novas.push(linha);
   }
   return j === base.length ? novas : null;
@@ -95,32 +97,31 @@ export function linhasInseridas(base: readonly string[], head: readonly string[]
 
 const fatia = (linhas: readonly string[], [ini, fim]: [number, number]) => linhas.slice(ini, fim + 1);
 const fora = (linhas: readonly string[], a: [number, number], b: [number, number]) => [
-  ...linhas.slice(0, a[0]),
-  '\u0000',
-  ...linhas.slice(a[1] + 1, b[0]),
-  '\u0000',
-  ...linhas.slice(b[1] + 1),
+  linhas.slice(0, a[0]),
+  linhas.slice(a[1] + 1, b[0]),
+  linhas.slice(b[1] + 1),
 ];
+const igual = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** Comentário não referencia nada; as outras formas não podem citar tabela de identidade, auth ou auditoria. */
-const linhaDaListaAceita = (l: string): boolean =>
+export const linhaDaListaAceita = (l: string): boolean =>
   !CARACTERE_PERIGOSO.test(l) &&
   LINHAS_DA_LISTA.some((r) => r.test(l)) &&
-  (/^ +\/\/ /.test(l) || !IDENT_PROIBIDO.test(l));
+  (COMENTARIO.test(l) || !IDENT_PROIBIDO.test(l));
 
-const linhaDeImportAceita = (l: string): boolean =>
+export const linhaDeImportAceita = (l: string): boolean =>
   !CARACTERE_PERIGOSO.test(l) && LINHA_IMPORT.test(l) && !IDENT_PROIBIDO.test(l);
 
 /** Tabelas citadas pelas linhas novas: o nome do import, o `table:` e o prefixo de cada `tabela.coluna`. */
 export function tabelasCitadas(novas: readonly string[]): string[] {
   const nomes = new Set<string>();
   for (const l of novas) {
-    if (/^ +\/\/ /.test(l)) continue;
+    if (COMENTARIO.test(l)) continue;
     const imp = /^ {2}([A-Za-z_]\w*),$/.exec(l);
     if (imp?.[1]) nomes.add(imp[1]);
     const tab = /^ +table: ([A-Za-z_]\w*),$/.exec(l);
     if (tab?.[1]) nomes.add(tab[1]);
-    for (const m of l.matchAll(/([A-Za-z_]\w*)\.[A-Za-z_]\w*/g)) if (m[1]) nomes.add(m[1]);
+    for (const [, tabela] of l.matchAll(/([A-Za-z_]\w*)\./g)) nomes.add(String(tabela));
   }
   return [...nomes].sort();
 }
@@ -128,8 +129,8 @@ export function tabelasCitadas(novas: readonly string[]): string[] {
 /* ---------- Leitura pela árvore do TypeScript (revisão rodada 2) ---------- */
 
 /** Árvore do arquivo, só se ele parseia sem erro de sintaxe; não executa nada. */
-function arvore(texto: string, nome: string): ts.SourceFile | null {
-  const sf = ts.createSourceFile(nome, texto, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+function arvore(texto: string): ts.SourceFile | null {
+  const sf = ts.createSourceFile('arquivo.ts', texto, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const diag = (sf as unknown as { parseDiagnostics?: readonly unknown[] }).parseDiagnostics;
   return diag && diag.length === 0 ? sf : null;
 }
@@ -196,7 +197,7 @@ function referenciaSoLeitura(id: ts.Identifier): boolean {
  * composta (`pgTable(...) && userAccounts`), a declaração comentada e a troca de colunas por atribuição.
  */
 export function tabelaSqlNoSchema(schema: string, ident: string): string | null {
-  const sf = arvore(schema, 'schema.ts');
+  const sf = arvore(schema);
   const chamada = sf ? chamadaDaTabela(sf, ident) : null;
   const nome = chamada?.arguments[0];
   return nome && ts.isStringLiteral(nome) ? nome.text : null;
@@ -236,7 +237,7 @@ function declaracoesDe(sf: ts.SourceFile, nome: string): number {
 }
 
 /** Coluna que não pode ser cifrada: chave, vínculo, índice cego, contato ou nome (a busca e o login dependem dela). */
-const COLUNA_PROIBIDA = /(^id$|id$|_id$|hash|email|phone|telefone|token|password|secret|name$|_name$|^name|nome)/i;
+const COLUNA_PROIBIDA = /(id$|hash|email|phone|telefone|celular|contato|whatsapp|token|password|secret|name|nome)/i;
 /** Métodos aceitos depois de `text('coluna')`: nada de `references`, `primaryKey`, `unique`. */
 const METODOS_DE_COLUNA = new Set(['notNull', 'default']);
 
@@ -247,7 +248,7 @@ const METODOS_DE_COLUNA = new Set(['notNull', 'default']);
  * Fecha a coluna errada numa tabela permitida (revisão rodada 3).
  */
 export function colunaCifravel(schema: string, tabela: string, coluna: string): boolean {
-  const sf = arvore(schema, 'schema.ts');
+  const sf = arvore(schema);
   return sf !== null && colunaCifravelNa(sf, tabela, coluna);
 }
 
@@ -276,6 +277,34 @@ function colunaCifravelNa(sf: ts.SourceFile, tabela: string, coluna: string): bo
   return !usada;
 }
 
+/**
+ * `true` só se `tabela.coluna` é, no schema, uma coluna da própria tabela com `.primaryKey()` na cadeia. A recifragem
+ * pagina por ela (`gt(chave, último)`): chave que pode ser nula ou repetida pularia linhas (revisão do PR 1126).
+ */
+export function chaveDeCursor(schema: string, tabela: string, coluna: string): boolean {
+  const sf = arvore(schema);
+  const campos = sf ? chamadaDaTabela(sf, tabela)?.arguments[1] : undefined;
+  if (!campos || !ts.isObjectLiteralExpression(campos)) return false;
+  const achadas = campos.properties.filter((p) => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === coluna);
+  const prop = achadas.length === 1 ? achadas[0] : undefined;
+  let e = prop && ts.isPropertyAssignment(prop) ? prop.initializer : undefined;
+  while (e && ts.isCallExpression(e) && ts.isPropertyAccessExpression(e.expression)) {
+    if (e.expression.name.text === 'primaryKey') return true;
+    e = e.expression.expression;
+  }
+  return false;
+}
+
+/** Pares `tabela.coluna` das linhas `key:` novas: a coluna pela qual a recifragem pagina. */
+export function chavesNovas(novas: readonly string[]): [string, string][] {
+  const pares: [string, string][] = [];
+  for (const l of novas) {
+    const m = /^ +key: ([A-Za-z_]\w*)\.([A-Za-z_]\w*),$/.exec(l);
+    if (m) pares.push([String(m[1]), String(m[2])]);
+  }
+  return pares;
+}
+
 /** `nome` importado de `drizzle-orm/pg-core` sem apelido. */
 function importadoDoDrizzle(sf: ts.SourceFile, nome: string): boolean {
   let achou = 0;
@@ -299,10 +328,8 @@ function importadoDoDrizzle(sf: ts.SourceFile, nome: string): boolean {
 export function colunasNovas(novas: readonly string[]): [string, string][] {
   const pares: [string, string][] = [];
   for (const l of novas) {
-    if (/^ +\/\/ /.test(l) || /^ +key: /.test(l)) continue;
-    for (const m of l.matchAll(/[A-Za-z_]\w*: ([A-Za-z_]\w*)\.([A-Za-z_]\w*)/g)) {
-      if (m[1] && m[2]) pares.push([m[1], m[2]]);
-    }
+    if (COMENTARIO.test(l) || /^ +key: /.test(l)) continue;
+    for (const [, t, c] of l.matchAll(/\w: ([A-Za-z_]\w*)\.([A-Za-z_]\w*)/g)) pares.push([String(t), String(c)]);
   }
   return pares;
 }
@@ -350,8 +377,8 @@ const colunaDe = (e: ts.Expression | undefined, tabela: string): boolean =>
  * colunas já cifradas. As diretivas do HEAD têm de ser as mesmas da base. `null` se algo foge disso.
  */
 export function entradasDaLista(base: string, texto: string): EntradaDaLista[] | null {
-  const sf = arvore(texto, 'reencrypt.ts');
-  if (!sf || diretivas(texto).join('\n') !== diretivas(base).join('\n')) return null;
+  const sf = arvore(texto);
+  if (!sf || !igual(diretivas(texto), diretivas(base))) return null;
   let lista: ts.ArrayLiteralExpression | null = null;
   let listas = 0;
   let importOk = true;
@@ -387,7 +414,10 @@ function entradaDe(el: ts.ObjectLiteralExpression): EntradaDaLista | null {
   if (!nome || !ts.isStringLiteral(nome) || !tabela || !ts.isIdentifier(tabela)) return null;
   if (!colunaDe(p.get('key'), tabela.text) || !colunas || !ts.isObjectLiteralExpression(colunas)) return null;
   const cols = propriedades(colunas);
-  const ok = !!cols && cols.size > 0 && [...cols.values()].every((c) => colunaDe(c, tabela.text));
+  const ok =
+    !!cols &&
+    cols.size > 0 &&
+    [...cols].every(([k, c]) => colunaDe(c, tabela.text) && ts.isPropertyAccessExpression(c) && c.name.text === k);
   return ok ? { nome: nome.text, tabela: tabela.text } : null;
 }
 
@@ -404,9 +434,7 @@ export function listaDeCifraSoAcrescida(base: string, head: string, schema: stri
   const bl = regiao(b, abreLista, FECHA_LISTA);
   const hl = regiao(h, abreLista, FECHA_LISTA);
   if (!bi || !hi || !bl || !hl || bi[1] >= bl[0] || hi[1] >= hl[0]) return false;
-  const restoB = fora(b, bi, bl);
-  const restoH = fora(h, hi, hl);
-  if (restoB.length !== restoH.length || restoB.some((l, i) => l !== restoH[i])) return false;
+  if (!igual(fora(b, bi, bl), fora(h, hi, hl))) return false;
   const noImport = linhasInseridas(fatia(b, bi), fatia(h, hi));
   const naLista = linhasInseridas(fatia(b, bl), fatia(h, hl));
   if (noImport === null || naLista === null) return false;
@@ -416,7 +444,9 @@ export function listaDeCifraSoAcrescida(base: string, head: string, schema: stri
   return tabelasCitadas([...noImport, ...naLista]).every((t) => {
     const sql = schema === null ? null : tabelaSqlNoSchema(schema, t);
     return sql !== null && !IDENT_PROIBIDO.test(sql) && entradas.every((e) => e.tabela !== t || e.nome === sql);
-  }) && colunasNovas([...noImport, ...naLista]).every(([t, c]) => schema !== null && colunaCifravel(schema, t, c));
+  }) &&
+    colunasNovas([...noImport, ...naLista]).every(([t, c]) => schema !== null && colunaCifravel(schema, t, c)) &&
+    chavesNovas(naLista).every(([t, c]) => schema !== null && chaveDeCursor(schema, t, c));
 }
 
 /* ---------- Lint endurecido no biome.json ---------- */
@@ -443,12 +473,17 @@ const chavesSo = (o: Record<string, unknown>, permitidas: readonly string[]) =>
   Object.keys(o).every((k) => permitidas.includes(k));
 
 /** Override só com `includes` e `linter.rules`, que só afrouxa (nenhum `error` nem `enabled: true`). */
-export function overrideDeRelaxamento(o: unknown): boolean {
+export function overrideDeRelaxamento(o: unknown): o is Override {
   if (!objeto(o) || !chavesSo(o, ['includes', 'linter']) || !objeto(o.linter) || !chavesSo(o.linter, ['rules'])) {
     return false;
   }
   const n = niveis(o.linter.rules, { estritos: 0, frouxos: 0 });
   return n.estritos === 0 && n.frouxos > 0;
+}
+
+interface Override {
+  includes?: unknown;
+  linter: { rules?: unknown };
 }
 
 interface Regra {
@@ -465,8 +500,8 @@ export function regrasDe(rules: unknown): Map<string, Regra> | null {
     if (!objeto(regras)) return null;
     for (const [nome, cfg] of Object.entries(regras)) {
       if (typeof cfg === 'string' && NIVEIS.has(cfg)) mapa.set(`${grupo}.${nome}`, { nivel: cfg, opcoes: {} });
-      else if (objeto(cfg) && typeof cfg.level === 'string' && NIVEIS.has(cfg.level))
-        mapa.set(`${grupo}.${nome}`, { nivel: cfg.level, opcoes: objeto(cfg.options) ? cfg.options : {} });
+      else if (objeto(cfg) && NIVEIS.has(cfg.level as string))
+        mapa.set(`${grupo}.${nome}`, { nivel: cfg.level as string, opcoes: objeto(cfg.options) ? cfg.options : {} });
       else return null;
     }
   }
@@ -475,13 +510,14 @@ export function regrasDe(rules: unknown): Map<string, Regra> | null {
 
 /**
  * Quem sai do override passa a seguir a regra de cima. Só é endurecer se a regra de cima está em `error` com
- * limites numéricos (`maxAllowedComplexity`, `maxLines`...) iguais ou menores que os do override.
+ * limites numéricos (`maxAllowedComplexity`, `maxLines`...) iguais ou menores que os do override e as demais opções
+ * iguais (uma lista `allow` maior na raiz afrouxaria; revisão do PR 1126).
  */
 function regraDeCimaMaisEstrita(doOverride: Regra, deCima: Regra | undefined): boolean {
   if (deCima?.nivel !== 'error') return false;
   return Object.entries(doOverride.opcoes).every(([k, v]) => {
-    if (typeof v !== 'number') return true;
     const limite = deCima.opcoes[k];
+    if (typeof v !== 'number') return igual(limite, v);
     return typeof limite === 'number' && limite <= v;
   });
 }
@@ -513,7 +549,7 @@ const strings = (v: unknown): string[] | null =>
  * anterior passaria a valer para o arquivo).
  */
 function saidaEndurece(raiz: Record<string, unknown>, overrides: readonly unknown[], i: number, removidos: readonly string[]) {
-  const doOverride = objeto(overrides[i]) && objeto(overrides[i].linter) ? regrasDe(overrides[i].linter.rules) : null;
+  const doOverride = regrasDe((overrides[i] as Override).linter.rules);
   const deCima = objeto(raiz.linter) ? regrasDe(raiz.linter.rules) : null;
   if (!doOverride || !deCima || doOverride.size === 0) return false;
   for (const [nome, regra] of doOverride) if (!regraDeCimaMaisEstrita(regra, deCima.get(nome))) return false;
@@ -533,14 +569,14 @@ function saidaEndurece(raiz: Record<string, unknown>, overrides: readonly unknow
 export const CAMINHO_LITERAL = /^(?:[^*?{}![\]\\]|\\[[\]])+$/;
 
 /**
- * Entradas tiradas de `base` para chegar a `head` (na mesma ordem), já sem o escape, se todas forem caminhos
+ * Entradas tiradas de `base` para chegar a `head` (na mesma ordem), se todas forem caminhos
  * literais (sem `!` nem curinga: um glob tirado poderia esconder arquivos que outro override pega) e
  * sobrar ao menos uma positiva: `includes` só de negações poderia valer para o resto do projeto.
  */
 function positivasRemovidas(base: readonly string[], head: readonly string[]): string[] | null {
   const removidas = linhasInseridas(head, base);
   if (removidas === null || !removidas.every((e) => CAMINHO_LITERAL.test(e))) return null;
-  return head.some((e) => !e.startsWith('!')) ? removidas.map((e) => e.replace(/\\([[\]])/g, '$1')) : null;
+  return head.some((e) => !e.startsWith('!')) ? removidas : null;
 }
 
 /**
@@ -552,25 +588,22 @@ export function virgulaAntesDeFechoEmString(texto: string): boolean {
   return [...semComentario.matchAll(/"(?:[^"\\]|\\.)*"/g)].some((m) => /,\s*[\]}]/.test(m[0]));
 }
 
-const igual = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
-
 /** `true` só quando o HEAD é a base com arquivos positivos tirados do `includes` de overrides de relaxamento. */
 export function lintSoEndurecido(base: string, head: string): boolean {
-  if (virgulaAntesDeFechoEmString(base) || virgulaAntesDeFechoEmString(head)) return false;
   let b: unknown;
   let h: unknown;
   try {
+    if (virgulaAntesDeFechoEmString(base) || virgulaAntesDeFechoEmString(head)) return false;
     b = parseJsonc(base.replace(/^\uFEFF/, ''));
     h = parseJsonc(head.replace(/^\uFEFF/, ''));
   } catch {
     return false;
   }
   if (!objeto(b) || !objeto(h) || !Array.isArray(b.overrides) || !Array.isArray(h.overrides)) return false;
-  if (b.overrides.length !== h.overrides.length) return false;
   const esperado = { ...b, overrides: [...b.overrides] };
   for (const [i, ob] of b.overrides.entries()) {
     const oh: unknown = h.overrides[i];
-    if (!overrideDeRelaxamento(ob) || !objeto(oh) || !objeto(ob)) continue;
+    if (!overrideDeRelaxamento(ob) || !objeto(oh)) continue;
     const antes = strings(ob.includes);
     const depois = strings(oh.includes);
     const removidos = antes && depois ? positivasRemovidas(antes, depois) : null;
