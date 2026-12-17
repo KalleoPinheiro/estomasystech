@@ -18,6 +18,7 @@ import {
   LIMITE_ITENS_REVISAR,
   lerRisco,
   montarResumo,
+  mudaOJuiz,
   prDoAssunto,
   regraDeControle,
   situacao,
@@ -469,6 +470,91 @@ describe('resumo da release · montagem e texto', () => {
         '2 commits na main de v0.18.0 até `ffffffff`.',
       ].join('\n'),
     );
+  });
+
+  it('Dado um commit que muda o classificador, Quando monta, Então todo commit seguinte entra como não classificado', () => {
+    // Revisão rodada 3: uma regra de produto nova tira o clique no PR e o juiz da publicação anterior nem a vê.
+    const juiz = risco(['scripts/release/classificar-risco-lib.ts']);
+    const r = montarResumo('v1', 'f'.repeat(40), [
+      { ...commit(1, codigo), arquivos: ['src/app/a.ts'] },
+      {
+        ...commit(2, juiz),
+        arquivos: ['scripts/release/classificar-risco-lib.ts'],
+      },
+      {
+        ...commit(3, codigo),
+        arquivos: ['src/lib/consent/gate.ts', '.changeset/x.md'],
+      },
+      commit(4, codigo),
+    ]);
+    expect(
+      r.itens.map((i) => [
+        i.pr,
+        i.situacao,
+        i.juizMudouEm?.slice(0, 2) ?? null,
+      ]),
+    ).toEqual([
+      [1001, 'fora-da-classe-3', null],
+      [1002, 'revisar', null],
+      [1003, 'revisar', '02'],
+      [1004, 'revisar', '02'],
+    ]);
+    expect(r.revisar).toBe(3);
+    const texto = formatarResumo(r, 'd/r');
+    expect(texto).toContain(
+      '- [`03aaaaaa`](https://github.com/d/r/commit/03aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) (título cita [#1003](https://github.com/d/r/pull/1003)) feat: item 3 (#1003): **não classificado**, o classificador mudou em `02aaaaaa` depois da última publicação; leia o diff do commit',
+    );
+  });
+
+  it.each([
+    [
+      'arquivo do portão pelo diff',
+      { arquivos: ['scripts/gate/base.ts'] },
+      true,
+    ],
+    [
+      'renomeado para fora do juiz',
+      { arquivos: ['scripts/release/x.ts', 'scripts/x.ts'] },
+      true,
+    ],
+    [
+      'motivo portao sem diff',
+      { risco: risco(['package.json'], null, [], ['check:risco']) },
+      true,
+    ],
+    ['só produto', { arquivos: ['src/x.ts'] }, false],
+    ['script fora do juiz', { arquivos: ['scripts/seed-dev.ts'] }, false],
+  ])(
+    'Dado %s, Quando confere se muda o juiz, Então %s',
+    (_, extra, esperado) => {
+      expect(mudaOJuiz({ ...commit(1, codigo), ...extra })).toBe(esperado);
+    },
+  );
+
+  it('Dado classe 3 com outros arquivos no commit, Quando formata, Então conta os que os motivos não nomeiam', () => {
+    const comTesteApagado = {
+      ...commit(1, produto),
+      arquivos: ['src/proxy.ts', 'tests/api/login-hardening.test.ts'],
+    };
+    const doisOutros = {
+      ...commit(2, produto),
+      arquivos: ['src/proxy.ts', 'a.md', 'b.md', 'b.md'],
+    };
+    const so = { ...commit(3, produto), arquivos: ['src/proxy.ts'] };
+    const r = montarResumo('v1', 'f'.repeat(40), [
+      comTesteApagado,
+      doisOutros,
+      so,
+    ]);
+    expect(r.itens.map((i) => i.outrosArquivos)).toEqual([1, 2, 0]);
+    const linhas = formatarResumo(r, 'd/r').split('\n');
+    expect(linhas[4]).toMatch(
+      /: auth em `src\/proxy\.ts` \(\+1 outro arquivo no commit\)$/,
+    );
+    expect(linhas[5]).toMatch(
+      /: auth em `src\/proxy\.ts` \(\+2 outros arquivos no commit\)$/,
+    );
+    expect(linhas[6]).toMatch(/: auth em `src\/proxy\.ts`$/);
   });
 
   it('Dado mais itens que o limite, Quando formata, Então avisa da release grande; no limite, não', () => {

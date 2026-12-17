@@ -38,9 +38,10 @@ do `core.quotePath`): nome com acento, espaço, aspas ou quebra de linha continu
 **Onde o dono aprova a classe 3 (ADR-122).** Classe 3 só de produto (`escopo-de-empresa`, `cifra`, `auditoria`,
 `auth`, `migracao-nao-aditiva`) com todo o diff em `src/`, `drizzle/`, `tests/`, `e2e/`, `docs/`, `.md` na raiz,
 changeset (`.changeset/*.md`) ou spec (`.specs/**/*.md`) sai com `revisaoNaRelease: true`: o Portão de risco não
-pede o clique no PR, e o dono a revisa no disparo do Release deploy, onde o job `resumo-classe-3` (juiz da tag
-anterior, sem instalar o SHA publicado) lista toda classe 3 desde a tag anterior antes do Environment `producao`
-(a de controle vem anotada). Qualquer outra regra de classe 3 (dependência sensível incluída), qualquer arquivo fora
+pede o clique no PR, e o dono a revisa no disparo do Release deploy, onde o job `resumo-classe-3` (juiz
+da última publicação aprovada, sem instalar o SHA publicado) lista toda classe 3 desde ela antes do Environment
+`producao` (a de controle vem anotada; depois de um commit que muda o classificador, tudo entra como não
+classificado). Qualquer outra regra de classe 3 (dependência sensível incluída), qualquer arquivo fora
 do produto no mesmo diff (`package.json`, lockfile, `scripts/`, `.changeset/config.json`...) ou o teste
 `tests/lib/tenant-scope.test.ts` (guarda a lista de `systemScope`) continua com o clique no PR (Environment
 `aprovacao-classe-3`). Base sem o campo ou JSON ilegível: clique no PR.

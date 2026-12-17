@@ -1,7 +1,7 @@
 /**
  * `npx tsx scripts/release/resumo-release.ts --desde <ref> --ate <ref> --repo <dono/nome>`
  *
- * Resumo de classe 3 da release (ADR-122): classifica cada commit da main entre `--desde` (a tag anterior) e
+ * Resumo de classe 3 da release (ADR-122): classifica cada commit da main entre `--desde` (a última publicação aprovada) e
  * `--ate` (o SHA a publicar), pelo primeiro pai, com o `check:risco` deste checkout, e imprime em Markdown o que
  * o dono ainda não aprovou. O Release deploy grava isto no resumo do run antes do clique no Environment `producao`.
  *
@@ -70,7 +70,11 @@ const commits: CommitClassificado[] = lista.out
     } catch {
       risco = null;
     }
-    return { sha, assunto, risco };
+    // Sem renomeação: origem e destino entram, para o resumo contar e o juiz mudado ser visto pelos dois lados.
+    const diff = rodar('git', ['diff', '--name-only', '--no-renames', '-z', pai.out.trim(), sha]);
+    const arquivos = diff.ok ? diff.out.split('\0').filter((a) => a.length > 0) : undefined;
+    // Sem a lista de arquivos não dá para saber se o commit mudou o juiz: entra como não classificado.
+    return { sha, assunto, risco: arquivos === undefined ? null : risco, arquivos };
   });
 
 console.log(formatarResumo(montarResumo(desde, ateSha.out.trim(), commits), repo));

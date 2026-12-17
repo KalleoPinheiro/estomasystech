@@ -3,11 +3,11 @@
  *
  * Por quê: os PRs de classe 3 só de produto (cifra, auth, escopo, auditoria, migração não aditiva) entram na main
  * sem o clique no PR. Produção só muda no Release deploy, que espera a aprovação do dono no Environment `producao`.
- * Este resumo põe na frente dele, nesse momento, cada commit de classe 3 da main desde a última tag, com os motivos
+ * Este resumo põe na frente dele, nesse momento, cada commit de classe 3 da main desde a última publicação, com os motivos
  * e os arquivos. Sem git, sem disco e sem rede: a casca está em `resumo-release.ts`.
  *
  * Falha fechada: commit que o classificador não conseguiu ler entra na lista, nunca some. Toda classe 3 entra na
- * lista, também a de controle: o resumo não sabe se houve clique no PR (o juiz é o da tag anterior e as regras podem
+ * lista, também a de controle: o resumo não sabe se houve clique no PR (o juiz é o da última publicação aprovada e as regras podem
  * ter mudado depois dela), então só anota o que as regras dizem.
  */
 import type { Motivo, ResultadoRisco } from './classificar-risco-lib';
@@ -18,6 +18,8 @@ export interface CommitClassificado {
   assunto: string;
   /** Saída `--json` do `check:risco` para `sha^1...sha`; `null` quando não foi lida. */
   risco: ResultadoRisco | null;
+  /** Todos os arquivos do diff `sha^1...sha` (sem detectar renomeação); ausente quando não foi lido. */
+  arquivos?: readonly string[];
 }
 
 export type Situacao = 'revisar' | 'fora-da-classe-3';
@@ -30,6 +32,10 @@ export interface ItemResumo {
   /** Classe 3 que, pelas regras do juiz, o portão manda para o clique no PR (controle). Só anotação. */
   regraDeControle: boolean;
   motivos: readonly Motivo[];
+  /** Arquivos do commit que os motivos não nomeiam (um teste apagado junto de uma mudança de auth, por exemplo). */
+  outrosArquivos: number;
+  /** Commit anterior, no mesmo intervalo, que mudou o classificador: o juiz deste resumo não vale mais aqui. */
+  juizMudouEm: string | null;
 }
 
 export interface Resumo {
@@ -68,15 +74,41 @@ export function situacao(risco: ResultadoRisco | null): Situacao {
 export const regraDeControle = (risco: ResultadoRisco | null): boolean =>
   risco !== null && risco.classe === 3 && risco.revisaoNaRelease !== true;
 
+/**
+ * Código do juiz: o classificador e o que ele importa. O resumo roda o juiz da última publicação aprovada; um
+ * commit do intervalo que mexe aqui pode ter mudado as regras que o portão do PR usou nos commits seguintes (uma
+ * regra de produto nova tira o clique no PR e o juiz antigo nem a vê). Revisão rodada 3 do PR 1133.
+ */
+export const ARQUIVO_DO_JUIZ = /^scripts\/(release|gate)\//;
+
+/** O commit mudou o juiz: pelo diff ou, sem o diff, pelo motivo `portao` do classificador. */
+export const mudaOJuiz = (c: CommitClassificado): boolean =>
+  (c.arquivos ?? []).some((a) => ARQUIVO_DO_JUIZ.test(a)) ||
+  (c.risco?.motivos ?? []).some((m) => m.regra === 'portao' || (m.arquivo !== undefined && ARQUIVO_DO_JUIZ.test(m.arquivo)));
+
+const outros = (c: CommitClassificado): number => {
+  const nomeados = new Set((c.risco?.motivos ?? []).map((m) => m.arquivo));
+  return new Set((c.arquivos ?? []).filter((a) => !nomeados.has(a))).size;
+};
+
+/** Falha fechada: depois de um commit que muda o juiz, todo commit seguinte entra como não classificado. */
 export function montarResumo(desde: string, ate: string, commits: readonly CommitClassificado[]): Resumo {
-  const itens = commits.map<ItemResumo>((c) => ({
-    sha: c.sha,
-    assunto: c.assunto,
-    pr: prDoAssunto(c.assunto),
-    situacao: situacao(c.risco),
-    regraDeControle: regraDeControle(c.risco),
-    motivos: c.risco?.motivos ?? [],
-  }));
+  let juizMudouEm: string | null = null;
+  const itens = commits.map<ItemResumo>((c) => {
+    const risco = juizMudouEm === null ? c.risco : null;
+    const item: ItemResumo = {
+      sha: c.sha,
+      assunto: c.assunto,
+      pr: prDoAssunto(c.assunto),
+      situacao: situacao(risco),
+      regraDeControle: regraDeControle(risco),
+      motivos: risco?.motivos ?? [],
+      outrosArquivos: risco === null ? 0 : outros(c),
+      juizMudouEm,
+    };
+    if (juizMudouEm === null && mudaOJuiz(c)) juizMudouEm = c.sha;
+    return item;
+  });
   return { desde, ate, itens, revisar: itens.filter((i) => i.situacao === 'revisar').length };
 }
 
@@ -109,9 +141,13 @@ export function agruparMotivos(motivos: readonly Motivo[]): string[] {
 function linhaItem(i: ItemResumo, repo: string): string {
   const commit = `[\`${i.sha.slice(0, 8)}\`](https://github.com/${repo}/commit/${i.sha})`;
   const ref = i.pr === null ? commit : `${commit} (título cita [#${i.pr}](https://github.com/${repo}/pull/${i.pr}))`;
+  if (i.juizMudouEm !== null) {
+    return `- ${ref} ${limpar(i.assunto)}: **não classificado**, o classificador mudou em \`${i.juizMudouEm.slice(0, 8)}\` depois da última publicação; leia o diff do commit`;
+  }
   if (i.motivos.length === 0) return `- ${ref} ${limpar(i.assunto)}: **não classificado**, leia o diff do commit`;
+  const outrosTexto = i.outrosArquivos > 0 ? ` (+${i.outrosArquivos} ${i.outrosArquivos === 1 ? 'outro arquivo' : 'outros arquivos'} no commit)` : '';
   const nota = i.regraDeControle ? ' _(regra de controle: o portão pede clique no PR)_' : '';
-  return `- ${ref} ${limpar(i.assunto)}: ${agruparMotivos(i.motivos).join('; ')}${nota}`;
+  return `- ${ref} ${limpar(i.assunto)}: ${agruparMotivos(i.motivos).join('; ')}${outrosTexto}${nota}`;
 }
 
 export function formatarResumo(r: Resumo, repo: string): string {

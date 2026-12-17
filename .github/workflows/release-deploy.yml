@@ -4,7 +4,7 @@ name: Release deploy
 # ("Use workflow from" = main, ADR-092), porque a definição do workflow (que usa o PAT da tag e os segredos
 # de produção) tem de vir da `main` protegida. Este workflow NÃO mergeia e NÃO faz push em branch.
 #
-# Ordem: `resumo-classe-3` (o que o dono revisa, ADR-122) -> `validar` (sem segredo de produção; confere o
+# Ordem: `resumo-classe-3` (o que o dono revisa desde a última publicação aprovada, ADR-122) -> `validar` (sem segredo de produção; confere o
 # disparo, a staging e ENSAIA a migração num Postgres descartável) -> clique do dono no Environment `producao`
 # -> `producao` -> `fumaca`.
 # - `validar`: disparo na main, versão em package.json e CHANGELOG, a staging automática já validou este SHA exato
@@ -192,17 +192,20 @@ jobs:
         run: bash scripts/release/ensaio-rollback.sh
 
   # ADR-122: classe 3 só de produto entra na main sem clique no PR; o olhar do dono é aqui, antes do `producao`.
-  # Job à parte e sem segredo: nada do SHA publicado é instalado nem executado neste runner. O juiz (classificador
-  # e resumo) é o da TAG ANTERIOR, já aprovada no `producao`, instalado com `--ignore-scripts`; o SHA publicado
-  # entra só como objeto git. Uma PR sem clique não consegue mudar quem a julga (nem por script de instalação,
-  # nem por lockfile). Tag anterior sem o resumo (primeira release com o ADR-122) ou sem tag: lista todo commit
-  # como não classificado. Sem conseguir montar o resumo, o job falha e a release não chega ao `producao`.
+  # Job à parte: nada do SHA publicado é instalado nem executado neste runner. O ponto de partida e o juiz
+  # (classificador e resumo) vêm da ÚLTIMA PUBLICAÇÃO APROVADA: o SHA do run mais recente deste workflow, na main,
+  # cujo job `producao` terminou verde (só o dono aprova esse Environment), e que está na linha de primeiro pai do
+  # SHA publicado. Não vem de tag: qualquer um que empurre branch pode empurrar uma tag `v*` e escolher o intervalo e
+  # o juiz (revisão rodada 3 do PR 1133). O juiz é instalado com `--ignore-scripts`; o SHA publicado entra só como
+  # objeto git. Publicação aprovada sem o resumo (a primeira com o ADR-122): lista todo commit como não classificado.
+  # Sem achar a publicação aprovada ou sem montar o resumo, o job falha e a release não chega ao `producao`.
   resumo-classe-3:
-    name: Resumo de classe 3 desde a tag anterior
+    name: Resumo de classe 3 desde a última publicação aprovada
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
     env:
       VERSION: ${{ inputs.version }}
       GH_REPO: ${{ github.repository }}
@@ -213,33 +216,64 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Só este passo recebe o token (leitura de Actions); o juiz, no passo seguinte, roda sem ele. O nome do job é o
+      # do `producao` abaixo: se mudar, nada casa e o job falha (falha fechada) até este filtro acompanhar.
+      - name: Achar a última publicação aprovada
+        id: ancora
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::SHA inválido"; exit 1; fi
+          primeiro_pai="$(git rev-list --first-parent "$SHA")"
+          runs="$(gh api "repos/${GH_REPO}/actions/workflows/release-deploy.yml/runs?branch=main&event=workflow_dispatch&status=completed&per_page=100" \
+            --jq '.workflow_runs[] | select(.head_branch == "main") | "\(.id) \(.head_sha)"')"
+          while read -r id sha; do
+            [[ "$id" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || continue
+            grep -qx "$sha" <<< "$primeiro_pai" || continue
+            ok="$(gh api "repos/${GH_REPO}/actions/runs/${id}/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name == "Produção (backup, tag e deploy)" and .conclusion == "success")] | length')"
+            if [ "$ok" = 1 ]; then
+              echo "sha=$sha" >> "$GITHUB_OUTPUT"
+              echo "Última publicação aprovada: $sha (run $id)."
+              exit 0
+            fi
+          done <<< "$runs"
+          echo "::error title=Sem publicação aprovada::Não achei, nos últimos 100 runs deste workflow, um producao verde na linha da main até $SHA. Sem ponto de partida confiável não há resumo."
+          exit 1
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
 
-      - name: Montar o resumo com o juiz da tag anterior
+      - name: Montar o resumo com o juiz da última publicação aprovada
         shell: bash
         env:
           SHA: ${{ github.sha }}
+          ANCORA: ${{ steps.ancora.outputs.sha }}
         run: |
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::versão ou SHA inválido"; exit 1
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || ! [[ "$ANCORA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::versão, SHA ou publicação aprovada inválidos"; exit 1
           fi
-          tags="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*')"
-          anterior="$({ printf '%s\n' "$tags" | sed 's/^v//' | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; }; echo "$VERSION"; } \
-            | sort -V -u | awk -v v="$VERSION" '$0 == v {exit} {last=$0} END {printf "%s", last}')"
-          if [ -n "$anterior" ]; then desde="v$anterior"; else desde="$(git rev-list --max-parents=0 "$SHA" | tail -1)"; fi
-          if [ -n "$anterior" ] && git cat-file -e "v$anterior:scripts/release/resumo-release.ts" 2>/dev/null; then
+          primeiro_pai="$(git rev-list --first-parent "$SHA")"
+          if ! grep -qx "$ANCORA" <<< "$primeiro_pai"; then
+            echo "::error::a publicação aprovada $ANCORA não está na linha de primeiro pai de $SHA"; exit 1
+          fi
+          # Só o rótulo: uma tag que aponte para a publicação aprovada (o intervalo é o mesmo); sem ela, o SHA.
+          desde="$(git tag --points-at "$ANCORA" --list 'v[0-9]*.[0-9]*.[0-9]*' | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -1)"
+          [ -n "$desde" ] || desde="$ANCORA"
+          if git cat-file -e "$ANCORA:scripts/release/resumo-release.ts" 2>/dev/null; then
             juiz="$RUNNER_TEMP/juiz"
-            git worktree add -q --detach "$juiz" "v$anterior"
+            git worktree add -q --detach "$juiz" "$ANCORA"
             cd "$juiz"
             npm i -g "npm@$(jq -r '.packageManager' package.json | cut -d@ -f2)"
             npm ci --ignore-scripts --no-audit --no-fund
             resumo="$(node_modules/.bin/tsx scripts/release/resumo-release.ts --desde "$desde" --ate "$SHA" --repo "$GH_REPO")"
           else
-            commits="$(git rev-list --first-parent --reverse "$desde..$SHA")"
+            commits="$(git rev-list --first-parent --reverse "$ANCORA..$SHA")"
             n="$(printf '%s' "$commits" | grep -c . || true)"
-            resumo="### Classe 3 desde $desde (ADR-122)"$'\n\n'"A tag anterior não tem o resumo: revise cada commit."$'\n\n'
+            resumo="### Classe 3 desde $desde (ADR-122)"$'\n\n'"A publicação aprovada não tem o resumo: revise cada commit."$'\n\n'
             resumo+="**$n para você revisar antes de aprovar o Environment \`producao\`:**"$'\n'
             while IFS= read -r c; do
               [ -n "$c" ] || continue

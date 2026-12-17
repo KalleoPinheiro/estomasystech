@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 /**
  * ADR-122: classe 3 só de produto não pede o clique no PR (o Portão de risco segue verde) e o Release deploy
- * mostra o resumo de classe 3 desde a tag anterior antes do Environment `producao`, que o dono aprova.
+ * mostra o resumo de classe 3 desde a última publicação aprovada antes do Environment `producao`, que o dono aprova.
  */
 const root = path.resolve(import.meta.dirname, '../..');
 const ler = (arquivo: string) =>
@@ -193,9 +193,10 @@ esac`,
 
 describe('Feature: Release deploy mostra o resumo de classe 3 antes do producao (ADR-122)', () => {
   const job = bloco(release, 'resumo-classe-3');
+  const passoAncora = corpo(job, 'name: Achar a última publicação aprovada');
   const passoResumo = corpo(
     job,
-    'name: Montar o resumo com o juiz da tag anterior',
+    'name: Montar o resumo com o juiz da última publicação aprovada',
   );
 
   function git(cwd: string, ...args: string[]): string {
@@ -211,7 +212,8 @@ describe('Feature: Release deploy mostra o resumo de classe 3 antes do producao 
 
   /**
    * Repositório com tags. `comResumo` diz quais tags trazem `scripts/release/resumo-release.ts`. O `npm` falso
-   * registra os argumentos e, no `ci`, cria um `tsx` falso que registra onde rodou e imprime `resumo`.
+   * registra os argumentos e, no `ci`, cria um `tsx` falso que registra onde rodou e imprime `resumo`. O `gh` falso
+   * devolve `runs` (linhas `id sha`, já filtradas pelo `--jq`) e, para os jobs de um run, o conteúdo de `jobs-<id>`.
    */
   function repo(
     tags: { nome: string; comResumo: boolean }[],
@@ -245,6 +247,15 @@ describe('Feature: Release deploy mostra o resumo de classe 3 antes do producao 
       'feat: [x](http://y) <b>|`z` (#9)',
     );
     writeFileSync(path.join(dir, 'resumo'), `${resumo}\n`);
+    stub(
+      'gh',
+      `echo "gh $*" >> "${dir}/gh"
+case "$*" in
+  *"/actions/workflows/release-deploy.yml/runs?"*) cat "${dir}/runs" ;;
+  *"/actions/runs/"*"/jobs"*) id="$(printf '%s' "$*" | sed 's#.*/actions/runs/\\([0-9]*\\)/jobs.*#\\1#')"; cat "${dir}/jobs-$id" ;;
+  *) exit 9 ;;
+esac`,
+    );
     const bin = stub(
       'npm',
       `echo "npm $* @ $(basename "$PWD")" >> "${dir}/npm"
@@ -254,12 +265,14 @@ if [ "$1" = ci ]; then
   chmod +x node_modules/.bin/tsx
 fi`,
     );
-    return { cwd, sha: git(cwd, 'rev-parse', 'HEAD'), bin };
+    const de = (ref: string) => git(cwd, 'rev-parse', `${ref}^{commit}`);
+    return { cwd, sha: git(cwd, 'rev-parse', 'HEAD'), bin, de };
   }
 
-  const env = (sha: string, VERSION: string) => ({
+  const env = (sha: string, VERSION: string, ANCORA: string) => ({
     SHA: sha,
     VERSION,
+    ANCORA,
     GH_REPO: 'dono/repo',
     RUNNER_TEMP: dir,
   });
@@ -270,6 +283,11 @@ fi`,
       return '';
     }
   };
+  const runs = (linhas: string[], jobs: Record<string, string>) => {
+    writeFileSync(path.join(dir, 'runs'), `${linhas.join('\n')}\n`);
+    for (const [id, n] of Object.entries(jobs))
+      writeFileSync(path.join(dir, `jobs-${id}`), `${n}\n`);
+  };
 
   it('Dado o workflow, Quando lido, Então o producao espera o validar, que espera o resumo, e o resumo não tem segredo', () => {
     expect(bloco(release, 'producao')).toContain('needs: validar');
@@ -279,18 +297,75 @@ fi`,
     expect(job).toContain(`ref: ${'${{'} github.sha }}`);
     expect(job).not.toMatch(/npm ci(?! --ignore-scripts)/);
     expect(bloco(release, 'validar')).not.toContain('resumo-release');
+    expect(job).toMatch(/permissions:\n\s+contents: read\n\s+actions: read\n/);
   });
 
-  it('Dado a tag anterior com o resumo, Quando roda, Então usa o juiz da tag anterior instalado sem scripts', () => {
-    const { cwd, sha, bin } = repo(
+  it('Dado o workflow, Quando lido, Então só o passo da âncora recebe o token e ele procura o job producao verde da main', () => {
+    expect(job.match(/GH_TOKEN/g)).toHaveLength(1);
+    expect(passoResumo).not.toContain('GH_TOKEN');
+    expect(passoResumo).not.toMatch(/\bgh\b/);
+    expect(passoAncora).toContain('select(.head_branch == "main")');
+    expect(passoAncora).toContain('event=workflow_dispatch&status=completed');
+    const nome = bloco(release, 'producao').match(/^ {4}name: (.+)$/m)?.[1];
+    expect(nome).toBe('Produção (backup, tag e deploy)');
+    expect(passoAncora).toContain(
+      `select(.name == "${nome}" and .conclusion == "success")`,
+    );
+  });
+
+  it('Dado runs de publicação, Quando acha a âncora, Então pula o que não é da linha da main e o producao que não ficou verde', () => {
+    const { cwd, sha, bin, de } = repo(
+      [
+        { nome: 'v0.18.0', comResumo: true },
+        { nome: 'v0.19.0', comResumo: true },
+      ],
+      'x',
+    );
+    // Um commit fora da linha de primeiro pai (outra branch), como uma tag forjada apontaria.
+    git(cwd, 'checkout', '-q', '-b', 'lado', 'v0.19.0');
+    git(cwd, 'commit', '-q', '--allow-empty', '-m', 'lado');
+    const lado = git(cwd, 'rev-parse', 'HEAD');
+    git(cwd, 'checkout', '-q', '-');
+    runs(
+      [
+        `40 ${lado}`,
+        `39 ${de('v0.19.0')}`,
+        '38 nao-e-sha',
+        `37 ${de('v0.18.0')}`,
+      ],
+      { '40': '1', '39': '0', '37': '1' },
+    );
+    const r = rodar(passoAncora, cwd, env(sha, '0.20.0', ''), bin);
+    expect(r.status).toBe(0);
+    expect(r.saida).toBe(`sha=${de('v0.18.0')}\n`);
+    expect(lerOu('gh')).not.toContain('/runs/40/jobs');
+    expect(lerOu('gh')).toContain('/runs/39/jobs');
+  });
+
+  it.each([
+    ['nenhum producao verde', { '1': '0' }],
+    ['gh falhando', null],
+  ])('Dado %s, Quando acha a âncora, Então o job falha', (_, jobs) => {
+    const { cwd, sha, bin, de } = repo(
+      [{ nome: 'v1.0.0', comResumo: true }],
+      'x',
+    );
+    if (jobs) runs([`1 ${de('v1.0.0')}`], jobs);
+    const r = rodar(passoAncora, cwd, env(sha, '1.1.0', ''), bin);
+    expect(r.status).not.toBe(0);
+    expect(r.saida).toBe('');
+  });
+
+  it('Dado a publicação aprovada com o resumo e uma tag forjada no SHA, Quando roda, Então o intervalo e o juiz vêm da publicação aprovada', () => {
+    const { cwd, sha, bin, de } = repo(
       [
         { nome: 'v0.18.0', comResumo: false },
         { nome: 'v0.19.0', comResumo: true },
-        { nome: 'v0.21.0', comResumo: true },
       ],
       '### x\n\nNada de classe 3 para você revisar nesta release.',
     );
-    const r = rodar(passoResumo, cwd, env(sha, '0.20.0'), bin);
+    git(cwd, 'tag', 'v0.19.5', sha);
+    const r = rodar(passoResumo, cwd, env(sha, '0.20.0', de('v0.19.0')), bin);
     expect(r.status).toBe(0);
     expect(lerOu('npm')).toContain(
       'npm ci --ignore-scripts --no-audit --no-fund @ juiz',
@@ -303,31 +378,44 @@ fi`,
     expect(r.stdout).not.toContain('::warning');
   });
 
+  it('Dado a publicação aprovada sem tag, Quando roda, Então o rótulo é o SHA dela', () => {
+    const { cwd, sha, bin, de } = repo(
+      [{ nome: 'v1.0.0', comResumo: true }],
+      'x',
+    );
+    const ancora = de('v1.0.0');
+    git(cwd, 'tag', '-d', 'v1.0.0');
+    expect(rodar(passoResumo, cwd, env(sha, '1.1.0', ancora), bin).status).toBe(
+      0,
+    );
+    expect(lerOu('tsx')).toContain(`--desde ${ancora} --ate ${sha}`);
+  });
+
   it('Dado itens a revisar, Quando roda, Então avisa na anotação do run', () => {
-    const { cwd, sha, bin } = repo(
+    const { cwd, sha, bin, de } = repo(
       [{ nome: 'v1.0.0', comResumo: true }],
       '### x\n\n**3 para você revisar antes de aprovar o Environment `producao`:**',
     );
-    const r = rodar(passoResumo, cwd, env(sha, '1.1.0'), bin);
+    const r = rodar(passoResumo, cwd, env(sha, '1.1.0', de('v1.0.0')), bin);
     expect(r.status).toBe(0);
     expect(r.stdout).toContain(
       '::warning title=Classe 3 para revisar::3 commit(s) de classe 3 ou sem classificação desde v1.0.0.',
     );
   });
 
-  it('Dado a tag anterior sem o resumo, Quando roda, Então lista todo commit como não classificado, sem instalar nada', () => {
-    const { cwd, sha, bin } = repo(
+  it('Dado a publicação aprovada sem o resumo, Quando roda, Então lista todo commit como não classificado, sem instalar nada', () => {
+    const { cwd, sha, bin, de } = repo(
       [{ nome: 'v0.18.0', comResumo: false }],
       'x',
     );
-    const r = rodar(passoResumo, cwd, env(sha, '0.19.0'), bin);
+    const r = rodar(passoResumo, cwd, env(sha, '0.19.0', de('v0.18.0')), bin);
     expect(r.status).toBe(0);
     expect(lerOu('npm')).toBe('');
     expect(r.resumo).toBe(
       [
         '### Classe 3 desde v0.18.0 (ADR-122)',
         '',
-        'A tag anterior não tem o resumo: revise cada commit.',
+        'A publicação aprovada não tem o resumo: revise cada commit.',
         '',
         '**1 para você revisar antes de aprovar o Environment `producao`:**',
         '',
@@ -340,36 +428,44 @@ fi`,
     );
   });
 
-  it('Dado a primeira release, Quando roda, Então parte do commit raiz e lista tudo', () => {
-    const { cwd, sha, bin } = repo([], 'x');
-    const raiz = git(cwd, 'rev-list', '--max-parents=0', 'HEAD');
-    const r = rodar(passoResumo, cwd, env(sha, '0.1.0'), bin);
-    expect(r.status).toBe(0);
-    expect(r.resumo).toContain(`### Classe 3 desde ${raiz} (ADR-122)`);
-    expect(r.resumo).toContain('**1 para você revisar');
+  it('Dado uma âncora fora da linha de primeiro pai do SHA, Quando roda, Então o job falha sem instalar nada', () => {
+    const { cwd, sha, bin } = repo([{ nome: 'v1.0.0', comResumo: true }], 'x');
+    git(cwd, 'checkout', '-q', '-b', 'lado', 'v1.0.0');
+    git(cwd, 'commit', '-q', '--allow-empty', '-m', 'lado');
+    const lado = git(cwd, 'rev-parse', 'HEAD');
+    git(cwd, 'checkout', '-q', '-');
+    expect(
+      rodar(passoResumo, cwd, env(sha, '1.1.0', lado), bin).status,
+    ).not.toBe(0);
+    expect(lerOu('npm')).toBe('');
   });
 
   it('Dado o resumo do juiz falhando, Quando roda, Então o job falha (falha fechada)', () => {
-    const { cwd, sha, bin } = repo(
+    const { cwd, sha, bin, de } = repo(
       [{ nome: 'v1.0.0', comResumo: true }],
       'erro',
       1,
     );
-    expect(rodar(passoResumo, cwd, env(sha, '1.1.0'), bin).status).not.toBe(0);
+    expect(
+      rodar(passoResumo, cwd, env(sha, '1.1.0', de('v1.0.0')), bin).status,
+    ).not.toBe(0);
   });
 
   it.each([
-    ['versão inválida', 'x', '1.1.0;id'],
-    ['SHA inválido', 'abc', '1.1.0'],
-  ])('Dado %s, Quando roda, Então o job falha', (_, sha, versao) => {
-    const { cwd, bin } = repo([{ nome: 'v1.0.0', comResumo: true }], 'x');
+    ['versão inválida', 'sha', '1.1.0;id', 'ancora'],
+    ['SHA inválido', 'abc', '1.1.0', 'ancora'],
+    ['âncora vazia', 'sha', '1.1.0', ''],
+    ['âncora inválida', 'sha', '1.1.0', 'v1.0.0'],
+  ])('Dado %s, Quando roda, Então o job falha', (_, s, versao, a) => {
+    const { cwd, sha, bin, de } = repo(
+      [{ nome: 'v1.0.0', comResumo: true }],
+      'x',
+    );
+    const ancora = a === 'ancora' ? de('v1.0.0') : a;
     expect(
-      rodar(
-        passoResumo,
-        cwd,
-        env(sha.length === 3 ? sha : 'f'.repeat(40), versao),
-        bin,
-      ).status,
+      rodar(passoResumo, cwd, env(s === 'sha' ? sha : s, versao, ancora), bin)
+        .status,
     ).not.toBe(0);
+    expect(lerOu('npm')).toBe('');
   });
 });
