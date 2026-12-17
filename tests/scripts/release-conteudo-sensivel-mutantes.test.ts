@@ -19,6 +19,7 @@ import {
   listaDeCifraSoAcrescida,
   overrideDeRelaxamento,
   regrasDe,
+  semComentarios,
   tabelaSqlNoSchema,
   tabelasCitadas,
   virgulaAntesDeFechoEmString,
@@ -1049,5 +1050,90 @@ describe('exceção por conteúdo · achados da revisão do PR 1126', () => {
   it('Dado JSON que quebra a retirada de comentários, Quando julga, Então não endureceu e não lança', () => {
     expect(lintSoEndurecido('{ /*', '{ /*')).toBe(false);
     expect(lintSoEndurecido('{}', '{ "a": "sem fim }')).toBe(false);
+  });
+});
+
+describe('exceção por conteúdo · segunda revisão automática do PR 1126', () => {
+  const regras = regra(ERRO_COMPLEXIDADE);
+  const schemaPar = { arquivo: CAMINHO_DO_SCHEMA, base: SCHEMA, head: SCHEMA };
+
+  it('Dada opção que só a raiz escreve, Quando tira um arquivo, Então não endureceu (o override usa o padrão do Biome)', () => {
+    const r = regra({ level: 'warn', options: {} });
+    expect(
+      lintSoEndurecido(
+        raiz(regras, [override(['src/a.ts', 'src/b.ts'], r)]),
+        raiz(regras, [override(['src/b.ts'], r)]),
+      ),
+    ).toBe(false);
+  });
+
+  it('Dada opção que só o override escreve, Quando tira um arquivo, Então não endureceu (a raiz usa o padrão do Biome)', () => {
+    const cima = regra({ level: 'error', options: {} });
+    expect(
+      lintSoEndurecido(
+        raiz(cima, [override(['src/a.ts', 'src/b.ts'])]),
+        raiz(cima, [override(['src/b.ts'])]),
+      ),
+    ).toBe(false);
+  });
+
+  it('Dada a mesma regra sem opções nos dois lados, Quando tira um arquivo, Então endureceu', () => {
+    const cima = regra({ level: 'error', options: {} });
+    const r = regra('warn');
+    expect(
+      lintSoEndurecido(
+        raiz(cima, [override(['src/a.ts', 'src/b.ts'], r)]),
+        raiz(cima, [override(['src/b.ts'], r)]),
+      ),
+    ).toBe(true);
+  });
+
+  it('Dado biome.json em que só um comentário mudou, Quando julga, Então não endureceu', () => {
+    const corpo = raiz(regras, [override(['src/a.ts', 'src/b.ts'])]);
+    expect(lintSoEndurecido(corpo, `// nota\n${corpo}`)).toBe(false);
+    expect(lintSoEndurecido(corpo, corpo)).toBe(false);
+  });
+
+  it('Dado comentário de bloco entre dígitos, Quando julga, Então não lê um número colado', () => {
+    const base = raiz(regras, [override(['src/a.ts', 'src/b.ts'])]);
+    const head = raiz(regras, [override(['src/b.ts'])]).replace(
+      '"maxAllowedComplexity": 10',
+      '"maxAllowedComplexity": 1/* nota */0',
+    );
+    expect(head).toContain('1/* nota */0');
+    expect(lintSoEndurecido(base, head)).toBe(false);
+  });
+
+  it('Dados comentários fora e dentro de string, Quando tira os comentários, Então só os de fora viram espaço', () => {
+    expect(semComentarios('1/* a */0')).toBe('1 0');
+    expect(semComentarios('{"a": "/* x */ // y"} // fim\n')).toBe(
+      '{"a": "/* x */ // y"} \n',
+    );
+    expect(semComentarios('{"a": "\\" /* x */"}')).toBe('{"a": "\\" /* x */"}');
+    expect(semComentarios('a // b')).toBe('a \n');
+    expect(() => semComentarios('{ /* sem fim')).toThrow('comentário sem fim');
+  });
+
+  it('Dado o mesmo conteúdo dos dois lados (só o modo do arquivo mudou), Quando julga, Então segue classe 3', () => {
+    const corpo = raiz(regras, [override(['src/a.ts', 'src/b.ts'])]);
+    expect(
+      excecaoPorConteudo(ARQUIVO_BIOME, [
+        schemaPar,
+        { arquivo: ARQUIVO_BIOME, base: corpo, head: corpo },
+      ]),
+    ).toBeNull();
+    expect(
+      excecaoPorConteudo(ARQUIVO_RECIFRA, [
+        schemaPar,
+        { arquivo: ARQUIVO_RECIFRA, base: BASE, head: BASE },
+      ]),
+    ).toBeNull();
+    expect(listaDeCifraSoAcrescida(BASE, BASE, SCHEMA)).toBe(false);
+  });
+
+  it('Dado HEAD que troca um caminho com BOM dentro da string pelo mesmo sem BOM, Quando julga, Então não endureceu', () => {
+    const base = raiz(regras, [override(['src/a.ts', 'src/b.ts', 'x\uFEFF'])]);
+    const head = raiz(regras, [override(['src/b.ts', 'x'])]);
+    expect(lintSoEndurecido(base, head)).toBe(false);
   });
 });

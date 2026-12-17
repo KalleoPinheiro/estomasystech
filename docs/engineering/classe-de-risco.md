@@ -68,7 +68,7 @@ como o CI julga.
 | Regra | Arquivo | Só desce quando |
 | --- | --- | --- |
 | `cifra-lista-acrescida` | `reencrypt-clinical-data.ts` | só há linhas novas no import de `./schema` e em `CIPHERED_TABLES`, nas formas fixas, cada item segue `{ name, table, key, columns }` sem chave repetida nem diretiva nova, e cada tabela citada é um `pgTable` do `schema.ts`, lido pela árvore do TypeScript, com nome igual ao `name` e fora de identidade, auth ou auditoria; cada coluna nova é `text` livre, sem chave, vínculo, índice cego, contato ou nome, com a propriedade de `columns` igual ao nome da coluna, e a `key` nova é coluna com `.primaryKey()` |
-| `lint-endurecido` | `biome.json` | só saem caminhos literais (sem curinga nem `!`) do `includes` de overrides de relaxamento (`warn`/`off`), sobrando ao menos um, e o arquivo retirado cai numa regra `error` igual ou mais estrita (limites numéricos iguais ou menores, demais opções iguais) |
+| `lint-endurecido` | `biome.json` | só saem caminhos literais (sem curinga nem `!`) do `includes` de overrides de relaxamento (`warn`/`off`), sobrando ao menos um, e o arquivo retirado cai numa regra `error` igual ou mais estrita (mesmas opções, limites numéricos iguais ou menores, demais opções iguais); conteúdo igual ou só comentário mudado segue classe 3 |
 
 ### Migração
 

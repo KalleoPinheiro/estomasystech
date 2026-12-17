@@ -437,7 +437,7 @@ export function listaDeCifraSoAcrescida(base: string, head: string, schema: stri
   if (!igual(fora(b, bi, bl), fora(h, hi, hl))) return false;
   const noImport = linhasInseridas(fatia(b, bi), fatia(h, hi));
   const naLista = linhasInseridas(fatia(b, bl), fatia(h, hl));
-  if (noImport === null || naLista === null) return false;
+  if (noImport === null || naLista === null || noImport.length + naLista.length === 0) return false;
   if (!noImport.every(linhaDeImportAceita) || !naLista.every(linhaDaListaAceita)) return false;
   const entradas = entradasDaLista(base, head);
   if (entradas === null) return false;
@@ -510,11 +510,14 @@ export function regrasDe(rules: unknown): Map<string, Regra> | null {
 
 /**
  * Quem sai do override passa a seguir a regra de cima. Só é endurecer se a regra de cima está em `error` com
- * limites numéricos (`maxAllowedComplexity`, `maxLines`...) iguais ou menores que os do override e as demais opções
- * iguais (uma lista `allow` maior na raiz afrouxaria; revisão do PR 1126).
+ * as mesmas opções, limites numéricos (`maxAllowedComplexity`, `maxLines`...) iguais ou menores que os do override
+ * e as demais opções iguais (uma lista `allow` maior na raiz afrouxaria; revisão do PR 1126).
  */
 function regraDeCimaMaisEstrita(doOverride: Regra, deCima: Regra | undefined): boolean {
   if (deCima?.nivel !== 'error') return false;
+  // Opção que só um dos lados escreve cai no padrão do Biome nesse lado, que não conhecemos: as chaves têm de ser
+  // as mesmas (revisão automática do PR 1126).
+  if (!igual(Object.keys(doOverride.opcoes).sort(), Object.keys(deCima.opcoes).sort())) return false;
   return Object.entries(doOverride.opcoes).every(([k, v]) => {
     const limite = deCima.opcoes[k];
     if (typeof v !== 'number') return igual(limite, v);
@@ -588,28 +591,63 @@ export function virgulaAntesDeFechoEmString(texto: string): boolean {
   return [...semComentario.matchAll(/"(?:[^"\\]|\\.)*"/g)].some((m) => /,\s*[\]}]/.test(m[0]));
 }
 
+/**
+ * Troca cada comentário por espaço (`//` até o fim da linha, `/* *\/` inteiro), fora de strings, como o Biome lê:
+ * `1/* x *\/0` são dois números e não `10` (o `parseJsonc` cola os pedaços; revisão automática do PR 1126).
+ * Comentário de bloco sem fim lança.
+ */
+export function semComentarios(texto: string): string {
+  let out = '';
+  let emString = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (emString) {
+      out += c;
+      if (c === '\\') out += texto[++i] ?? '';
+      else if (c === '"') emString = false;
+    } else if (c === '"') {
+      emString = true;
+      out += c;
+    } else if (c === '/' && texto[i + 1] === '/') {
+      while (i < texto.length && texto[i] !== '\n') i++;
+      out += '\n';
+    } else if (c === '/' && texto[i + 1] === '*') {
+      i = texto.indexOf('*/', i + 2);
+      if (i < 0) throw new Error('comentário sem fim');
+      i++;
+      out += ' ';
+    } else out += c;
+  }
+  return out;
+}
+
 /** `true` só quando o HEAD é a base com arquivos positivos tirados do `includes` de overrides de relaxamento. */
 export function lintSoEndurecido(base: string, head: string): boolean {
   let b: unknown;
   let h: unknown;
   try {
     if (virgulaAntesDeFechoEmString(base) || virgulaAntesDeFechoEmString(head)) return false;
-    b = parseJsonc(base.replace(/^\uFEFF/, ''));
-    h = parseJsonc(head.replace(/^\uFEFF/, ''));
+    b = parseJsonc(semComentarios(base.replace(/^\uFEFF/, '')));
+    h = parseJsonc(semComentarios(head.replace(/^\uFEFF/, '')));
   } catch {
     return false;
   }
   if (!objeto(b) || !objeto(h) || !Array.isArray(b.overrides) || !Array.isArray(h.overrides)) return false;
   const esperado = { ...b, overrides: [...b.overrides] };
+  // Só comentário ou espaço mudou: nada endureceu, segue classe 3 (revisão automática do PR 1126).
+  let algumRemovido = false;
   for (const [i, ob] of b.overrides.entries()) {
     const oh: unknown = h.overrides[i];
     if (!overrideDeRelaxamento(ob) || !objeto(oh)) continue;
     const antes = strings(ob.includes);
     const depois = strings(oh.includes);
     const removidos = antes && depois ? positivasRemovidas(antes, depois) : null;
-    if (removidos && saidaEndurece(b, b.overrides, i, removidos)) esperado.overrides[i] = { ...ob, includes: depois };
+    if (removidos && removidos.length > 0 && saidaEndurece(b, b.overrides, i, removidos)) {
+      esperado.overrides[i] = { ...ob, includes: depois };
+      algumRemovido = true;
+    }
   }
-  return igual(esperado, h);
+  return algumRemovido && igual(esperado, h);
 }
 
 /* ---------- Entrada única ---------- */
@@ -622,7 +660,9 @@ export interface Excecao {
 /** Exceção que vale para `arquivo` dado o par de conteúdos, ou `null` (o caminho segue classe 3). */
 export function excecaoPorConteudo(arquivo: string, pares: readonly ParConteudo[] | undefined): Excecao | null {
   const par = pares?.find((p) => p.arquivo === arquivo);
-  if (!par || par.base === null || par.head === null) return null;
+  // Conteúdo igual (só o modo do arquivo mudou, como um `chmod +x`): não há o que provar, segue classe 3
+  // (revisão automática do PR 1126).
+  if (!par || par.base === null || par.head === null || par.base === par.head) return null;
   const schema = pares?.find((p) => p.arquivo === ARQUIVO_SCHEMA)?.head ?? null;
   if (arquivo === ARQUIVO_RECIFRA && listaDeCifraSoAcrescida(par.base, par.head, schema)) {
     return { regra: 'cifra-lista-acrescida', detalhe: 'só tabelas ou colunas novas na lista de recifragem (ADR-121)' };

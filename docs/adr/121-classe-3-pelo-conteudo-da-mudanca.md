@@ -108,6 +108,18 @@ A revisão automática do PR 1126 achou mais cinco, todos reproduzidos e convert
     Agora opção não numérica tem de ser igual na raiz e no override.
 15. Um JSONC quebrado (`{ /*`) fazia o leitor lançar erro em vez de responder classe 3. Agora responde classe 3.
 
+Segunda revisão automática do mesmo PR:
+
+16. Opção escrita só na raiz ou só no override cai no padrão do Biome do outro lado, que não conhecemos. Agora as
+    chaves de opção têm de ser as mesmas nos dois lados.
+17. Um `biome.json` em que só um comentário mudou passava como endurecido. Agora é preciso tirar ao menos um arquivo.
+18. O leitor de JSONC colava `1/* nota */0` em `10`. Agora cada comentário vira espaço antes da leitura, como no Biome.
+19. Mudança só de modo do arquivo (`chmod`) deixa o conteúdo igual e caía em classe 1. Agora conteúdo igual segue
+    classe 3, e a lista de recifragem precisa ganhar ao menos uma linha.
+20. Aberto para decisão do dono: uma coluna nova da lista só precisa ser `text`/`bytea` com nome permitido, sem
+    prova de que já é guardada cifrada. Uma coluna em texto puro (como `signedPdfSha256`) passaria sem clique e o
+    job a cifraria, quebrando a leitura que espera texto puro.
+
 ## Risco aceito
 
 O `schema.ts` é classe 1 hoje, antes e depois desta decisão, e é código que a recifragem executa. Uma mudança
