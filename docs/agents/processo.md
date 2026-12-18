@@ -46,7 +46,7 @@ repositório é público).
 | Lugar | Guarda | Quem escreve |
 | --- | --- | --- |
 | **Linear, time EST** | a fila: prioridade, estado, projeto, dependência ("bloqueada por") e a conversa da task | todo agente com o conector do Linear, e o dono |
-| **Issue do GitHub** | o espelho 1:1 da EST, criado pela integração GitHub↔Linear; é o que `Closes #N` fecha | a integração; agente sem o conector do Linear lê e comenta por aqui |
+| **Issue do GitHub** | o espelho 1:1 da EST, criado pela integração GitHub↔Linear; o PR cita com `Refs #N` e ela fecha sozinha quando a EST chega a "Em produção" | a integração; agente sem o conector do Linear lê e comenta por aqui |
 | **PR do GitHub** | o código, a evidência da entrega e a revisão | o agente que entrega |
 | **`PROXIMOS-PASSOS.md`** | o estado do projeto: versão em produção, o que está na `main` fora da produção, staging, última migração e o que espera o dono | quem sai da sessão, no mesmo PR |
 
@@ -78,12 +78,13 @@ clínica e endurecimento sem vetor ativo, **P2** qualidade e infra que travam re
    ninguém está nela, mova para "Em andamento" e comente
    `Assumida: <agente>, branch <nome>, migração <número, se houver>`. Uma task por agente por vez.
 3. **Branch e PR.** Branch com o id da EST (`fix/est-213-sessao-soap`); o Linear mostra o nome sugerido em cada task.
-   PR para a `main` com `Closes #N` (a issue espelho) e a evidência da entrega.
+   PR para a `main` com `Fixes EST-N` (liga o PR à EST e aciona a automação), `Refs #N` (cita a issue espelho sem
+   fechá-la) e a evidência da entrega. Não use `Closes #N`: a issue fechada leva a EST direto para "Em produção".
 4. **Merge.** A automação de PR do time move a EST para **Homologação** no merge (PR aberto ou em rascunho leva a
-   "Em andamento"). Confira a EST: se ela cair em "Em produção" pelo fechamento da issue, devolva para Homologação.
-   Se o `Closes #N` não fechar a issue (acontece em squash), feche à mão.
+   "Em andamento"); a issue espelho continua aberta. Se a EST cair em "Em produção" (issue fechada por `Closes #N`
+   ou à mão), devolva para Homologação e reabra a issue.
 5. **Release.** O agente que conduz a publicação move as EST do lote de Homologação para "Em produção" e põe a label
-   da versão (`vX.Y.Z`), depois de conferir a versão no ar.
+   da versão (`vX.Y.Z`), depois de conferir a versão no ar. A integração fecha as issues espelho.
 
 Trabalho pequeno que nasceu sem task (ajuste de processo, dependência) também ganha EST, para o quadro mostrar tudo o
 que está na `main` fora da produção.
@@ -102,5 +103,7 @@ Assinatura ICP-Brasil e Dívida técnica. Frente nova ganha projeto quando a pri
 
 ### Configuração do Linear (passo do dono)
 
-A automação do Linear pelo PR (abrir PR leva para "Em andamento", merge na `main` para Homologação) e renomear ou
-arquivar estados são configurações que só o dono muda. Até estarem ligadas, o passo 4 é manual.
+A automação do Linear pelo PR e os estados do time são configurações que só o dono muda. Ligada por ele em 18 dez
+2026: PR aberto ou em rascunho leva a "Em andamento", merge para Homologação, PR fechado sem merge não muda nada.
+O Linear não tem opção para impedir que uma issue fechada no GitHub mova a EST para "Em produção"; por isso o
+`Refs #N` do passo 3.

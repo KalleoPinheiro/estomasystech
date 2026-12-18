@@ -9,7 +9,8 @@ last_reviewed: 2026-12-18
 # Issue tracker: Linear com espelho no GitHub
 
 As tasks vivem no **Linear, time EST** (fila, prioridade, estado). Cada EST tem uma issue espelho no GitHub, criada e
-mantida pela integração GitHub↔Linear; `Closes #N` no PR fecha a issue. O ciclo de uma task, os estados e o que fazer
+mantida pela integração GitHub↔Linear; o PR leva `Fixes EST-N` e `Refs #N` (não `Closes #N`), e a issue fecha quando a
+EST chega a "Em produção". O ciclo de uma task, os estados e o que fazer
 sem o conector do Linear estão em [`processo.md`](processo.md) § 2.
 
 ## Linear (conector MCP)
