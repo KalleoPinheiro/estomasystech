@@ -45,14 +45,14 @@ repositório é público).
 
 | Lugar | Guarda | Quem escreve |
 | --- | --- | --- |
-| **Linear, time EST** | a fila: prioridade, estado, projeto, dependência ("bloqueada por") e a conversa da task | todo agente com o conector do Linear, e o dono |
-| **Issue do GitHub** | o espelho 1:1 da EST, criado pela integração GitHub↔Linear; o PR cita com `Refs #N` e ela fecha sozinha quando a EST chega a "Em produção" | a integração; agente sem o conector do Linear lê e comenta por aqui |
+| **Linear, time Dev** | a fila: prioridade, estado, projeto, dependência ("bloqueada por") e a conversa da task | todo agente com o conector do Linear, e o dono |
+| **Issue do GitHub** | o espelho 1:1 da DEV, criado pela integração GitHub↔Linear; o PR cita com `Refs #N` e ela fecha sozinha quando a DEV chega a "Em produção" | a integração; agente sem o conector do Linear lê e comenta por aqui |
 | **PR do GitHub** | o código, a evidência da entrega e a revisão | o agente que entrega |
 | **`PROXIMOS-PASSOS.md`** | o estado do projeto: versão em produção, o que está na `main` fora da produção, staging, última migração e o que espera o dono | quem sai da sessão, no mesmo PR |
 
 Sem fila em arquivo: a ordem de trabalho é a do Linear (prioridade, depois a posição no quadro).
 
-### Estados da EST
+### Estados da DEV
 
 | Estado | Quer dizer |
 | --- | --- |
@@ -71,43 +71,64 @@ clínica e endurecimento sem vetor ativo, **P2** qualidade e infra que travam re
 
 ### Ciclo de uma task
 
-1. **Criar.** Pelo Linear, no time EST, com título que a clínica ou o dono entende, prioridade e domínio (label). A
-   integração cria a issue espelho no GitHub. Antes, procure no Linear se já existe (evita EST e issue duplicadas).
-   Achado da patrulha noturna chega pelo GitHub e vira EST em Triage sozinho.
+1. **Criar.** Pelo Linear, no time Dev, com título que a clínica ou o dono entende, prioridade e domínio (label). A
+   integração cria a issue espelho no GitHub. Antes, procure no Linear se já existe (evita DEV e issue duplicadas).
+   Achado da patrulha noturna chega pelo GitHub e vira DEV em Triage sozinho.
 2. **Pegar.** Antes do primeiro commit: confira no Linear e nos comentários da issue espelho no GitHub (lá ficam as reservas feitas sem o conector) que
    ninguém está nela, mova para "Em andamento" e comente
    `Assumida: <agente>, branch <nome>, migração <número, se houver>`. Uma task por agente por vez.
-3. **Branch e PR.** Branch com o id da EST (`fix/est-213-sessao-soap`); o Linear mostra o nome sugerido em cada task.
-   PR para a `main` com, **só na descrição**, `Fixes EST-N` (liga o PR à EST e aciona a automação) e `Refs #N` (cita
+3. **Branch e PR.** Branch com o id da DEV (`fix/dev-213-sessao-soap`); o Linear mostra o nome sugerido em cada task.
+   PR para a `main` com, **só na descrição**, `Fixes DEV-N` (liga o PR à DEV e aciona a automação) e `Refs #N` (cita
    a issue espelho sem fechá-la), mais a evidência da entrega. Nos commits e na mensagem do squash, nada de palavra
-   que fecha (`Fixes`, `Closes`, `Resolves` e afins) antes de `EST-N` ou `#N`: use `Refs`. No merge do PR 1144 o
-   `Fixes EST-216` no commit do squash levou a EST direto para "Em produção"; o mesmo vale para `Closes #N` (fecha a
+   que fecha (`Fixes`, `Closes`, `Resolves` e afins) antes de `DEV-N` ou `#N`: use `Refs`. No merge do PR 1144 o
+   `Fixes DEV-216` no commit do squash levou a DEV direto para "Em produção"; o mesmo vale para `Closes #N` (fecha a
    issue espelho). Ao fazer o squash pela API, não reescreva a mensagem: o padrão do repo usa a dos commits.
-4. **Merge.** A automação de PR do time move a EST para **Homologação** no merge (PR aberto ou em rascunho leva a
-   "Em andamento"); a issue espelho continua aberta. Se a EST cair em "Em produção" (issue fechada por `Closes #N`
-   ou à mão, ou palavra que fecha num commit), devolva para Homologação, reabra a issue e anote na EST-216: a regra
+4. **Merge.** A automação de PR do time move a DEV para **Homologação** no merge (PR aberto ou em rascunho leva a
+   "Em andamento"); a issue espelho continua aberta. Se a DEV cair em "Em produção" (issue fechada por `Closes #N`
+   ou à mão, ou palavra que fecha num commit), devolva para Homologação, reabra a issue e anote na DEV-216: a regra
    do passo 3 está em teste desde 18 dez 2026.
-5. **Release.** O agente que conduz a publicação move as EST do lote de Homologação para "Em produção" e põe a label
+5. **Release.** O agente que conduz a publicação move as DEV do lote de Homologação para "Em produção" e põe a label
    da versão (`vX.Y.Z`), depois de conferir a versão no ar. A integração fecha as issues espelho.
 
-Trabalho pequeno que nasceu sem task (ajuste de processo, dependência) também ganha EST, para o quadro mostrar tudo o
+Trabalho pequeno que nasceu sem task (ajuste de processo, dependência) também ganha DEV, para o quadro mostrar tudo o
 que está na `main` fora da produção.
 
 ### Sem o conector do Linear
 
 Use o GitHub: leia a issue espelho, comente nela a reserva e o andamento (o comentário não vai para o Linear) e
-mencione no PR que a EST não foi atualizada. O próximo agente com o conector acerta a EST, e o agente da
-release confere essas EST antes de montar o lote de Homologação.
+mencione no PR que a DEV não foi atualizada. O próximo agente com o conector acerta a DEV, e o agente da
+release confere essas DEV antes de montar o lote de Homologação.
 
 ### Projetos por frente
 
 Decidido pelo dono em 2026-12-18: um projeto do Linear por frente de trabalho, sem projeto por release; a versão
 entra como label no fechamento. Frentes abertas: Processo dos agentes, Google Agenda em produção, LGPD go-live,
-Assinatura ICP-Brasil e Dívida técnica. Frente nova ganha projeto quando a primeira EST dela nasce.
+Assinatura ICP-Brasil e Dívida técnica. Frente nova ganha projeto quando a primeira DEV dela nasce.
 
 ### Configuração do Linear (passo do dono)
 
 A automação do Linear pelo PR e os estados do time são configurações que só o dono muda. Ligada por ele em 18 dez
 2026: PR aberto ou em rascunho leva a "Em andamento", merge para Homologação, PR fechado sem merge não muda nada.
-O Linear não tem opção para impedir que uma issue fechada no GitHub mova a EST para "Em produção"; por isso o
+O Linear não tem opção para impedir que uma issue fechada no GitHub mova a DEV para "Em produção"; por isso o
 `Refs #N` do passo 3.
+
+### Orquestração multi-projeto (atualizado em 2026-12-18)
+
+O workspace do Linear ("Task board", slug `estomasystech`) tem **um único time: Dev (key `DEV`)** — o antigo
+EstomaSysTech/EST renomeado pelo dono; o antigo time Blog não existe mais. IDs de task são `DEV-N` (não `EST-N`).
+
+- **Um projeto do Linear por produto/frente**, nunca um time por projeto: `estomasystech`, `Blog` e
+  `Design System`, além das frentes já existentes (Processo dos agentes, LGPD go-live etc.).
+- **Initiatives**: `Produtos próprios` (estomasystech + Design System) e `Presença e conteúdo` (Blog).
+- **Labels de orquestração** (workspace): `repo:estomasystech`, `repo:blog`, `repo:design-system` e
+  `tipo:bug`, `tipo:feature`, `tipo:chore`, `tipo:conteudo`, `tipo:pesquisa`. Toda task nova leva projeto +
+  `repo:*` + `tipo:*`, além das labels de domínio já usadas neste repositório.
+- **Sync GitHub ↔ Linear**: `estomasystech` é bidirecional e o repositório padrão do time Dev;
+  `blog.kalleopinheiro.dev` e `still-void` (design system) são one-way na criação (GitHub → Linear), com
+  atualizações sincronizando nos dois sentidos. Task nova criada no Linear cai no repo padrão (este); para
+  blog/design system, abra a issue no GitHub do repo certo.
+- **Cycles de 1 semana** no time Dev, misturando os projetos conforme a capacidade; a view `Minha semana`
+  mostra o foco atual. Views salvas por projeto: `estomasystech`, `Blog`, `Design System`.
+- **Conhecimento** (notas, trends, curadoria) vive no Obsidian, repo `obsidian-notes`, pasta
+  `segundo-cerebro/` — não é tracker de tarefas. Curadoria semanal de conteúdo alimenta blog e LinkedIn,
+  sempre com aprovação do dono antes de publicar.
