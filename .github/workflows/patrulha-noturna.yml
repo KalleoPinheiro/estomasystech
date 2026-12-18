@@ -7,6 +7,9 @@ name: Patrulha noturna
 # `docs/engineering/patrulha-noturna.md`.
 #
 # No PR que mexe na própria patrulha ela roda como ensaio: monta o plano no resumo e não toca em issue.
+#
+# DEV-232: ao fim de cada rodada fora de PR, o job `publicar` grava o resumo (JSON e markdown) na branch
+# `patrulha/relatorios` (na `main`) ou `patrulha/ensaio` (outra branch), para quem só tem git ler a noite.
 on:
   schedule:
     # 05:17 UTC = 02:17 em Brasília. Minuto quebrado para fugir da fila da hora cheia do Actions.
@@ -302,4 +305,47 @@ jobs:
       - run: |
           aplicar=""
           if [ "$EVENTO" != pull_request ] && [ "$REF" = refs/heads/main ]; then aplicar="--aplicar"; fi
-          npx tsx scripts/patrulha/run.ts relatorio --dir relatorios --repo "$REPO" --run-url "$RUN_URL" $aplicar
+          npx tsx scripts/patrulha/run.ts relatorio --dir relatorios --repo "$REPO" --run-url "$RUN_URL" --saida resumo $aplicar
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: patrulha-resumo
+          path: resumo/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publicar:
+    name: Resumo na branch de relatórios
+    needs: relatorio
+    # Roda mesmo quando o relatório sai 1 (achou algo); no PR é ensaio e não grava nada.
+    if: always() && github.event_name != 'pull_request' && needs.relatorio.result != 'skipped' && needs.relatorio.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # O único job com escrita no repositório: só roda git e jq (scripts/patrulha/publicar.sh), nada de npm. A `main`
+    # fica fora de alcance pelo ruleset dela; o script recusa qualquer ramo que não seja patrulha/relatorios ou ensaio.
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      REF: ${{ github.ref }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/patrulha
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: patrulha-resumo
+          path: resumo
+
+      - run: |
+          ramo=patrulha/ensaio
+          if [ "$REF" = refs/heads/main ]; then ramo=patrulha/relatorios; fi
+          basico="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$basico"
+          git config --global http.https://github.com/.extraheader "AUTHORIZATION: basic $basico"
+          bash scripts/patrulha/publicar.sh resumo "$ramo" "https://github.com/$REPO.git"

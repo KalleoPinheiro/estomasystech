@@ -413,3 +413,116 @@ export function formatarResumo(achados: Achado[], acoes: Acao[], aplicar: boolea
   });
   return [`## Patrulha noturna${modo}`, '', `${achados.length} achado(s).`, '', '| Achado | Classe | Issue |', '| --- | --- | --- |', ...linhas, ''].join('\n');
 }
+
+/**
+ * O que aconteceu com a issue de cada achado nesta rodada. No ensaio é o plano (`numero` nulo para issue nova); com
+ * `--aplicar`, o número real devolvido pelo GitHub.
+ */
+export type ResultadoIssue = { chave: string; acao: 'criar' | 'atualizar'; numero: number | null; titulo: string };
+
+export type MetaRodada = {
+  data: string;
+  geradoEm: string;
+  sha: string;
+  ref: string;
+  evento: string;
+  runUrl: string;
+  aplicado: boolean;
+  jobs: ResultadosJobs;
+};
+
+/**
+ * Resumo legível por máquina, gravado na branch `patrulha/relatorios` para quem só tem git (a rotina das correções).
+ * Versionado: campo novo entra sem mudar `versao`; mudar ou tirar campo sobe a versão.
+ */
+export type ResumoMaquina = {
+  versao: 1;
+  data: string;
+  geradoEm: string;
+  sha: string;
+  ref: string;
+  evento: string;
+  runUrl: string;
+  aplicado: boolean;
+  jobs: Record<string, string>;
+  achados: {
+    chave: string;
+    titulo: string;
+    classe: Classe | null;
+    oQue: string;
+    reproducao: string[];
+    erro: string | null;
+    rotulos: string[];
+    issue: { acao: 'criar' | 'atualizar'; numero: number | null } | null;
+  }[];
+};
+
+const LIMITE_ERRO_RESUMO = 500;
+
+function trechoDoErro(erro: string | undefined): string | null {
+  if (!erro) return null;
+  return erro.length > LIMITE_ERRO_RESUMO ? `${erro.slice(0, LIMITE_ERRO_RESUMO)}\n[…cortado]` : erro;
+}
+
+/** Resultado da rodada sem aplicar: o plano, com o número só das issues que já existem. */
+export function resultadosDoPlano(acoes: Acao[]): ResultadoIssue[] {
+  return acoes.map((a) => ({ chave: a.chave, acao: a.acao, numero: a.acao === 'atualizar' ? a.numero : null, titulo: a.titulo }));
+}
+
+export function montarResumoMaquina(achados: Achado[], resultados: ResultadoIssue[], meta: MetaRodada): ResumoMaquina {
+  const porChave = new Map(resultados.map((r) => [r.chave, r]));
+  const vistos = new Set<string>();
+  const lista: ResumoMaquina['achados'] = [];
+  for (const a of achados) {
+    if (vistos.has(a.chave)) continue;
+    vistos.add(a.chave);
+    const r = porChave.get(a.chave);
+    lista.push({
+      chave: a.chave,
+      titulo: a.titulo,
+      classe: a.classe ?? null,
+      oQue: a.oQue,
+      reproducao: a.reproducao,
+      erro: trechoDoErro(a.erro),
+      rotulos: a.rotulos,
+      issue: r ? { acao: r.acao, numero: r.numero } : null,
+    });
+  }
+  const jobs = Object.fromEntries(Object.entries(meta.jobs).map(([nome, j]) => [nome, j.result]));
+  return {
+    versao: 1,
+    data: meta.data,
+    geradoEm: meta.geradoEm,
+    sha: meta.sha,
+    ref: meta.ref,
+    evento: meta.evento,
+    runUrl: meta.runUrl,
+    aplicado: meta.aplicado,
+    jobs,
+    achados: lista,
+  };
+}
+
+/** O mesmo resumo para gente: o que a rotina e o Kalléo leem sem abrir o JSON. */
+export function formatarResumoMaquinaMd(r: ResumoMaquina): string {
+  const linhas = [
+    `# Patrulha noturna, ${r.data}`,
+    '',
+    `- Commit: ${r.sha} (${r.ref}, ${r.evento})`,
+    `- Execução: ${r.runUrl}`,
+    `- Issues: ${r.aplicado ? 'criadas e atualizadas nesta rodada' : 'ensaio, nenhuma issue foi tocada'}`,
+    `- Jobs: ${Object.entries(r.jobs)
+      .map(([n, s]) => `${n} ${s}`)
+      .join(', ') || 'sem dados'}`,
+    '',
+  ];
+  if (r.achados.length === 0) return [...linhas, 'Noite limpa: nenhum achado.', ''].join('\n');
+  linhas.push(`${r.achados.length} achado(s).`, '');
+  for (const a of r.achados) {
+    const issue = a.issue?.numero ? `#${a.issue.numero}` : a.issue ? 'issue nova' : 'sem issue';
+    linhas.push(`## ${a.titulo}`, '', `- Classe: ${a.classe ? NOME_CLASSE[a.classe] : '—'}`, `- Issue: ${issue}`, '', a.oQue, '');
+    linhas.push('```bash', ...a.reproducao, '```', '');
+    if (a.erro) linhas.push('```text', a.erro.replaceAll('```', "'''"), '```', '');
+  }
+  return linhas.join('\n');
+}
