@@ -156,13 +156,15 @@ describe('resumo pelo git (DEV-232)', () => {
       .join('\n')
       .replace(/^git config --global .*$/m, ':')
       .replace('bash scripts/patrulha/publicar.sh', 'echo');
-    return execFileSync('bash', ['-e', '-c', script], {
-      env: { ...process.env, REPO: 'o/r', GH_TOKEN: 't', ...env },
-      encoding: 'utf8',
-    })
-      .trim()
-      .split('\n')
-      .at(-1);
+    return (
+      execFileSync('bash', ['-e', '-c', script], {
+        env: { ...process.env, REPO: 'o/r', GH_TOKEN: 't', ...env },
+        encoding: 'utf8',
+      })
+        .trim()
+        .split('\n')
+        .at(-1) ?? ''
+    );
   }
 
   it('o relatório grava o resumo e o sobe como artefato mesmo quando acha algo', () => {
