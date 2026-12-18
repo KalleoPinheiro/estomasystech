@@ -44,9 +44,11 @@ especificar → implementar → documentar → PR → merge → fechar issue.
    handoff do passo 10.
 5. **Um commit semântico por issue** (`fix: <resumo> (#N)`) — ou um commit
    atômico por task se o `tlc-spec-driven` gerou `tasks.md` formal (o
-   contrato dele exige isso). Em ambos os casos: cada issue fecha via
-   `Closes #N` no corpo do commit/task final que a resolve, ou no squash do
-   PR (ver passo 8) — nunca um commit monolítico pro PR inteiro.
+   contrato dele exige isso). Em ambos os casos: cite a issue com `Refs #N`
+   (e a DEV com `Refs DEV-N`), nunca com palavra que fecha (`Closes`,
+   `Fixes`, `Resolves`), que pula a Homologação (ver
+   `docs/agents/processo.md`, passo 3) — nunca um commit monolítico pro PR
+   inteiro.
 6. **Atualizar a documentação viva** antes de abrir o PR:
    - `docs/plano-evolucao-faseado.md` — risque o item de backlog citado e
      marque `**entregue**`, linkando a issue e o spec novo.
@@ -69,11 +71,11 @@ especificar → implementar → documentar → PR → merge → fechar issue.
    (`gh pr view <n> --comments` ou `gh api .../pulls/<n>/comments`), corrigir
    achados reais em commit novo (nunca amend), registrar recusas com
    justificativa se algum apontamento não proceder.
-9. **Squash merge**: `gh pr merge <n> --squash`. O corpo do squash deve
-   conter `Closes #<issue>` para cada issue resolvida — GitHub fecha sozinho
-   ao mergear. Confirme depois (`gh issue view <n>`) que fechou; se alguma
-   issue não tinha `Closes` no squash, feche manualmente com
-   `gh issue close <n> --comment "..."` linkando o commit/PR.
+9. **Squash merge**: `gh pr merge <n> --squash`, sem reescrever a mensagem
+   e sem palavra que fecha nela. A issue espelho continua aberta e a DEV vai
+   para Homologação; não feche a issue à mão. Quem fecha é a integração do
+   Linear, quando a release move a DEV para "Em produção"
+   (`docs/agents/processo.md`, passos 4 e 5).
 10. **Registrar o handoff em `.specs/archive/handoff-2026.md`**: uma entrada
     no fim do arquivo (feature, o que mudou, gate final, branch/PR, next
     step), com título terminando em `— ENCERRADO (#<PR>)`. É o rastreador
