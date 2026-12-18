@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 39,
+  "next_id": 40,
   "lessons": [
     {
       "id": "L-001",
@@ -690,6 +690,24 @@
       ],
       "created": "2026-09-06T23:29:19Z",
       "last_seen": "2026-09-06T23:29:19Z"
+    },
+    {
+      "id": "L-039",
+      "key": "spec_deviation::teste uma regra de processo num caso real antes de grava la no agents md e no processo md a regra fixes est n refs n foi gravada sem teste e a est 216 pulou homologacao no primeiro merge",
+      "text": "Teste uma regra de processo num caso real antes de gravá-la no AGENTS.md e no processo.md: a regra Fixes EST-N + Refs #N foi gravada sem teste e a EST-216 pulou Homologação no primeiro merge",
+      "signal": "spec_deviation",
+      "scope": "processo,linear",
+      "status": "candidate",
+      "features": [
+        "processo-linear-github"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "PR #1144 merge a085330; EST-216 Em andamento->Em produção 2026-12-18T01:40:32Z (processo,linear)"
+      ],
+      "created": "2026-12-18T01:53:52Z",
+      "last_seen": "2026-12-18T01:53:52Z"
     }
   ]
 }

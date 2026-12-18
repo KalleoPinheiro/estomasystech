@@ -47,7 +47,7 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
 ## 3. Fluxo de entrega (ADR-109) em uma tela
 
 1. **Branch curta a partir da `main` atualizada:** `feat/<slug>`, `fix/<slug>` ou `docs/<slug>`. Uma issue, uma sessão, um PR.
-2. **PR para a `main`, já pronto** (rascunho deixa "Gate do PR" e `ci` vermelhos de propósito). Corpo com `Fixes EST-N` e `Refs #N`, nunca `Closes #N`.
+2. **PR para a `main`, já pronto** (rascunho deixa "Gate do PR" e `ci` vermelhos de propósito). Descrição com `Fixes EST-N` e `Refs #N`; commits sem `Fixes`/`Closes`.
    Changeset (`npm run changeset`) se tocar `src/`, `drizzle/` ou `Dockerfile`; `--empty` se nada muda para a clínica.
    Doc do domínio no mesmo PR quando o comportamento muda (regra 6).
 3. **O CI é o revisor:** typecheck, lint (Biome), cobertura (100% no núcleo, 90% global), integração com Postgres real,
@@ -117,7 +117,7 @@ RM-14 WhatsApp com template da Meta, RM-05 pagamento online e RM-17 TISS esperam
 - **Nunca `git add -A`**: `vitest --changed` cria `.tmp-migrate-*` na raiz. Adicione arquivo por arquivo.
 - PR criado com conflito não dispara o CI: faça merge da `main` na branch e push.
 - Auto-merge armado mergeia antes de um push de ajuste. Confira se o PR já entrou antes de pushar; senão o push recria a branch apagada.
-- Não use `Closes #N`: fechar a issue espelho leva a EST direto para "Em produção". Use `Fixes EST-N` + `Refs #N`.
+- Não use `Closes #N`: fechar a issue espelho leva a EST direto para "Em produção". Use `Fixes EST-N` + `Refs #N` só na descrição do PR: palavra que fecha num commit também pula Homologação.
 - "Impacto do diff" cancelado por run duplicado derruba o "Gate do PR": rerun resolve. Rerun não relê corpo nem variáveis do PR.
 - `pull_request_target` roda o workflow da **base**, não o do PR.
 
@@ -166,5 +166,5 @@ RM-14 WhatsApp com template da Meta, RM-05 pagamento online e RM-17 TISS esperam
 3. Comente a reserva na issue (branch e, se houver, número de migração) e mova a EST para "Em andamento".
 4. Branch curta da `main`, implementação com testes, `npm run typecheck`, `npm run lint`, `npm run test:changed -- origin/main`.
 5. Changeset, doc do domínio, `PROXIMOS-PASSOS.md` atualizado.
-6. PR pronto para a `main` com `Fixes EST-N` e `Refs #N`, auto-merge (squash). Classe 3: the-judge e pedido de clique com o link do job.
+6. PR pronto para a `main` com `Fixes EST-N` e `Refs #N` na descrição (commits só com `Refs`), auto-merge (squash). Classe 3: the-judge e pedido de clique com o link do job.
 7. Depois do merge: confira a EST em Homologação, comentários do CodeRabbit avaliados, reserva liberada na issue.

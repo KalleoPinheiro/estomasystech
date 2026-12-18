@@ -70,7 +70,7 @@ Setup e variáveis: [`onboarding.md`](docs/engineering/onboarding.md). Produçã
 Vale para qualquer agente e para o dono. Uma mudança, uma sessão, um PR. Detalhe: [ADR-109](docs/adr/109-fluxo-de-entrega-simplificado.md).
 
 1. **Branch curta a partir da `main`** (`feat/<slug>`, `fix/<slug>`, `docs/<slug>`), PR para a `main`, **já pronto**
-   (PR em rascunho roda só a política: "Gate do PR" e `ci` ficam vermelhos de propósito). Corpo com `Fixes EST-N` e `Refs #N`, nunca `Closes #N` (pula Homologação).
+   (PR em rascunho roda só a política: "Gate do PR" e `ci` ficam vermelhos de propósito). Descrição com `Fixes EST-N` e `Refs #N`; commits e squash sem palavra que fecha (pulam Homologação).
    Atualize o PR com `npm run pr:push -- <N>`: recusa branch errada e confere que o head do PR mudou.
 2. **O CI é o revisor.** Typecheck, lint, cobertura, integração, compatibilidade de migração, E2E e mutação nos
    arquivos de regra alterados. Passou, o merge entra sozinho: habilite o **auto-merge (squash)** no PR; se o PR já estiver verde (o GitHub não arma auto-merge nesse caso), o agente mergeia (squash), autorizado pelo dono em 2026-11-15 para PR comum com CI verde (classe 3 e produção seguem com o clique do dono). Não há
@@ -88,7 +88,7 @@ Vale para qualquer agente e para o dono. Uma mudança, uma sessão, um PR. Detal
    `chore(release): vX.Y.Z` pela mesma esteira, backup no VPS, workflow **Release deploy** (tag + fumaça) e deploy
    da tag no Coolify. Volta em minutos: [`producao.md`](docs/engineering/producao.md) § 3.1 (rollback).
 6. **Tasks no Linear, estado em um arquivo.** Fila, prioridade e estado de cada task moram no Linear (time EST); a issue do GitHub é o espelho 1:1.
-   Crie a task pelo Linear, use o id no branch (`fix/est-213-<slug>`) e `Fixes EST-N` + `Refs #N` no PR. Produção, `main` e staging: [`PROXIMOS-PASSOS.md`](.specs/archive/handoff/PROXIMOS-PASSOS.md), atualizado por quem sai. Detalhe: [`processo.md`](docs/agents/processo.md) § 2.
+   Crie a task pelo Linear, use o id no branch (`fix/est-213-<slug>`) e `Fixes EST-N` + `Refs #N` só na descrição do PR. Produção, `main` e staging: [`PROXIMOS-PASSOS.md`](.specs/archive/handoff/PROXIMOS-PASSOS.md), atualizado por quem sai. Detalhe: [`processo.md`](docs/agents/processo.md) § 2.
 
 Orquestração e `/swarm` (Antigravity): [`.agents/agents/`](.agents/agents/), [`.agents/rules/swarm.md`](.agents/rules/swarm.md) e [`.agents/hooks.json`](.agents/hooks.json).
 
