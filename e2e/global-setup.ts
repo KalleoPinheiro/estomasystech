@@ -103,14 +103,27 @@ async function bootstrapSuperAdmin(): Promise<string> {
   return body.data.inviteUrl;
 }
 
-async function consumeInvite(inviteUrl: string, password: string, who: string): Promise<void> {
+/**
+ * A definição de senha também tem limite de 5/min por IP. Sem `clientIp`, sai do
+ * loopback, onde os convites do Super Admin, do Admin de Empresa e dos três
+ * papéis já gastam as cinco vagas: um sexto convite precisa de IP próprio.
+ */
+async function consumeInvite(
+  inviteUrl: string,
+  password: string,
+  who: string,
+  clientIp?: string,
+): Promise<void> {
   const token = new URL(inviteUrl).searchParams.get("token");
   if (!token) {
     throw new Error(`Link de convite sem token: ${inviteUrl}`);
   }
   const response = await fetch(`${MAIN_BASE_URL}/api/auth/set-password`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
+    },
     body: JSON.stringify({ token, password }),
   });
   const body = (await response.json()) as Envelope<{ ok: boolean }>;
@@ -295,7 +308,12 @@ async function provisionSessaoExpiradaAdmin(adminCookie: string): Promise<void> 
     role: "company_admin",
     professionalId: null,
   });
-  await consumeInvite(await waitForInviteUrl(SESSAO_EXPIRADA_ADMIN_EMAIL, logStart), E2E_ROLE_PASSWORD, who);
+  await consumeInvite(
+    await waitForInviteUrl(SESSAO_EXPIRADA_ADMIN_EMAIL, logStart),
+    E2E_ROLE_PASSWORD,
+    who,
+    SESSAO_EXPIRADA_ADMIN_LOGIN_IP,
+  );
   await loginEnrollingFactor(
     SESSAO_EXPIRADA_ADMIN_EMAIL,
     E2E_ROLE_PASSWORD,
