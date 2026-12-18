@@ -52,7 +52,8 @@ Setup e variáveis: [`onboarding.md`](docs/engineering/onboarding.md). Produçã
    cores Tailwind cruas são proibidos; exceção exige `// sv-gap: <slug>` + entrada em
    [`docs/still-void-gaps.md`](docs/still-void-gaps.md).
 4. **Complexidade.** Cognitiva ≤ 10; função ≤ 120 linhas (`.tsx` 320). Sem `biome-ignore` sem motivo
-   escrito. Variável não usada leva prefixo `_`. → [`conventions.md`](docs/engineering/conventions.md)
+   escrito. Variável não usada leva prefixo `_`. `import()` só com caminho literal ou mapa estático `as const`, **nunca** com
+   template literal (`${}`); `scripts/check-dynamic-import.ts` reprova o resto. → [`conventions.md`](docs/engineering/conventions.md)
 5. **Nunca invente regra de negócio.** Decisão de produto (preço, papel, trade-off de UX) é do
    usuário: registre como pergunta aberta, não como requisito.
 6. **Doc no mesmo PR.** Mudou comportamento de um domínio → atualize `docs/domains/<slug>/`.
@@ -86,17 +87,20 @@ Vale para qualquer agente e para o dono. Uma mudança, uma sessão, um PR. Detal
 5. **Produção com um clique do dono**, quando ele quiser publicar: `release:prepare` numa branch curta, PR
    `chore(release): vX.Y.Z` pela mesma esteira, backup no VPS, workflow **Release deploy** (tag + fumaça) e deploy
    da tag no Coolify. Volta em minutos: [`producao.md`](docs/engineering/producao.md) § 3.1 (rollback).
-6. **Passagem de bastão: um arquivo.** Quem chega lê [`PROXIMOS-PASSOS.md`](.specs/archive/handoff/PROXIMOS-PASSOS.md);
-   quem sai o atualiza no mesmo PR. `Closes #N` fecha a issue no merge; a integração move a EST sozinha para "Em produção", mesmo com o código só na `main` ([ADR-108](docs/adr/108-sincronia-obrigatoria-issue-linear-fila.md)).
-
-Sem branch de release, sem `release:cut`, sem marca de homologação, sem labels de posse, sem handoff por issue.
+6. **Tasks no Linear, estado em um arquivo.** Fila, prioridade e estado de cada task moram no Linear (time EST); a issue do GitHub é o espelho 1:1.
+   Crie a task pelo Linear, use o id no branch (`fix/est-213-<slug>`) e `Closes #N` no PR. Produção, `main` e staging: [`PROXIMOS-PASSOS.md`](.specs/archive/handoff/PROXIMOS-PASSOS.md), atualizado por quem sai. Detalhe: [`processo.md`](docs/agents/processo.md) § 2.
 
 Orquestração e `/swarm` (Antigravity): [`.agents/agents/`](.agents/agents/), [`.agents/rules/swarm.md`](.agents/rules/swarm.md) e [`.agents/hooks.json`](.agents/hooks.json).
 
-## Imports dinâmicos
+## Como trabalhamos (qualquer agente)
 
-`import()` só com caminho literal ou mapa estático `as const`; **nunca** com template literal (`${}`).
-`scripts/check-dynamic-import.ts` reprova o resto. → [`conventions.md`](docs/engineering/conventions.md) § Imports dinâmicos.
+- **Peça o resultado inteiro.** Trate o pedido como um resultado completo, não como issue solta; se o objetivo não cabe em um parágrafo, entreviste o dono antes de começar.
+- **Prove que terminou.** Toda entrega volta com evidência: prints 360 e 1280, vídeo do fluxo e saída dos testes (`npm run verify`). Sem prova, não está pronta. Teste segue intocável (regra 8).
+- **Decisão de gosto ou de produto é do dono** (regra 5): monte uma página interativa com as opções, prós, contras e a recomendação, em vez de perguntar em texto ou no corpo do PR.
+- **Revisão com prova.** Cada achado traz uma reprodução; outro agente tenta refutá-lo; no máximo 3 rodadas. Merge só com o CI verde conferido no head final (regra 7).
+- **Eventos, não lembretes.** Acompanhe PR e CI pelos eventos do GitHub (assinatura do PR, webhook), nunca por `sleep`, laço de consulta ou lembrete periódico.
+- **Máquina de estado** (agenda, lembretes, Google Agenda, publicação): teste de propriedade com `fast-check` e a reprodução real antes do conserto.
+- **O que estava faltando?** Quando algo falhar ou travar, proponha virar regra (lint, check, skill ou lição em `.specs/LESSONS.md`). Contexto enxuto: um framework de spec (`tlc-spec-driven`), só as skills em uso. Detalhe: [`processo.md`](docs/agents/processo.md).
 
 ## Mapa de contexto
 
@@ -135,7 +139,7 @@ Leia **uma** linha. Desça para a terceira coluna só se a segunda não bastar.
 ## Agent skills
 
 [Issues](docs/agents/issue-tracker.md) · [triagem e labels](docs/agents/triage-labels.md) · [glossário e ADRs](docs/agents/domain.md) ·
-[planejamento](docs/agents/planning.md) · [corrigir achados de auditoria](docs/agents/fix-audit-issues.md)
+[planejamento](docs/agents/planning.md) · [processo e Linear](docs/agents/processo.md) · [corrigir achados de auditoria](docs/agents/fix-audit-issues.md)
 
 ## This is NOT the Next.js you know
 

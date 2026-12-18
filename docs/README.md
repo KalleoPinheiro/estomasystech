@@ -237,7 +237,8 @@ Auditoria é **entrada** de planejamento, nunca pedido de trabalho por si só.
 | [`agents/handoff-outra-llm.md`](agents/handoff-outra-llm.md) | dois agentes de LLM: fluxo, regras de divisão, armadilhas e fila por domínio |
 | [`agents/domain.md`](agents/domain.md) | glossário e ADRs |
 | [`agents/planning.md`](agents/planning.md) | onde vive cada tipo de plano; os dois logs de decisão |
-| [`agents/issue-tracker.md`](agents/issue-tracker.md) | issues no GitHub |
+| [`agents/processo.md`](agents/processo.md) | regras de trabalho de qualquer agente (prova, página de decisão, revisão com refutação, eventos, fast-check) e o ciclo de uma task no Linear |
+| [`agents/issue-tracker.md`](agents/issue-tracker.md) | tasks no Linear (time EST) com espelho no GitHub |
 | [`agents/triage-labels.md`](agents/triage-labels.md) | labels de triagem |
 | [`agents/fix-audit-issues.md`](agents/fix-audit-issues.md) | pipeline de correção de achados |
 
