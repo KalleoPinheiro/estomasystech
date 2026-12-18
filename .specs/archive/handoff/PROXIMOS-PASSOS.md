@@ -50,6 +50,7 @@ Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main
 ## Fora da fila imediata
 
 - **Patrulha noturna** ([ADR-123](../../../docs/adr/123-patrulha-noturna.md)): depois do merge, as issues com o rótulo `patrulha` são a lista de manhã do que quebrou ou ficou instável na `main`. Ela só relata; corrigir é PR normal com `Closes #N`.
+- **EST-217** testes de propriedade com `fast-check` (`tests/propriedades/`): acharam e consertaram a corrida do Google Agenda (cancelar ou remarcar enquanto o evento é criado, AGE-RN-29) e a série semanal no horário de verão (AGE-RN-28). Limite conhecido, fora deste PR: qualquer ação da recepção ainda grava a linha inteira da consulta (`save`), então duas ações simultâneas na mesma consulta ficam com a última; vale uma issue própria para gravação condicional por versão.
 - **#862**, **#651** e **#650**: P3 de teste e desempenho sem falha nova; voltam se repetirem.
 - **RM-14** WhatsApp com template oficial, **RM-05** pagamento online e **RM-17** TISS: esperam decisão do dono (regra 5).
 

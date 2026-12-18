@@ -1,11 +1,13 @@
 import type { Appointment } from '@/domain/scheduling/appointment';
 import { ValidationError } from '@/domain/shared/errors';
+import { zonedInstant, zonedParts } from '@/domain/shared/time-zone';
 import type {
   ScheduleAppointment,
   ScheduleAppointmentInput,
 } from './schedule-appointment';
 
-const MS_PER_WEEK = 7 * 86_400_000;
+const DAYS_PER_WEEK = 7;
+const MS_PER_MINUTE = 60_000;
 const MAX_OCCURRENCES = 24;
 
 export interface RecurringScheduleInput extends ScheduleAppointmentInput {
@@ -26,6 +28,25 @@ export interface RecurringScheduleResult {
  */
 const isIntInRange = (value: number, min: number, max: number): boolean =>
   Number.isInteger(value) && value >= min && value <= max;
+
+/**
+ * Início da ocorrência `weeks` semanas depois de `start`, no mesmo dia da
+ * semana e no mesmo horário de parede do fuso da aplicação. Somar 7 × 24 h
+ * deslocava as sessões em uma hora quando a série atravessava a troca do
+ * horário de verão.
+ */
+function sameWallClockWeeksLater(start: Date, weeks: number): Date {
+  const local = zonedParts(start);
+  const wallClock = zonedInstant(
+    local.year,
+    local.month,
+    local.day + weeks * DAYS_PER_WEEK,
+    local.hour,
+    local.minute,
+  );
+  // Segundos e milissegundos não mudam com o fuso.
+  return new Date(wallClock.getTime() + (start.getTime() % MS_PER_MINUTE));
+}
 
 function validateRecurrence(input: RecurringScheduleInput): number {
   if (!isIntInRange(input.occurrences, 2, MAX_OCCURRENCES)) {
@@ -52,10 +73,13 @@ export class ScheduleRecurringAppointments {
     // Profissional inválido invalida a série toda — não vira N ocorrências puladas.
     await this.schedule.assertProfessional(input.professionalId);
     const result: RecurringScheduleResult = { created: [], skipped: [] };
+    const duration = input.endsAt.getTime() - input.startsAt.getTime();
     for (let occurrence = 0; occurrence < input.occurrences; occurrence += 1) {
-      const offset = occurrence * interval * MS_PER_WEEK;
-      const startsAt = new Date(input.startsAt.getTime() + offset);
-      const endsAt = new Date(input.endsAt.getTime() + offset);
+      const startsAt = sameWallClockWeeksLater(
+        input.startsAt,
+        occurrence * interval,
+      );
+      const endsAt = new Date(startsAt.getTime() + duration);
       try {
         result.created.push(
           await this.schedule.execute({ ...input, startsAt, endsAt }),

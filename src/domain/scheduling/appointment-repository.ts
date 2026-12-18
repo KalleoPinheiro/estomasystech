@@ -70,4 +70,14 @@ export interface AppointmentRepository {
   ): Promise<Appointment[]>;
   /** Marca o evento como reescrito; a reexecução do job o ignora. */
   markCalendarEventMinimized(appointmentId: string, at: Date): Promise<void>;
+  /**
+   * Liga o evento recém-criado no Google à consulta sem regravar o resto dela,
+   * e só se ela ainda estiver ativa e sem evento: a recepção pode cancelar ou
+   * remarcar enquanto o Google responde. Devolve a consulta como ficou, ou
+   * `null` quando não ligou (cancelada, falta, concluída ou já com evento).
+   */
+  attachCalendarEvent(
+    appointmentId: string,
+    googleEventId: string,
+  ): Promise<Appointment | null>;
 }

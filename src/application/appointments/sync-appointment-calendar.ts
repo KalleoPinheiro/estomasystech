@@ -40,6 +40,10 @@ export function consultationLink(
   return `${appUrl}/agenda?${query.toString()}`;
 }
 
+const sameSlot = (a: Appointment, b: Appointment): boolean =>
+  a.slot.start.getTime() === b.slot.start.getTime() &&
+  a.slot.end.getTime() === b.slot.end.getTime();
+
 /**
  * Sincronização com Google Calendar fora do caminho crítico do request.
  * Executada via after() nas rotas: lentidão/indisponibilidade da API do Google
@@ -54,26 +58,42 @@ export class SyncAppointmentCalendar {
     private readonly appUrl: string | null = null,
   ) {}
 
-  /** Cria o evento do agendamento e persiste o id externo. */
+  /**
+   * Cria o evento do agendamento e liga o id externo à consulta. A recepção
+   * pode cancelar ou remarcar enquanto o Google responde: o id é gravado sem
+   * regravar a consulta; se ela não está mais ativa, o evento recém-criado é
+   * apagado; se mudou de horário, o evento é corrigido.
+   */
   async created(appointmentId: string): Promise<void> {
     const appointment = await this.appointments.findById(appointmentId);
     if (!appointment || appointment.googleEventId) {
       return;
     }
+    const initials = await this.initialsOf(appointment);
     const eventId = await this.calendar.createEvent(
-      eventContent(
-        appointment,
-        await this.initialsOf(appointment),
-        this.appUrl,
-      ),
+      eventContent(appointment, initials, this.appUrl),
     );
-    if (eventId) {
-      await this.appointments.save(appointment.withGoogleEventId(eventId));
-      await this.appointments.markCalendarEventMinimized(
-        appointment.id,
-        new Date(),
+    if (!eventId) {
+      return;
+    }
+    const attached = await this.appointments.attachCalendarEvent(
+      appointment.id,
+      eventId,
+    );
+    if (!attached) {
+      await this.calendar.deleteEvent(eventId);
+      return;
+    }
+    if (!sameSlot(attached, appointment)) {
+      await this.calendar.updateEvent(
+        eventId,
+        eventContent(attached, initials, this.appUrl),
       );
     }
+    await this.appointments.markCalendarEventMinimized(
+      appointment.id,
+      new Date(),
+    );
   }
 
   /** Atualiza o evento após remarcação. */

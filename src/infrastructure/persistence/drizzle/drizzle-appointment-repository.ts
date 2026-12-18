@@ -215,6 +215,36 @@ export class DrizzleAppointmentRepository implements AppointmentRepository {
       );
   }
 
+  async attachCalendarEvent(
+    appointmentId: string,
+    googleEventId: string,
+  ): Promise<Appointment | null> {
+    if (this.clinicId === null) {
+      throw new Error(
+        'Papel de sistema não pode alterar consulta (somente leitura cross-empresa)',
+      );
+    }
+    // Só a coluna do evento, e só se a consulta seguir ativa e sem evento: um
+    // save da linha inteira desfazia cancelamento ou remarcação feitos enquanto
+    // o Google respondia.
+    const rows = await this.db
+      .update(appointments)
+      .set({ googleEventId })
+      .where(
+        withTenant(
+          appointments,
+          this.clinicId,
+          and(
+            eq(appointments.id, appointmentId),
+            isNull(appointments.googleEventId),
+            inArray(appointments.status, ACTIVE_STATUSES),
+          ),
+        ),
+      )
+      .returning();
+    return rows[0] ? toAppointment(rows[0], this.cipher) : null;
+  }
+
   private patientConditions(
     base: SQL,
     options?: FindByPatientOptions,
