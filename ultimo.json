@@ -1,0 +1,57 @@
+{
+  "versao": 1,
+  "data": "2026-12-18",
+  "geradoEm": "2026-12-18T11:35:52.021Z",
+  "sha": "069bdaa88bc2bacbc6a8719ff004d54094e7e158",
+  "ref": "refs/heads/feat/dev-232-patrulha-relatorio-git",
+  "evento": "workflow_dispatch",
+  "runUrl": "https://github.com/KalleoPinheiro/estomasystech/actions/runs/50286156261",
+  "aplicado": false,
+  "jobs": {
+    "integracao": "success",
+    "build-prod": "failure",
+    "e2e-prod": "skipped",
+    "e2e-dev": "success",
+    "auditoria": "success",
+    "estado": "success"
+  },
+  "achados": [
+    {
+      "chave": "0bb2357c718a",
+      "titulo": "Patrulha: workflow Staging falhando na main",
+      "classe": null,
+      "oQue": "As últimas 9 execuções na main falharam (todas as que olhei), desde 2026-12-16. A última: https://github.com/KalleoPinheiro/estomasystech/actions/runs/50203127440",
+      "reproducao": [
+        "gh run list --workflow \"Staging\" --branch main --limit 10",
+        "gh run view 50203127440 -R KalleoPinheiro/estomasystech --log-failed"
+      ],
+      "erro": null,
+      "rotulos": [
+        "patrulha",
+        "testes-CI"
+      ],
+      "issue": {
+        "acao": "atualizar",
+        "numero": 1150
+      }
+    },
+    {
+      "chave": "2b3089c5fd65",
+      "titulo": "Patrulha: o job build-prod terminou em failure sem relatório",
+      "classe": null,
+      "oQue": "O job build-prod da patrulha terminou em failure sem relatório (resultado: failure). O que ele devia testar ficou sem relato; o log do run diz por quê.",
+      "reproducao": [
+        "gh run view 50286156261 -R KalleoPinheiro/estomasystech --log-failed"
+      ],
+      "erro": null,
+      "rotulos": [
+        "patrulha",
+        "testes-CI"
+      ],
+      "issue": {
+        "acao": "criar",
+        "numero": null
+      }
+    }
+  ]
+}
