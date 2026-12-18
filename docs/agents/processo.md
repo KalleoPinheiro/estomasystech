@@ -119,9 +119,9 @@ O workspace do Linear ("Task board", slug `estomasystech`) tem **um único time:
 EstomaSysTech/EST renomeado pelo dono; o antigo time Blog não existe mais. IDs de task são `DEV-N` (não `EST-N`).
 
 - **Um projeto do Linear por produto/frente**, nunca um time por projeto: `estomasystech`, `Blog` e
-  `Design System`, além das frentes já existentes (Processo dos agentes, LGPD go-live etc.).
-- **Initiatives**: `Produtos próprios` (estomasystech + Design System) e `Presença e conteúdo` (Blog).
-- **Labels de orquestração** (workspace): `repo:estomasystech`, `repo:blog`, `repo:design-system` e
+  `still-void` (o design system), além das frentes já existentes (Processo dos agentes, LGPD go-live etc.).
+- **Initiatives**: `Produtos próprios` (estomasystech + still-void) e `Presença e conteúdo` (Blog).
+- **Labels de orquestração** (workspace): `repo:estomasystech`, `repo:blog`, `repo:still-void` e
   `tipo:bug`, `tipo:feature`, `tipo:chore`, `tipo:conteudo`, `tipo:pesquisa`. Toda task nova leva projeto +
   `repo:*` + `tipo:*`, além das labels de domínio já usadas neste repositório.
 - **Sync GitHub ↔ Linear**: `estomasystech` é bidirecional e o repositório padrão do time Dev;
@@ -129,7 +129,7 @@ EstomaSysTech/EST renomeado pelo dono; o antigo time Blog não existe mais. IDs 
   atualizações sincronizando nos dois sentidos. Task nova criada no Linear cai no repo padrão (este); para
   blog/design system, abra a issue no GitHub do repo certo.
 - **Cycles de 1 semana** no time Dev, misturando os projetos conforme a capacidade; a view `Minha semana`
-  mostra o foco atual. Views salvas por projeto: `estomasystech`, `Blog`, `Design System`.
+  mostra o foco atual. Views salvas por projeto: `estomasystech`, `Blog` e `Design System` (esta mostra o projeto `still-void`).
 - **Conhecimento** (notas, trends, curadoria) vive no Obsidian, repo `obsidian-notes`, pasta
   `segundo-cerebro/` — não é tracker de tarefas. Curadoria semanal de conteúdo alimenta blog e LinkedIn,
   sempre com aprovação do dono antes de publicar.
