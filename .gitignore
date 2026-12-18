@@ -96,3 +96,7 @@ stryker.log
 
 # Evidência local da skill verify (npm run verify); a publicada vai para a branch `evidencias`.
 /verify-evidencia/
+
+# Bytecode do Python (scripts das skills)
+__pycache__/
+*.pyc

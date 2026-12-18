@@ -38,7 +38,7 @@ vulnerabilidades (registro fora do ar).
 Uma por achado, com título `Patrulha: ...`, as seções *O que aconteceu*, *Como reproduzir* (comando pronto para
 colar; o do E2E dev e console leva `CI=1` para cada rodada subir servidor e banco novos), *Erro* e *Rodadas* (quantas noites e desde quando). A primeira linha do corpo é um comentário
 `<!-- patrulha:chave=... -->`: não apague, é por ela que a noite seguinte acha a issue e edita em vez de abrir
-outra. Cite a issue no PR que corrige: com EST, `Fixes EST-N` e `Refs #N` ([`processo.md`](../agents/processo.md) § 2); sem EST, `Closes #N`; se o problema voltar, a patrulha abre uma nova.
+outra. Cite a issue no PR que corrige: com DEV, `Fixes DEV-N` e `Refs #N` ([`processo.md`](../agents/processo.md) § 2); sem DEV, `Closes #N`; se o problema voltar, a patrulha abre uma nova.
 
 ## Rodar à mão
 
