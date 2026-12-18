@@ -61,6 +61,20 @@ export class InMemoryAppointmentRepository implements AppointmentRepository {
     this.minimized.add(appointmentId);
   }
 
+  async attachCalendarEvent(
+    appointmentId: string,
+    googleEventId: string,
+  ): Promise<Appointment | null> {
+    const current = this.appointments.get(appointmentId);
+    const keepsEvent = current?.isActive || current?.status === 'completed';
+    if (!current || !keepsEvent || current.googleEventId) {
+      return null;
+    }
+    const attached = current.withGoogleEventId(googleEventId);
+    this.appointments.set(appointmentId, attached);
+    return attached;
+  }
+
   async findByPatientId(
     patientId: string,
     options?: FindByPatientOptions,

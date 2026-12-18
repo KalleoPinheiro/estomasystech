@@ -50,6 +50,8 @@ function isExclusionViolation(error: unknown): boolean {
 type AppointmentRow = typeof appointments.$inferSelect;
 
 const ACTIVE_STATUSES = ['scheduled', 'confirmed'];
+/** Status em que a consulta mantém o evento no Google (AGE-RN-29). */
+const STATUSES_KEEPING_EVENT = [...ACTIVE_STATUSES, 'completed'];
 
 /** Consultas que tocam o período, com os filtros opcionais de profissional e status. */
 function rangeFilter(
@@ -213,6 +215,36 @@ export class DrizzleAppointmentRepository implements AppointmentRepository {
           eq(appointments.id, appointmentId),
         ),
       );
+  }
+
+  async attachCalendarEvent(
+    appointmentId: string,
+    googleEventId: string,
+  ): Promise<Appointment | null> {
+    if (this.clinicId === null) {
+      throw new Error(
+        'Papel de sistema não pode alterar consulta (somente leitura cross-empresa)',
+      );
+    }
+    // Só a coluna do evento, e só se a consulta seguir com agenda (ativa ou
+    // concluída) e sem evento: um save da linha inteira desfazia cancelamento,
+    // remarcação ou conclusão feitos enquanto o Google respondia.
+    const rows = await this.db
+      .update(appointments)
+      .set({ googleEventId })
+      .where(
+        withTenant(
+          appointments,
+          this.clinicId,
+          and(
+            eq(appointments.id, appointmentId),
+            isNull(appointments.googleEventId),
+            inArray(appointments.status, STATUSES_KEEPING_EVENT),
+          ),
+        ),
+      )
+      .returning();
+    return rows[0] ? toAppointment(rows[0], this.cipher) : null;
   }
 
   private patientConditions(
