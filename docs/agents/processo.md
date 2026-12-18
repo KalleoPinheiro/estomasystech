@@ -92,8 +92,13 @@ que está na `main` fora da produção.
 Use o GitHub: leia a issue espelho, comente nela a reserva e o andamento (o comentário não vai para o Linear) e
 mencione no PR que a EST não foi atualizada. O próximo agente com o conector acerta a EST.
 
-### Pendências (decisão do dono)
+### Projetos por frente
 
-- Automação do Linear pelo PR (abrir PR leva para "Em andamento", merge na `main` para Homologação) e renomear ou
-  arquivar estados são configurações do Linear que só o dono muda. Até lá, o passo 4 é manual.
-- Organização em projetos (por frente ou por release) ainda não decidida; hoje os projetos param na v0.11.0.
+Decidido pelo dono em 2026-12-18: um projeto do Linear por frente de trabalho, sem projeto por release; a versão
+entra como label no fechamento. Frentes abertas: Processo dos agentes, Google Agenda em produção, LGPD go-live,
+Assinatura ICP-Brasil e Dívida técnica. Frente nova ganha projeto quando a primeira EST dela nasce.
+
+### Configuração do Linear (passo do dono)
+
+A automação do Linear pelo PR (abrir PR leva para "Em andamento", merge na `main` para Homologação) e renomear ou
+arquivar estados são configurações que só o dono muda. Até estarem ligadas, o passo 4 é manual.
