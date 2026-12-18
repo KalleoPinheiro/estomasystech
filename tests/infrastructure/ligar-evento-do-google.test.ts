@@ -15,7 +15,7 @@ import { createPgliteFromTemplate } from '../support/pglite-template';
 
 /**
  * AGE-RN-29: ligar o evento recém-criado no Google à consulta grava só o id do
- * evento, e só enquanto a consulta segue ativa e sem evento. Os dois
+ * evento, e só enquanto a consulta segue ativa ou concluída e sem evento. Os dois
  * repositórios (Postgres e memória) respondem igual.
  */
 
@@ -101,15 +101,24 @@ describe.each([
     );
   });
 
-  it('Dada consulta confirmada sem evento, Quando liga o evento, Então liga', async () => {
-    const consulta = novaConsulta(patientId).confirm();
-    await appointments.save(consulta);
+  it.each([
+    ['confirmada', 'confirmed', (c: Appointment) => c.confirm()],
+    ['concluída', 'completed', (c: Appointment) => c.complete()],
+  ] as const)(
+    'Dada consulta %s sem evento, Quando liga o evento, Então liga',
+    async (_estado, status, mudar) => {
+      const consulta = mudar(novaConsulta(patientId));
+      await appointments.save(consulta);
 
-    const ligada = await appointments.attachCalendarEvent(consulta.id, 'evt-1');
+      const ligada = await appointments.attachCalendarEvent(
+        consulta.id,
+        'evt-1',
+      );
 
-    expect(ligada?.status).toBe('confirmed');
-    expect(ligada?.googleEventId).toBe('evt-1');
-  });
+      expect(ligada?.status).toBe(status);
+      expect(ligada?.googleEventId).toBe('evt-1');
+    },
+  );
 
   it('Dada consulta que já tem evento, Quando liga outro, Então não troca e devolve null', async () => {
     const consulta = novaConsulta(patientId);
@@ -130,7 +139,6 @@ describe.each([
   it.each([
     ['cancelada', (c: Appointment) => c.cancel()],
     ['com falta', (c: Appointment) => c.markNoShow()],
-    ['concluída', (c: Appointment) => c.complete()],
   ] as const)(
     'Dada consulta %s, Quando liga o evento, Então não liga e devolve null',
     async (_estado, mudar) => {

@@ -66,7 +66,8 @@ export class InMemoryAppointmentRepository implements AppointmentRepository {
     googleEventId: string,
   ): Promise<Appointment | null> {
     const current = this.appointments.get(appointmentId);
-    if (!current?.isActive || current.googleEventId) {
+    const keepsEvent = current?.isActive || current?.status === 'completed';
+    if (!current || !keepsEvent || current.googleEventId) {
       return null;
     }
     const attached = current.withGoogleEventId(googleEventId);

@@ -1,6 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { ChangeAppointmentStatus } from '@/application/appointments/change-appointment-status';
+import { CompleteAppointment } from '@/application/appointments/complete-appointment';
 import { RescheduleAppointment } from '@/application/appointments/reschedule-appointment';
 import { SyncAppointmentCalendar } from '@/application/appointments/sync-appointment-calendar';
 import type {
@@ -12,6 +13,7 @@ import { Appointment } from '@/domain/scheduling/appointment';
 import { Money } from '@/domain/shared/money';
 import { TimeSlot } from '@/domain/shared/time-slot';
 import { InMemoryAppointmentRepository } from '@/infrastructure/persistence/in-memory/in-memory-appointment-repository';
+import { InMemoryInvoiceRepository } from '@/infrastructure/persistence/in-memory/in-memory-invoice-repository';
 
 /**
  * Máquina de estado da sincronização com o Google Agenda (AGE-RN-18): a
@@ -83,7 +85,12 @@ const semPacientes = {
   findById: async () => null,
 } as unknown as PatientRepository;
 
-type AcaoDaRecepcao = 'cancel' | 'no_show' | 'reschedule' | 'confirm';
+type AcaoDaRecepcao =
+  | 'cancel'
+  | 'no_show'
+  | 'reschedule'
+  | 'confirm'
+  | 'complete';
 
 /** O que a rota faz: muda a consulta e agenda a sincronização correspondente. */
 async function executarAcao(
@@ -92,6 +99,14 @@ async function executarAcao(
   appointments: InMemoryAppointmentRepository,
   sync: SyncAppointmentCalendar,
 ): Promise<void> {
+  if (acao === 'complete') {
+    // Concluir não mexe no evento (só cancelar e falta o removem).
+    await new CompleteAppointment(
+      appointments,
+      new InMemoryInvoiceRepository(),
+    ).execute({ id });
+    return;
+  }
   if (acao === 'reschedule') {
     const remarcada = await new RescheduleAppointment(appointments).execute({
       id,
@@ -119,6 +134,7 @@ const esperado: Record<
   no_show: { status: 'no_show', slot: ORIGINAL },
   reschedule: { status: 'scheduled', slot: NOVO },
   confirm: { status: 'confirmed', slot: ORIGINAL },
+  complete: { status: 'completed', slot: ORIGINAL },
 };
 
 describe('Propriedade: sincronização com o Google Agenda sob concorrência', () => {
@@ -131,6 +147,7 @@ describe('Propriedade: sincronização com o Google Agenda sob concorrência', (
           'no_show',
           'reschedule',
           'confirm',
+          'complete',
         ),
         async (s, acao) => {
           const appointments = new InMemoryAppointmentRepository();
@@ -154,14 +171,14 @@ describe('Propriedade: sincronização com o Google Agenda sob concorrência', (
             .schedule(Promise.resolve(), `recepção: ${acao}`)
             .then(() => executarAcao(acao, consulta.id, appointments, sync));
           await s.waitFor(Promise.all([criacao, acaoDaRecepcao]));
-          await s.waitAll();
+          await s.waitIdle();
 
           const final = await appointments.findById(consulta.id);
           expect(final?.status).toBe(esperado[acao].status);
           expect(final?.slot.start).toEqual(esperado[acao].slot.start);
 
           const eventos = [...calendar.events.entries()];
-          if (final?.isActive) {
+          if (final?.isActive || final?.status === 'completed') {
             expect(eventos).toHaveLength(1);
             const [eventId, evento] = eventos[0];
             expect(final.googleEventId).toBe(eventId);

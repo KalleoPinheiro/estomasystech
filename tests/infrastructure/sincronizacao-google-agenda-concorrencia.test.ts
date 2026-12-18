@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/pglite';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ChangeAppointmentStatus } from '@/application/appointments/change-appointment-status';
+import { CompleteAppointment } from '@/application/appointments/complete-appointment';
 import { RescheduleAppointment } from '@/application/appointments/reschedule-appointment';
 import { SyncAppointmentCalendar } from '@/application/appointments/sync-appointment-calendar';
 import type {
@@ -13,6 +14,7 @@ import { Money } from '@/domain/shared/money';
 import { TimeSlot } from '@/domain/shared/time-slot';
 import type { AppDb } from '@/infrastructure/persistence/drizzle/db';
 import { DrizzleAppointmentRepository } from '@/infrastructure/persistence/drizzle/drizzle-appointment-repository';
+import { DrizzleInvoiceRepository } from '@/infrastructure/persistence/drizzle/drizzle-invoice-repository';
 import { DrizzlePatientRepository } from '@/infrastructure/persistence/drizzle/drizzle-patient-repository';
 import * as schema from '@/infrastructure/persistence/drizzle/schema';
 import { TEST_CIPHER } from '../support/cipher';
@@ -23,6 +25,7 @@ import { createPgliteFromTemplate } from '../support/pglite-template';
  * tests/propriedades/sincronizacao-google-agenda.test.ts, reproduzido com o
  * repositório real (Drizzle + Postgres via PGlite): a recepção cancela ou
  * remarca a consulta enquanto o Google ainda cria o evento do agendamento.
+ * A conclusão no mesmo meio-tempo veio da revisão do PR #1143.
  */
 
 const ORIGINAL = TimeSlot.create(
@@ -89,6 +92,7 @@ class GoogleComRespostaPresa implements CalendarGateway {
 describe('Regressão: ação da recepção durante a criação do evento no Google Agenda', () => {
   let appointments: DrizzleAppointmentRepository;
   let patients: DrizzlePatientRepository;
+  let invoices: DrizzleInvoiceRepository;
   let db: ReturnType<typeof drizzle<typeof schema>>;
 
   beforeAll(async () => {
@@ -105,9 +109,15 @@ describe('Regressão: ação da recepção durante a criação do evento no Goog
       'legacy-clinic',
       TEST_CIPHER,
     );
+    invoices = new DrizzleInvoiceRepository(
+      appDb,
+      'legacy-clinic',
+      TEST_CIPHER,
+    );
   });
 
   beforeEach(async () => {
+    await db.delete(schema.invoices);
     await db.delete(schema.appointments);
     await db.delete(schema.patients);
   });
@@ -170,5 +180,24 @@ describe('Regressão: ação da recepção durante a criação do evento no Goog
     expect(final?.slot.start).toEqual(NOVO.start);
     expect(final?.googleEventId).toBe('evt-1');
     expect(google.events.get('evt-1')?.startsAt).toEqual(NOVO.start);
+  });
+
+  it('Dado o Google ainda criando o evento, Quando a enfermeira conclui a consulta, Então ela segue concluída e o evento fica ligado', async () => {
+    const consulta = await consultaAgendada();
+    const google = new GoogleComRespostaPresa();
+    const sync = new SyncAppointmentCalendar(appointments, patients, google);
+
+    const criacao = sync.created(consulta.id);
+    await google.esperarCriacaoEmAndamento();
+    await new CompleteAppointment(appointments, invoices).execute({
+      id: consulta.id,
+    });
+    google.responder();
+    await criacao;
+
+    const final = await appointments.findById(consulta.id);
+    expect(final?.status).toBe('completed');
+    expect(final?.googleEventId).toBe('evt-1');
+    expect([...google.events.keys()]).toEqual(['evt-1']);
   });
 });
