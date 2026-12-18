@@ -78,11 +78,16 @@ clínica e endurecimento sem vetor ativo, **P2** qualidade e infra que travam re
    ninguém está nela, mova para "Em andamento" e comente
    `Assumida: <agente>, branch <nome>, migração <número, se houver>`. Uma task por agente por vez.
 3. **Branch e PR.** Branch com o id da DEV (`fix/dev-213-sessao-soap`); o Linear mostra o nome sugerido em cada task.
-   PR para a `main` com `Fixes DEV-N` (liga o PR à DEV e aciona a automação), `Refs #N` (cita a issue espelho sem
-   fechá-la) e a evidência da entrega. Não use `Closes #N`: a issue fechada leva a DEV direto para "Em produção".
+   PR para a `main` com, **só na descrição**, `Fixes DEV-N` (liga o PR à DEV e aciona a automação) e `Refs #N` (cita
+   a issue espelho sem fechá-la), mais a evidência da entrega. Na descrição, a issue espelho vai só com `Refs #N`,
+   nunca com `Closes #N`, `Fixes #N` ou afins. Nos commits e na mensagem do squash, nada de palavra
+   que fecha (`Fixes`, `Closes`, `Resolves` e afins) antes de `DEV-N` ou `#N`: use `Refs`. No merge do PR 1144 o
+   `Fixes DEV-216` no commit do squash levou a DEV direto para "Em produção"; o mesmo vale para `Closes #N` (fecha a
+   issue espelho). Ao fazer o squash pela API, não reescreva a mensagem: o padrão do repo usa a dos commits.
 4. **Merge.** A automação de PR do time move a DEV para **Homologação** no merge (PR aberto ou em rascunho leva a
    "Em andamento"); a issue espelho continua aberta. Se a DEV cair em "Em produção" (issue fechada por `Closes #N`
-   ou à mão), devolva para Homologação e reabra a issue.
+   ou à mão, ou palavra que fecha num commit), devolva para Homologação, reabra a issue e anote na DEV-216: a regra
+   do passo 3 está em teste desde 18 dez 2026.
 5. **Release.** O agente que conduz a publicação move as DEV do lote de Homologação para "Em produção" e põe a label
    da versão (`vX.Y.Z`), depois de conferir a versão no ar. A integração fecha as issues espelho.
 
