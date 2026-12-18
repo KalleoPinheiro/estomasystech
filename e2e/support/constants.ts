@@ -112,6 +112,16 @@ export const ROLE_ACCOUNTS: Record<E2EStaffRole, { email: string; storageState: 
 };
 
 /**
+ * Admin de Empresa só de `sessao-expirada.spec.ts` (#1149, DEV-234). O teste entra
+ * duas vezes com o código do autenticador, e o servidor não aceita o mesmo passo
+ * TOTP duas vezes (`last_used_step`). Na conta de `ROLE_ACCOUNTS.company_admin`, os
+ * specs que rodam antes já gastavam os passos disponíveis, e o teste esperava uns
+ * 50 s pelos seguintes, estourando os 60 s em cerca de 1 de cada 3 rodadas. Com a
+ * conta própria, os dois códigos (passo atual e o seguinte) saem sem espera.
+ */
+export const SESSAO_EXPIRADA_ADMIN_EMAIL = "e2e-sessao-expirada-admin@estomasystech.test";
+
+/**
  * Specs que dependem das contas por papel (#204): o convite delas só sai no log do
  * `NullEmailGateway` fora de produção, então só rodam contra o `next dev`. O resto
  * da suíte roda contra o build de produção (`playwright.prod.config.ts`, #308).

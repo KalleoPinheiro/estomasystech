@@ -12,6 +12,7 @@ import {
   MAIN_BASE_URL,
   ROLE_ACCOUNTS,
   SEED_DATA_PATH,
+  SESSAO_EXPIRADA_ADMIN_EMAIL,
   E2E_SUPER_ADMIN_EMAIL,
   E2E_SUPER_ADMIN_PASSWORD,
   SESSION_COOKIE_NAME,
@@ -128,6 +129,7 @@ async function consumeInvite(inviteUrl: string, password: string, who: string): 
  */
 const ROLE_LOGIN_IP = "198.51.100.204";
 const CLINIC_ADMIN_LOGIN_IP = "198.51.100.205";
+const SESSAO_EXPIRADA_ADMIN_LOGIN_IP = "198.51.100.206";
 
 async function login(email: string, password: string, who: string, clientIp?: string): Promise<string> {
   return sessionCookieFrom("/api/auth/login", { email, password }, who, clientIp);
@@ -278,6 +280,29 @@ async function provisionRoleAccount(
       ? await loginEnrollingFactor(email, E2E_ROLE_PASSWORD, role, totpStatePath(email), ROLE_LOGIN_IP)
       : await login(email, E2E_ROLE_PASSWORD, role, ROLE_LOGIN_IP);
   await writeStorageState(storageState, cookie);
+}
+
+/**
+ * Admin de Empresa próprio de `sessao-expirada.spec.ts` (ver `SESSAO_EXPIRADA_ADMIN_EMAIL`):
+ * mesmo caminho das contas por papel (convite, senha, segundo fator), sem `storageState`,
+ * porque o spec entra pela tela. A chave TOTP fica no arquivo da conta.
+ */
+async function provisionSessaoExpiradaAdmin(adminCookie: string): Promise<void> {
+  const who = "company_admin de sessao-expirada";
+  const logStart = (await readServerLog()).length;
+  await post(adminCookie, "/api/accounts", {
+    email: SESSAO_EXPIRADA_ADMIN_EMAIL,
+    role: "company_admin",
+    professionalId: null,
+  });
+  await consumeInvite(await waitForInviteUrl(SESSAO_EXPIRADA_ADMIN_EMAIL, logStart), E2E_ROLE_PASSWORD, who);
+  await loginEnrollingFactor(
+    SESSAO_EXPIRADA_ADMIN_EMAIL,
+    E2E_ROLE_PASSWORD,
+    who,
+    totpStatePath(SESSAO_EXPIRADA_ADMIN_EMAIL),
+    SESSAO_EXPIRADA_ADMIN_LOGIN_IP,
+  );
 }
 
 /**
@@ -470,6 +495,7 @@ export async function runGlobalSetup({ roleAccounts }: GlobalSetupOptions): Prom
   for (const role of E2E_STAFF_ROLES) {
     await provisionRoleAccount(cookie, role, seed.professionalId);
   }
+  await provisionSessaoExpiradaAdmin(cookie);
 }
 
 export default function globalSetup(): Promise<void> {
