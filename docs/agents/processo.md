@@ -128,3 +128,36 @@ EstomaSysTech/EST renomeado pelo dono; o antigo time Blog não existe mais. IDs 
 - **Conhecimento** (notas, trends, curadoria) vive no Obsidian, repo `obsidian-notes`, pasta
   `segundo-cerebro/` — não é tracker de tarefas. Curadoria semanal de conteúdo alimenta blog e LinkedIn,
   sempre com aprovação do dono antes de publicar.
+
+## Memória compartilhada — segundo cérebro (Obsidian)
+
+A memória compartilhada entre agentes/LLMs deste projeto vive no vault unificado
+**`KalleoPinheiro/obsidian-notes`** (repositório privado no GitHub:
+https://github.com/KalleoPinheiro/obsidian-notes), não neste repositório nem na
+memória interna de cada ferramenta. A referência primária é o **repositório** —
+agentes podem rodar em máquinas remotas, CI ou outros ambientes sem clone local.
+
+- **Acesso:** clone o repositório se não houver clone local; rode
+  `git pull --rebase` antes de ler ou escrever e faça push ao terminar.
+  No desktop do Kalléo o clone fica em `C:\Users\Cliente\Projects\obsidian-notes`,
+  mas não assuma que esse caminho existe no seu ambiente.
+- **Antes de escrever no vault:** leia o `AGENTS.md` da raiz do vault (contrato
+  de zonas de escrita, schemas e segurança).
+- **Antes de trabalhar neste projeto:** leia o hub `wiki/projects/estomasystech.md` e as
+  últimas entradas do diário `wiki/team/` no vault.
+- **Depois de trabalho relevante:** atualize o hub `wiki/projects/estomasystech.md`
+  (estado atual, decisões, próximos passos); registre decisões como nota
+  `type: decision` em `wiki/` referenciando o hub; devlogs de marcos e
+  aprendizados reutilizáveis vão para `wiki/` / `wiki/concepts/`; e acrescente
+  1 linha ao diário `wiki/team/YYYY-MM-DD.md` no formato
+  `- HH:MM | <agente> | <área> | <resultado> | <commit/arquivo>`.
+- **Sem acesso ao vault?** Se você não tiver acesso ao repositório privado,
+  registre a atualização pendente (texto do hub + linha de diário) na descrição
+  do PR deste projeto — nunca descarte a atualização.
+- **Nunca:** escrever em `segundo-cerebro/**` (zona exclusiva do Krypto,
+  somente leitura para os demais agentes); duplicar tarefas do Linear no vault
+  (tarefas vivem no Linear, team Dev — o vault só referencia IDs `DEV-N`);
+  commitar segredos ou dados de paciente/cliente; despejar transcrição de
+  sessão — a memória é destilada (decisões, estado, aprendizados).
+- **Commits no vault:** prefixo `docs(wiki): ...`; `git pull --rebase` antes de
+  editar; nunca force-push; mudanças estruturais via branch + PR.
