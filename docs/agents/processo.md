@@ -64,7 +64,7 @@ Sem fila em arquivo: a ordem de trabalho é a do Linear (prioridade, depois a po
 | Em produção | numa versão publicada (tag na `main`) |
 | Canceled / Duplicate | não será feita / repetida de outra |
 
-"Na release" e "Em revisão (the-judge)" são do fluxo antigo ([ADR-108](../adr/108-sincronia-obrigatoria-issue-linear-fila.md)) e não se usam mais.
+"Na release" e "Em revisão (the-judge)" eram do fluxo antigo ([ADR-108](../adr/108-sincronia-obrigatoria-issue-linear-fila.md)) e foram removidos do time em 18 dez 2026.
 
 Prioridade como no ADR-108 § 6: **P0** exposição ativa ou perda de dado (aja já), **P1** bug ou valor visível para a
 clínica e endurecimento sem vetor ativo, **P2** qualidade e infra que travam release, **P3** melhoria e dívida.
@@ -79,9 +79,9 @@ clínica e endurecimento sem vetor ativo, **P2** qualidade e infra que travam re
    `Assumida: <agente>, branch <nome>, migração <número, se houver>`. Uma task por agente por vez.
 3. **Branch e PR.** Branch com o id da EST (`fix/est-213-sessao-soap`); o Linear mostra o nome sugerido em cada task.
    PR para a `main` com `Closes #N` (a issue espelho) e a evidência da entrega.
-4. **Merge.** Depois do merge, a EST fica em **Homologação**. Hoje a integração a leva para "Em produção" quando a
-   issue fecha: mova de volta para Homologação no mesmo ciclo. Se o `Closes #N` não fechar a issue (acontece em
-   squash), feche à mão e confira a EST.
+4. **Merge.** A automação de PR do time move a EST para **Homologação** no merge (PR aberto ou em rascunho leva a
+   "Em andamento"). Confira a EST: se ela cair em "Em produção" pelo fechamento da issue, devolva para Homologação.
+   Se o `Closes #N` não fechar a issue (acontece em squash), feche à mão.
 5. **Release.** O agente que conduz a publicação move as EST do lote de Homologação para "Em produção" e põe a label
    da versão (`vX.Y.Z`), depois de conferir a versão no ar.
 

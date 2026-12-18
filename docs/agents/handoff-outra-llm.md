@@ -79,7 +79,7 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
 | **Publicação em curso** | Enquanto um agente prepara ou publica release (PR `chore(release)` aberto ou dono avisou), o outro **não mexe no GitHub**: sem push, merge, comentário ou issue, até o aviso de fim. |
 | **`main` congelada** | Quando o dono congelar a `main` (ex.: entre preparar e publicar uma release), abra PR mas não mergeie. |
 | **Linear e issues em dia** | A cada entrega: EST no estado certo e com o que foi feito. Crie a task pelo Linear (a issue espelho nasce sozinha); issue criada no GitHub vira EST em Triage: triar no mesmo dia, com prioridade (P0 Urgente para exposição ativa ou perda de dado, P1 Alta, P2 Média, P3 Baixa). |
-| **Homologação** | Estado da EST para "na `main`, ainda não em produção". A integração GitHub↔Linear joga para "Em produção" no merge: **mova à mão para Homologação**. Depois do deploy, para "Em produção". |
+| **Homologação** | Estado da EST para "na `main`, ainda não em produção". A automação de PR do Linear leva a EST para cá no merge; se cair em "Em produção" pelo fechamento da issue, devolva. Depois do deploy, para "Em produção". |
 | **Escopo de produto** | Decisão de produto não é do agente (regra 5): registre como pergunta aberta na issue. Escolha técnica dentro da issue você decide, documenta (ADR ou doc do domínio) e segue. |
 | **Teste existente** | Intocável (regra 8). Mudar só se o requisito mudou, com `TESTE-ALTERADO: <motivo>` no PR. |
 | **Autoria** | Commits com trailer `Co-authored-by:` do seu agente, para o dono saber quem fez o quê. |
