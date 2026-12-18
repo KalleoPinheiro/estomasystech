@@ -12,7 +12,7 @@ import {
   MAIN_BASE_URL,
   ROLE_ACCOUNTS,
   SEED_DATA_PATH,
-  SESSAO_EXPIRADA_ADMIN_EMAIL,
+  OWN_TOTP_ADMINS,
   E2E_SUPER_ADMIN_EMAIL,
   E2E_SUPER_ADMIN_PASSWORD,
   SESSION_COOKIE_NAME,
@@ -142,7 +142,6 @@ async function consumeInvite(
  */
 const ROLE_LOGIN_IP = "198.51.100.204";
 const CLINIC_ADMIN_LOGIN_IP = "198.51.100.205";
-const SESSAO_EXPIRADA_ADMIN_LOGIN_IP = "198.51.100.206";
 
 async function login(email: string, password: string, who: string, clientIp?: string): Promise<string> {
   return sessionCookieFrom("/api/auth/login", { email, password }, who, clientIp);
@@ -296,31 +295,38 @@ async function provisionRoleAccount(
 }
 
 /**
- * Admin de Empresa próprio de `sessao-expirada.spec.ts` (ver `SESSAO_EXPIRADA_ADMIN_EMAIL`):
- * mesmo caminho das contas por papel (convite, senha, segundo fator), sem `storageState`,
- * porque o spec entra pela tela. A chave TOTP fica no arquivo da conta.
+ * Admin de Empresa com segundo fator de um só spec (ver `OWN_TOTP_ADMINS`): mesmo caminho
+ * das contas por papel (convite, senha, segundo fator), tudo pelo IP próprio da conta. A
+ * chave TOTP fica no arquivo da conta; a sessão vai para o `storageState` dela, se houver.
  */
-async function provisionSessaoExpiradaAdmin(adminCookie: string): Promise<void> {
-  const who = "company_admin de sessao-expirada";
+async function provisionOwnTotpAdmin(
+  adminCookie: string,
+  name: keyof typeof OWN_TOTP_ADMINS,
+): Promise<void> {
+  const account: { email: string; setupIp: string; storageState?: string } = OWN_TOTP_ADMINS[name];
+  const who = `company_admin próprio (${name})`;
   const logStart = (await readServerLog()).length;
   await post(adminCookie, "/api/accounts", {
-    email: SESSAO_EXPIRADA_ADMIN_EMAIL,
+    email: account.email,
     role: "company_admin",
     professionalId: null,
   });
   await consumeInvite(
-    await waitForInviteUrl(SESSAO_EXPIRADA_ADMIN_EMAIL, logStart),
+    await waitForInviteUrl(account.email, logStart),
     E2E_ROLE_PASSWORD,
     who,
-    SESSAO_EXPIRADA_ADMIN_LOGIN_IP,
+    account.setupIp,
   );
-  await loginEnrollingFactor(
-    SESSAO_EXPIRADA_ADMIN_EMAIL,
+  const cookie = await loginEnrollingFactor(
+    account.email,
     E2E_ROLE_PASSWORD,
     who,
-    totpStatePath(SESSAO_EXPIRADA_ADMIN_EMAIL),
-    SESSAO_EXPIRADA_ADMIN_LOGIN_IP,
+    totpStatePath(account.email),
+    account.setupIp,
   );
+  if (account.storageState) {
+    await writeStorageState(account.storageState, cookie);
+  }
 }
 
 /**
@@ -513,7 +519,9 @@ export async function runGlobalSetup({ roleAccounts }: GlobalSetupOptions): Prom
   for (const role of E2E_STAFF_ROLES) {
     await provisionRoleAccount(cookie, role, seed.professionalId);
   }
-  await provisionSessaoExpiradaAdmin(cookie);
+  for (const name of Object.keys(OWN_TOTP_ADMINS) as (keyof typeof OWN_TOTP_ADMINS)[]) {
+    await provisionOwnTotpAdmin(cookie, name);
+  }
 }
 
 export default function globalSetup(): Promise<void> {

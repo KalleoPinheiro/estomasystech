@@ -112,14 +112,36 @@ export const ROLE_ACCOUNTS: Record<E2EStaffRole, { email: string; storageState: 
 };
 
 /**
- * Admin de Empresa só de `sessao-expirada.spec.ts` (#1149, DEV-234). O teste entra
- * duas vezes com o código do autenticador, e o servidor não aceita o mesmo passo
- * TOTP duas vezes (`last_used_step`). Na conta de `ROLE_ACCOUNTS.company_admin`, os
- * specs que rodam antes já gastavam os passos disponíveis, e o teste esperava uns
- * 50 s pelos seguintes, estourando os 60 s em cerca de 1 de cada 3 rodadas. Com a
- * conta própria, os dois códigos (passo atual e o seguinte) saem sem espera.
+ * Admins de Empresa com segundo fator, cada um de um só spec (#1149, DEV-234, DEV-239).
+ *
+ * Regra: todo login com o código do autenticador contra o `next dev` usa uma conta que
+ * nenhum outro spec usa. O servidor não aceita o mesmo passo TOTP duas vezes
+ * (`last_used_step`) e só aceita o passo atual ou o seguinte, então specs na mesma conta
+ * esperam uns pelos outros: até 30 s por código. Na conta de `ROLE_ACCOUNTS.company_admin`,
+ * `sessao-expirada.spec.ts` esperava uns 50 s pelos seus dois códigos e estourava os 60 s
+ * em cerca de 1 de cada 3 rodadas.
+ *
+ * `setupIp` é o IP de documentação (RFC 5737) do convite e do cadastro do fator no
+ * `global-setup`: a definição de senha e o login têm limite de 5/min por IP, e o loopback
+ * já gasta as vagas com as contas por papel. `storageState`, quando há, é a sessão com que o
+ * spec começa logado.
  */
-export const SESSAO_EXPIRADA_ADMIN_EMAIL = "e2e-sessao-expirada-admin@estomasystech.test";
+export const OWN_TOTP_ADMINS = {
+  sessaoExpirada: {
+    email: "e2e-sessao-expirada-admin@estomasystech.test",
+    setupIp: "198.51.100.206",
+  },
+  sessaoExpiradaAcoes360: {
+    email: "e2e-sessao-expirada-acoes-360-admin@estomasystech.test",
+    setupIp: "198.51.100.210",
+    storageState: "e2e/.auth/sessao-expirada-acoes-360-storage.json",
+  },
+  sessaoExpiradaAcoes1280: {
+    email: "e2e-sessao-expirada-acoes-1280-admin@estomasystech.test",
+    setupIp: "198.51.100.211",
+    storageState: "e2e/.auth/sessao-expirada-acoes-1280-storage.json",
+  },
+} as const satisfies Record<string, { email: string; setupIp: string; storageState?: string }>;
 
 /**
  * Specs que dependem das contas por papel (#204): o convite delas só sai no log do
