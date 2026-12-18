@@ -14,8 +14,9 @@ related:
 
 > **TL;DR.** Dois agentes de LLM trabalham no mesmo repositório, às vezes ao mesmo tempo. Este arquivo é o
 > que o segundo agente precisa para começar sem perguntar nada ao dono: estado, fluxo (ADR-109), regras para
-> não colidir, armadilhas técnicas, preferências do dono e a divisão da fila por domínio. A fila viva continua
-> em [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md); o remoto e as issues valem se
+> não colidir, armadilhas técnicas, preferências do dono e a divisão da fila por domínio. A fila viva está no
+> Linear (time EST, [processo](processo.md)); o estado de produção, `main` e staging fica em
+> [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md). O remoto e o Linear valem se
 > divergirem deste texto.
 
 O repositório é **público**: nada de dado de paciente, segredo, IP, nome de container ou credencial em issue,
@@ -26,7 +27,7 @@ PR, commit ou doc. Os agentes são chamados aqui de **Agente A** (o que já trab
 
 1. [`AGENTS.md`](../../AGENTS.md): produto, comandos e as 8 regras invioláveis. É a fonte única; este arquivo não a repete.
 2. [ADR-109](../adr/109-fluxo-de-entrega-simplificado.md): o fluxo de entrega vigente.
-3. [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md): fila ordenada e o que espera o dono.
+3. A fila no Linear (time EST, por prioridade; [processo](processo.md)) e [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md): estado de produção, `main` e staging e o que espera o dono.
 4. [`CONTEXT.md`](../../CONTEXT.md): glossário. Use os termos dele (ex.: "Plano de acompanhamento", não "pacote").
 5. O README do domínio que a issue toca, pela tabela "Mapa de contexto" do `AGENTS.md`.
 
@@ -77,7 +78,7 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
 | **Arquivos globais** | `AGENTS.md`, `CONTEXT.md`, `.specs/STATE.md`, `PROXIMOS-PASSOS.md`, `package.json`, `drizzle/meta/*` e workflows: edite só o trecho seu e faça merge da `main` antes do push. |
 | **Publicação em curso** | Enquanto um agente prepara ou publica release (PR `chore(release)` aberto ou dono avisou), o outro **não mexe no GitHub**: sem push, merge, comentário ou issue, até o aviso de fim. |
 | **`main` congelada** | Quando o dono congelar a `main` (ex.: entre preparar e publicar uma release), abra PR mas não mergeie. |
-| **Linear e issues em dia** | A cada entrega: EST no estado certo e com o que foi feito. Crie a task pelo Linear (a issue espelho nasce sozinha); issue criada no GitHub vira EST em Triage: triar no mesmo dia, com prioridade (P1 Alta, P2 Média, P3 Baixa). |
+| **Linear e issues em dia** | A cada entrega: EST no estado certo e com o que foi feito. Crie a task pelo Linear (a issue espelho nasce sozinha); issue criada no GitHub vira EST em Triage: triar no mesmo dia, com prioridade (P0 Urgente para exposição ativa ou perda de dado, P1 Alta, P2 Média, P3 Baixa). |
 | **Homologação** | Estado da EST para "na `main`, ainda não em produção". A integração GitHub↔Linear joga para "Em produção" no merge: **mova à mão para Homologação**. Depois do deploy, para "Em produção". |
 | **Escopo de produto** | Decisão de produto não é do agente (regra 5): registre como pergunta aberta na issue. Escolha técnica dentro da issue você decide, documenta (ADR ou doc do domínio) e segue. |
 | **Teste existente** | Intocável (regra 8). Mudar só se o requisito mudou, com `TESTE-ALTERADO: <motivo>` no PR. |

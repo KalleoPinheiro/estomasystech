@@ -37,7 +37,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 ## Fila
 
 A fila está no Linear: time EST, estados "Planejada/Brief" (pronta para pegar) e "Backlog", em ordem de prioridade.
-P1 sem dependência passa na frente de tudo. A condição de cada item (o que falta, quem destrava) fica na EST.
+P0 vem antes de tudo; depois, P1 sem dependência passa na frente de P2 e P3. A condição de cada item (o que falta, quem destrava) fica na EST.
 
 Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que a staging está verde no HEAD.
 

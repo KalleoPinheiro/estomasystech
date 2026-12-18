@@ -74,7 +74,8 @@ clínica e endurecimento sem vetor ativo, **P2** qualidade e infra que travam re
 1. **Criar.** Pelo Linear, no time EST, com título que a clínica ou o dono entende, prioridade e domínio (label). A
    integração cria a issue espelho no GitHub. Antes, procure no Linear se já existe (evita EST e issue duplicadas).
    Achado da patrulha noturna chega pelo GitHub e vira EST em Triage sozinho.
-2. **Pegar.** Antes do primeiro commit: confira no Linear que ninguém está nela, mova para "Em andamento" e comente
+2. **Pegar.** Antes do primeiro commit: confira no Linear e nos comentários da issue espelho no GitHub (lá ficam as reservas feitas sem o conector) que
+   ninguém está nela, mova para "Em andamento" e comente
    `Assumida: <agente>, branch <nome>, migração <número, se houver>`. Uma task por agente por vez.
 3. **Branch e PR.** Branch com o id da EST (`fix/est-213-sessao-soap`); o Linear mostra o nome sugerido em cada task.
    PR para a `main` com `Closes #N` (a issue espelho) e a evidência da entrega.
@@ -90,7 +91,8 @@ que está na `main` fora da produção.
 ### Sem o conector do Linear
 
 Use o GitHub: leia a issue espelho, comente nela a reserva e o andamento (o comentário não vai para o Linear) e
-mencione no PR que a EST não foi atualizada. O próximo agente com o conector acerta a EST.
+mencione no PR que a EST não foi atualizada. O próximo agente com o conector acerta a EST, e o agente da
+release confere essas EST antes de montar o lote de Homologação.
 
 ### Projetos por frente
 

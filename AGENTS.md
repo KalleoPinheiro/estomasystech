@@ -95,7 +95,7 @@ Orquestração e `/swarm` (Antigravity): [`.agents/agents/`](.agents/agents/), [
 ## Como trabalhamos (qualquer agente)
 
 - **Peça o resultado inteiro.** Trate o pedido como um resultado completo, não como issue solta; se o objetivo não cabe em um parágrafo, entreviste o dono antes de começar.
-- **Prove que terminou.** Toda entrega volta com evidência: prints 360 e 1280, vídeo do fluxo e saída dos testes (`npm run verify`). Sem prova, não está pronta. Teste segue intocável (regra 8).
+- **Prove que terminou.** Toda entrega volta com a saída dos testes e dos checks; mudança de tela ou fluxo leva também prints 360 e 1280 e vídeo (`npm run verify`). Sem prova, não está pronta. Teste segue intocável (regra 8).
 - **Decisão de gosto ou de produto é do dono** (regra 5): monte uma página interativa com as opções, prós, contras e a recomendação, em vez de perguntar em texto ou no corpo do PR.
 - **Revisão com prova.** Cada achado traz uma reprodução; outro agente tenta refutá-lo; no máximo 3 rodadas. Merge só com o CI verde conferido no head final (regra 7).
 - **Eventos, não lembretes.** Acompanhe PR e CI pelos eventos do GitHub (assinatura do PR, webhook), nunca por `sleep`, laço de consulta ou lembrete periódico.
