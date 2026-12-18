@@ -1,0 +1,39 @@
+{
+  "versao": 1,
+  "data": "2026-12-18",
+  "geradoEm": "2026-12-18T11:45:24.329Z",
+  "sha": "6bf133c725e6afade59ee7e29c2a89a0e2dabf40",
+  "ref": "refs/heads/feat/dev-232-patrulha-relatorio-git",
+  "evento": "workflow_dispatch",
+  "runUrl": "https://github.com/KalleoPinheiro/estomasystech/actions/runs/50287243413",
+  "aplicado": false,
+  "jobs": {
+    "integracao": "success",
+    "build-prod": "success",
+    "e2e-prod": "success",
+    "e2e-dev": "success",
+    "auditoria": "success",
+    "estado": "success"
+  },
+  "achados": [
+    {
+      "chave": "0bb2357c718a",
+      "titulo": "Patrulha: workflow Staging falhando na main",
+      "classe": null,
+      "oQue": "As últimas 9 execuções na main falharam (todas as que olhei), desde 2026-12-16. A última: https://github.com/KalleoPinheiro/estomasystech/actions/runs/50203127440",
+      "reproducao": [
+        "gh run list --workflow \"Staging\" --branch main --limit 10",
+        "gh run view 50203127440 -R KalleoPinheiro/estomasystech --log-failed"
+      ],
+      "erro": null,
+      "rotulos": [
+        "patrulha",
+        "testes-CI"
+      ],
+      "issue": {
+        "acao": "atualizar",
+        "numero": 1150
+      }
+    }
+  ]
+}
