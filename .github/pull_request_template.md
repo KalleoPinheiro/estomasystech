@@ -1,6 +1,6 @@
 ## O que muda
 
-<!-- Uma ou duas frases; linke a issue (`Closes #N`) e o roadmap (`RM-NN`) quando houver. -->
+<!-- Uma ou duas frases; linke a task (`Fixes EST-N`), a issue espelho (`Refs #N`) e o roadmap (`RM-NN`) quando houver. -->
 
 ## Como validar
 

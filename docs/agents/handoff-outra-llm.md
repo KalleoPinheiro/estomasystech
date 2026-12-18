@@ -42,12 +42,12 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
 | `main` | Liberada. Nada na `main` fora da produção. |
 | Em andamento (Agente A) | Automação da verificação de integridade pré-release (scripts de produção e workflow). Domínio reservado: release/infra. |
 | Última migração | `drizzle/0106_catalogo-versao.sql`. A próxima livre é `0107`, a reservar (ver § 4). |
-| Pós-release da v0.16.0 | Fechar à mão #1090 e #1092 se ainda abertas (o `Closes #N` do squash não fecha) e mover as EST para "Em produção". |
+| Pós-release da v0.16.0 | Mover as EST para "Em produção" (a integração fecha #1090 e #1092; feche à mão se ficarem abertas). |
 
 ## 3. Fluxo de entrega (ADR-109) em uma tela
 
 1. **Branch curta a partir da `main` atualizada:** `feat/<slug>`, `fix/<slug>` ou `docs/<slug>`. Uma issue, uma sessão, um PR.
-2. **PR para a `main`, já pronto** (rascunho deixa "Gate do PR" e `ci` vermelhos de propósito). Corpo com `Closes #N`.
+2. **PR para a `main`, já pronto** (rascunho deixa "Gate do PR" e `ci` vermelhos de propósito). Corpo com `Fixes EST-N` e `Refs #N`, nunca `Closes #N`.
    Changeset (`npm run changeset`) se tocar `src/`, `drizzle/` ou `Dockerfile`; `--empty` se nada muda para a clínica.
    Doc do domínio no mesmo PR quando o comportamento muda (regra 6).
 3. **O CI é o revisor:** typecheck, lint (Biome), cobertura (100% no núcleo, 90% global), integração com Postgres real,
@@ -79,7 +79,7 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
 | **Publicação em curso** | Enquanto um agente prepara ou publica release (PR `chore(release)` aberto ou dono avisou), o outro **não mexe no GitHub**: sem push, merge, comentário ou issue, até o aviso de fim. |
 | **`main` congelada** | Quando o dono congelar a `main` (ex.: entre preparar e publicar uma release), abra PR mas não mergeie. |
 | **Linear e issues em dia** | A cada entrega: EST no estado certo e com o que foi feito. Crie a task pelo Linear (a issue espelho nasce sozinha); issue criada no GitHub vira EST em Triage: triar no mesmo dia, com prioridade (P0 Urgente para exposição ativa ou perda de dado, P1 Alta, P2 Média, P3 Baixa). |
-| **Homologação** | Estado da EST para "na `main`, ainda não em produção". A automação de PR do Linear leva a EST para cá no merge; se cair em "Em produção" pelo fechamento da issue, devolva. Depois do deploy, para "Em produção". |
+| **Homologação** | Estado da EST para "na `main`, ainda não em produção". A automação de PR do Linear leva a EST para cá no merge. Depois do deploy, para "Em produção", e a integração fecha a issue espelho. |
 | **Escopo de produto** | Decisão de produto não é do agente (regra 5): registre como pergunta aberta na issue. Escolha técnica dentro da issue você decide, documenta (ADR ou doc do domínio) e segue. |
 | **Teste existente** | Intocável (regra 8). Mudar só se o requisito mudou, com `TESTE-ALTERADO: <motivo>` no PR. |
 | **Autoria** | Commits com trailer `Co-authored-by:` do seu agente, para o dono saber quem fez o quê. |
@@ -117,7 +117,7 @@ RM-14 WhatsApp com template da Meta, RM-05 pagamento online e RM-17 TISS esperam
 - **Nunca `git add -A`**: `vitest --changed` cria `.tmp-migrate-*` na raiz. Adicione arquivo por arquivo.
 - PR criado com conflito não dispara o CI: faça merge da `main` na branch e push.
 - Auto-merge armado mergeia antes de um push de ajuste. Confira se o PR já entrou antes de pushar; senão o push recria a branch apagada.
-- `Closes #N` em PR squash **não** fechou issues neste repo: feche à mão depois do deploy.
+- Não use `Closes #N`: fechar a issue espelho leva a EST direto para "Em produção". Use `Fixes EST-N` + `Refs #N`.
 - "Impacto do diff" cancelado por run duplicado derruba o "Gate do PR": rerun resolve. Rerun não relê corpo nem variáveis do PR.
 - `pull_request_target` roda o workflow da **base**, não o do PR.
 
@@ -166,5 +166,5 @@ RM-14 WhatsApp com template da Meta, RM-05 pagamento online e RM-17 TISS esperam
 3. Comente a reserva na issue (branch e, se houver, número de migração) e mova a EST para "Em andamento".
 4. Branch curta da `main`, implementação com testes, `npm run typecheck`, `npm run lint`, `npm run test:changed -- origin/main`.
 5. Changeset, doc do domínio, `PROXIMOS-PASSOS.md` atualizado.
-6. PR pronto para a `main` com `Closes #N`, auto-merge (squash). Classe 3: the-judge e pedido de clique com o link do job.
-7. Depois do merge: EST para Homologação, comentários do CodeRabbit avaliados, reserva liberada na issue.
+6. PR pronto para a `main` com `Fixes EST-N` e `Refs #N`, auto-merge (squash). Classe 3: the-judge e pedido de clique com o link do job.
+7. Depois do merge: confira a EST em Homologação, comentários do CodeRabbit avaliados, reserva liberada na issue.

@@ -27,7 +27,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 - **O que entrou na v0.13.0:** curativo em etapas completo (`#963`, migrações `0093` a `0095`, com `#1025`, `#1026`, `#1027`, `#1030` e
   `#1031`), proposta do plano em PDF (`#964`), autônoma troca CPF por CNPJ (`#986`), critérios na avaliação de ferida (`#955`), botão
   Novo agendamento na tela Hoje (`#973`), ações da lista de pacientes (`#971`, `#1009`), categoria do insumo (`#1015`) e a 1ª etapa da
-  contração do nascimento (`#1005`, PR `#1006`). Issues fechadas à mão: o `Closes #N` do squash não fecha; conferir a cada release.
+  contração do nascimento (`#1005`, PR `#1006`). Desde 18 dez 2026 os PRs usam `Refs #N` e a issue fecha quando a EST vai para "Em produção"; conferir a cada release.
 - **CodeRabbit:** no plano grátis tem limite horário por organização (avisou limite no PR `#1112`). Avaliar todos os comentários quando ele revisar antes do merge.
 - **Regras `deny` do Claude Code (2026-12-16):** `.claude/settings.json` nega push forçado, push na `main`, `rm -rf` e os scripts de produção em toda sessão, inclusive na nuvem, onde os hooks não rodam. Detalhe em `docs/engineering/conventions.md` (regra 8).
 - **Fluxo ADR-109:** branch curta da `main`, um PR para a `main` por sessão, CI como revisor, squash automático em PR comum com
@@ -43,7 +43,7 @@ Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main
 
 ## Fora da fila imediata
 
-- **Patrulha noturna** ([ADR-123](../../../docs/adr/123-patrulha-noturna.md)): depois do merge, as issues com o rótulo `patrulha` são a lista de manhã do que quebrou ou ficou instável na `main`. Ela só relata; corrigir é PR normal com `Closes #N`.
+- **Patrulha noturna** ([ADR-123](../../../docs/adr/123-patrulha-noturna.md)): depois do merge, as issues com o rótulo `patrulha` são a lista de manhã do que quebrou ou ficou instável na `main`. Ela só relata; corrigir é PR normal com `Fixes EST-N` e `Refs #N`.
 - **EST-217** testes de propriedade com `fast-check` (`tests/propriedades/`): acharam e consertaram a corrida do Google Agenda (cancelar ou remarcar enquanto o evento é criado, AGE-RN-29) e a série semanal no horário de verão (AGE-RN-28). Limite conhecido, fora deste PR: qualquer ação da recepção ainda grava a linha inteira da consulta (`save`), então duas ações simultâneas na mesma consulta ficam com a última; vale uma issue própria para gravação condicional por versão.
 - **#862**, **#651** e **#650**: P3 de teste e desempenho sem falha nova; voltam se repetirem.
 - **RM-14** WhatsApp com template oficial, **RM-05** pagamento online e **RM-17** TISS: esperam decisão do dono (regra 5).
@@ -56,5 +56,5 @@ Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main
 - Prints da **#975** e **#968**.
 - Atualizar o proxy da borda em horário calmo e endurecer o SSH do VPS, conforme combinado (`#867` fechada em 2026-11-15; reabrir se ainda não foi feito).
 - P1 de segurança vem antes de tela, desempenho ou dívida. Mobile first. Cobertura: piso 90% global e 100% no
-  núcleo. `Closes #N` fecha a issue no merge. Homologação no board EST quer dizer na `main` e ainda não em
+  núcleo. A issue espelho fecha quando a EST vai para "Em produção". Homologação no board EST quer dizer na `main` e ainda não em
   produção.
