@@ -24,6 +24,12 @@ export interface FindCalendarEventsOptions {
 }
 
 export interface AppointmentRepository {
+  /**
+   * Grava a consulta. Consulta lida do repositório traz a versão da leitura:
+   * se outra gravação entrou no meio, lança `AppointmentChangedError` em vez
+   * de gravar por cima (DEV-238). Consulta recém-criada, sem versão, grava
+   * direto. Toda gravação incrementa a versão.
+   */
   save(appointment: Appointment): Promise<void>;
   findById(id: string): Promise<Appointment | null>;
   findByIds(ids: string[]): Promise<Appointment[]>;

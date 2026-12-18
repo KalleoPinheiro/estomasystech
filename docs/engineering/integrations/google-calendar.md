@@ -95,6 +95,7 @@ com o mesmo conteúdo mínimo da tabela acima (`eventContent`). Roteiro de execu
 | nenhuma credencial | `NullCalendarGateway`: nenhuma consulta a `google_accounts`, nenhuma chamada | ninguém |
 | Google fora do ar / token revogado | a operação na agenda **não** falha; o evento fica dessincronizado | log |
 | ação da recepção enquanto o Google cria o evento (AGE-RN-29) | o id do evento só é ligado à consulta se ela seguir ativa ou concluída e sem evento (`attachCalendarEvent`); cancelada ou falta nesse meio-tempo apaga o evento recém-criado, concluída mantém o evento, remarcada atualiza o evento para o horário novo | ninguém |
+| ação da recepção que leu a consulta antes de o id do evento ser ligado (AGE-RN-30, DEV-238) | `attachCalendarEvent` sobe `appointments.version`; a gravação da recepção, condicionada à versão lida, é recusada, a ação relê e tenta de novo uma vez com o id já ligado | ninguém (só se cruzar de novo a recepção vê o aviso para recarregar) |
 
 ## Teste local
 

@@ -10,6 +10,7 @@ import { NotFoundError } from '@/domain/shared/errors';
 import { TimeSlot } from '@/domain/shared/time-slot';
 import { assertActiveProfessional } from '../scheduling/assert-active-professional';
 import { assertSlotAvailable } from './assert-slot-available';
+import { rereadOnChange } from './reread-on-change';
 
 export const INACTIVE_PROFESSIONAL_MESSAGE =
   'Profissional inativo: escolha outro profissional';
@@ -29,7 +30,11 @@ export class RescheduleAppointment {
     private readonly professionals?: ProfessionalRepository,
   ) {}
 
-  async execute(input: RescheduleAppointmentInput): Promise<Appointment> {
+  execute(input: RescheduleAppointmentInput): Promise<Appointment> {
+    return rereadOnChange(() => this.run(input));
+  }
+
+  private async run(input: RescheduleAppointmentInput): Promise<Appointment> {
     const appointment = await this.appointments.findById(input.id);
     if (!appointment) {
       throw new NotFoundError('Consulta', input.id);

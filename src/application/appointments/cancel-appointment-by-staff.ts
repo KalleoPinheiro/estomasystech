@@ -13,6 +13,7 @@ import {
 import { NotFoundError, ValidationError } from '@/domain/shared/errors';
 import { Money } from '@/domain/shared/money';
 import { zonedParts } from '@/domain/shared/time-zone';
+import { rereadOnChange } from './reread-on-change';
 
 export interface StaffAbsenceResult {
   appointment: Appointment;
@@ -89,7 +90,11 @@ export interface CancelAppointmentByStaffInput {
  * antecedência mínima fica marcado como tardio e pode gerar a taxa.
  */
 export class CancelAppointmentByStaff extends StaffAbsenceUseCase {
-  async execute(
+  execute(input: CancelAppointmentByStaffInput): Promise<StaffAbsenceResult> {
+    return rereadOnChange(() => this.run(input));
+  }
+
+  private async run(
     input: CancelAppointmentByStaffInput,
   ): Promise<StaffAbsenceResult> {
     const appointment = await this.load(input.id);
@@ -124,7 +129,11 @@ export interface MarkNoShowInput {
 
 /** Falta registrada pela equipe, com a taxa da política quando pedida. */
 export class MarkNoShow extends StaffAbsenceUseCase {
-  async execute(input: MarkNoShowInput): Promise<StaffAbsenceResult> {
+  execute(input: MarkNoShowInput): Promise<StaffAbsenceResult> {
+    return rereadOnChange(() => this.run(input));
+  }
+
+  private async run(input: MarkNoShowInput): Promise<StaffAbsenceResult> {
     const appointment = await this.load(input.id);
     const missed = appointment.markNoShow();
     const fee = input.chargeLateFee

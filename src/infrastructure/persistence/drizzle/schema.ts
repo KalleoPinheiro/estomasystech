@@ -576,6 +576,9 @@ export const appointments = pgTable(
       withTimezone: true,
       mode: 'date',
     }).notNull(),
+    // Trava otimista (DEV-238): toda gravação na linha incrementa; a ação que
+    // leu uma versão só grava se ninguém gravou depois.
+    version: integer('version').notNull().default(0),
   },
   (table) => [
     index('idx_appointments_starts_at').on(table.startsAt),

@@ -69,6 +69,19 @@ export class ConflictError extends DomainError {
   readonly code = 'CONFLICT';
 }
 
+/**
+ * A consulta foi gravada por outra ação entre a leitura e a gravação desta
+ * (trava otimista pela coluna `version`, DEV-238). Os casos de uso releem e
+ * tentam de novo uma vez antes de mostrar a mensagem.
+ */
+export class AppointmentChangedError extends ConflictError {
+  constructor() {
+    super(
+      'A consulta foi alterada por outra ação ao mesmo tempo. Recarregue a agenda e tente de novo.',
+    );
+  }
+}
+
 export class ConsentRequiredError extends DomainError {
   readonly code = 'CONSENT_REQUIRED';
 }

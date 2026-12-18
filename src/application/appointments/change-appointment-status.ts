@@ -1,6 +1,7 @@
 import type { Appointment } from '@/domain/scheduling/appointment';
 import type { AppointmentRepository } from '@/domain/scheduling/appointment-repository';
 import { NotFoundError } from '@/domain/shared/errors';
+import { rereadOnChange } from './reread-on-change';
 
 export const APPOINTMENT_STATUS_ACTIONS = [
   'confirm',
@@ -23,7 +24,11 @@ export const ACTIONS_REMOVING_EVENT: readonly AppointmentStatusAction[] = [
 export class ChangeAppointmentStatus {
   constructor(private readonly appointments: AppointmentRepository) {}
 
-  async execute(input: ChangeAppointmentStatusInput): Promise<Appointment> {
+  execute(input: ChangeAppointmentStatusInput): Promise<Appointment> {
+    return rereadOnChange(() => this.run(input));
+  }
+
+  private async run(input: ChangeAppointmentStatusInput): Promise<Appointment> {
     const appointment = await this.appointments.findById(input.id);
     if (!appointment) {
       throw new NotFoundError('Consulta', input.id);

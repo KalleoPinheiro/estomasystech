@@ -1,3 +1,4 @@
+import { rereadOnChange } from '@/application/appointments/reread-on-change';
 import type { PatientRepository } from '@/domain/patient/patient-repository';
 import type { Appointment } from '@/domain/scheduling/appointment';
 import type { AppointmentRepository } from '@/domain/scheduling/appointment-repository';
@@ -22,7 +23,11 @@ export class ConfirmOwnAppointment {
     private readonly appointments: AppointmentRepository,
   ) {}
 
-  async execute(input: ConfirmOwnAppointmentInput): Promise<Appointment> {
+  execute(input: ConfirmOwnAppointmentInput): Promise<Appointment> {
+    return rereadOnChange(() => this.run(input));
+  }
+
+  private async run(input: ConfirmOwnAppointmentInput): Promise<Appointment> {
     const appointment = await findOwnAppointment(
       this.patients,
       this.appointments,
