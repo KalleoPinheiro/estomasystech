@@ -4,14 +4,16 @@
  *   npx tsx scripts/patrulha/run.ts falhas --relatorio <playwright.json> --pasta e2e
  *     Imprime um `arquivo:linha` por teste que falhou ou só passou no retry, para a etapa que os repete.
  *
- *   npx tsx scripts/patrulha/run.ts relatorio --dir <artefatos> --repo <dono/nome> --run-url <url> [--aplicar]
+ *   npx tsx scripts/patrulha/run.ts relatorio --dir <artefatos> --repo <dono/nome> --run-url <url> [--saida <dir>] [--aplicar]
  *     Junta os relatórios da rodada, monta os achados e planeja uma issue por achado. Sem `--aplicar` é ensaio:
  *     escreve o plano no resumo e não toca em issue nenhuma. Com `--aplicar` cria ou edita as issues (rótulo
  *     `patrulha`) com o GITHUB_TOKEN. Com `--aplicar`, sai 1 quando há achado, para o run ficar vermelho no Actions.
+ *     Com `--saida`, grava `resumo.json` e `resumo.md` (DEV-232): o job `publicar` leva os dois para a branch
+ *     `patrulha/relatorios`, onde quem só tem git lê a rodada.
  *
  * A patrulha nunca corrige, nunca faz merge e nunca fala com produção. Regras em `lib.ts`.
  */
-import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   type Achado,
@@ -25,12 +27,17 @@ import {
   errosGlobaisPlaywright,
   falhasPlaywright,
   formatarResumo,
+  formatarResumoMaquinaMd,
   idDoTeste,
   type IssueAberta,
+  type MetaRodada,
+  montarResumoMaquina,
   type PwRelatorio,
   planejar,
   ROTULO,
+  type ResultadoIssue,
   type ResultadosJobs,
+  resultadosDoPlano,
   type RunWorkflow,
   chave,
   limparErro,
@@ -174,8 +181,9 @@ async function garantirRotulo(repo: string): Promise<void> {
   });
 }
 
-async function aplicar(repo: string, acoes: Acao[]): Promise<void> {
+async function aplicar(repo: string, acoes: Acao[]): Promise<ResultadoIssue[]> {
   if (acoes.some((a) => a.acao === 'criar')) await garantirRotulo(repo);
+  const feitos: ResultadoIssue[] = [];
   for (const a of acoes) {
     if (a.acao === 'criar') {
       const nova = await github<{ number: number }>(`/repos/${repo}/issues`, {
@@ -183,12 +191,22 @@ async function aplicar(repo: string, acoes: Acao[]): Promise<void> {
         body: JSON.stringify({ title: a.titulo, body: a.corpo, labels: a.rotulos }),
       });
       console.log(`criada #${nova.number}: ${a.titulo}`);
+      feitos.push({ chave: a.chave, acao: 'criar', numero: nova.number, titulo: a.titulo });
     } else {
       const corpo = JSON.stringify({ title: a.titulo, body: a.corpo, ...(a.rotulos ? { labels: a.rotulos } : {}) });
       await github(`/repos/${repo}/issues/${a.numero}`, { method: 'PATCH', body: corpo });
       console.log(`atualizada #${a.numero}`);
+      feitos.push({ chave: a.chave, acao: 'atualizar', numero: a.numero, titulo: a.titulo });
     }
   }
+  return feitos;
+}
+
+function gravarResumo(saida: string, achados: Achado[], resultados: ResultadoIssue[], meta: MetaRodada): void {
+  const r = montarResumoMaquina(achados, resultados, meta);
+  mkdirSync(saida, { recursive: true });
+  writeFileSync(path.join(saida, 'resumo.json'), `${JSON.stringify(r, null, 2)}\n`);
+  writeFileSync(path.join(saida, 'resumo.md'), formatarResumoMaquinaMd(r));
 }
 
 async function comandoRelatorio(args: string[]): Promise<void> {
@@ -200,6 +218,7 @@ async function comandoRelatorio(args: string[]): Promise<void> {
     process.exit(2);
   }
   const deveAplicar = args.includes('--aplicar');
+  const saida = opcao(args, '--saida');
   const jobs = lerJsonTexto<ResultadosJobs>(process.env.PATRULHA_JOBS) ?? {};
   const achados = coletar(dir, process.cwd(), jobs, runUrl);
   const rodada = { data: new Date().toISOString().slice(0, 10), runUrl };
@@ -208,8 +227,22 @@ async function comandoRelatorio(args: string[]): Promise<void> {
   const resumo = formatarResumo(achados, acoes, deveAplicar);
   console.log(resumo);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, resumo);
-  if (deveAplicar) await aplicar(repo, acoes);
-  else for (const a of acoes) console.log(`[ensaio] ${a.acao === 'criar' ? `criaria: ${a.titulo}` : `atualizaria #${a.numero}`}`);
+  const meta: MetaRodada = {
+    data: rodada.data,
+    geradoEm: new Date().toISOString(),
+    sha: process.env.GITHUB_SHA ?? '',
+    ref: process.env.GITHUB_REF ?? '',
+    evento: process.env.GITHUB_EVENT_NAME ?? '',
+    runUrl,
+    aplicado: false,
+    jobs,
+  };
+  // Grava o plano antes de tocar em issue: se o GitHub falhar no meio, a rotina ainda tem a rodada (sem número).
+  if (saida) gravarResumo(saida, achados, resultadosDoPlano(acoes), meta);
+  if (deveAplicar) {
+    const feitos = await aplicar(repo, acoes);
+    if (saida) gravarResumo(saida, achados, feitos, { ...meta, aplicado: true });
+  } else for (const a of acoes) console.log(`[ensaio] ${a.acao === 'criar' ? `criaria: ${a.titulo}` : `atualizaria #${a.numero}`}`);
   // A noite fica vermelha no Actions quando acha algo; o ensaio do PR só prova que a patrulha roda.
   if (achados.length > 0 && deveAplicar) process.exitCode = 1;
 }
@@ -230,6 +263,6 @@ else if (comando === 'relatorio')
     process.exit(2);
   });
 else {
-  console.error('uso: run.ts falhas --relatorio <json> [--pasta e2e] | relatorio --dir <d> --repo <o/n> --run-url <u> [--aplicar]');
+  console.error('uso: run.ts falhas --relatorio <json> [--pasta e2e] | relatorio --dir <d> --repo <o/n> --run-url <u> [--saida <dir>] [--aplicar]');
   process.exit(2);
 }

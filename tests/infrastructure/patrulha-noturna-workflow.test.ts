@@ -22,11 +22,17 @@ function bloco(name: string): string {
   return rest.slice(0, end === -1 ? undefined : end).join('\n');
 }
 
-/** O `run: |` do último passo do relatório: decide entre ensaio e `--aplicar`. */
+/** O `run: |` do último passo do relatório que roda script: decide entre ensaio e `--aplicar`. */
 function passoDoRelatorio(): string {
   const lines = bloco('relatorio').split('\n');
   const runAt = lines.findLastIndex((l) => l.trim() === '- run: |');
-  const body = lines.slice(runAt + 1);
+  // O passo acaba no próximo item da lista de passos (o upload do resumo vem depois dele).
+  const recuo = lines[runAt]?.match(/^ */)?.[0].length ?? 0;
+  const resto = lines.slice(runAt + 1);
+  const fim = resto.findIndex(
+    (l) => l.trim() && (l.match(/^ */)?.[0].length ?? 0) <= recuo,
+  );
+  const body = resto.slice(0, fim === -1 ? undefined : fim);
   const indent = body[0]?.match(/^ */)?.[0].length ?? 0;
   return body
     .filter((l) => l.trim())
@@ -134,6 +140,60 @@ describe('reprodução local do E2E', () => {
     expect(run).toContain("'e2e-dev': ['CI=1 npx playwright test']");
     expect(run).toContain(
       "'e2e-console': ['CI=1 npx playwright test -c playwright.console.config.ts']",
+    );
+  });
+});
+
+describe('resumo pelo git (DEV-232)', () => {
+  /** O `run: |` do job publicar, com o script trocado por um eco dos argumentos. */
+  function argumentosDoPublicar(env: Record<string, string>): string {
+    const lines = bloco('publicar').split('\n');
+    const runAt = lines.findLastIndex((l) => l.trim() === '- run: |');
+    const body = lines.slice(runAt + 1).filter((l) => l.trim());
+    const indent = body[0]?.match(/^ */)?.[0].length ?? 0;
+    const script = body
+      .map((l) => l.slice(indent))
+      .join('\n')
+      .replace(/^git config --global .*$/m, ':')
+      .replace('bash scripts/patrulha/publicar.sh', 'echo');
+    return (
+      execFileSync('bash', ['-e', '-c', script], {
+        env: { ...process.env, REPO: 'o/r', GH_TOKEN: 't', ...env },
+        encoding: 'utf8',
+      })
+        .trim()
+        .split('\n')
+        .at(-1) ?? ''
+    );
+  }
+
+  it('o relatório grava o resumo e o sobe como artefato mesmo quando acha algo', () => {
+    expect(passoDoRelatorio()).toContain('--saida resumo $aplicar');
+    expect(bloco('relatorio')).toMatch(
+      /if: always\(\)\n {8}with:\n {10}name: patrulha-resumo\n {10}path: resumo\//,
+    );
+  });
+
+  it('só o publicar escreve no repositório, depois do relatório, e nunca no PR', () => {
+    expect(source.match(/contents: write/g)).toHaveLength(1);
+    const p = bloco('publicar');
+    expect(p).toMatch(/permissions:\n {6}contents: write/);
+    expect(p).toContain('needs: relatorio');
+    expect(p).toContain("github.event_name != 'pull_request'");
+    expect(p).toContain('if: always()');
+    const comandos = p
+      .split('\n')
+      .filter((l) => !l.trim().startsWith('#'))
+      .join('\n');
+    expect(comandos).not.toMatch(/npm|npx/);
+  });
+
+  it('a main grava em patrulha/relatorios; outra branch grava em patrulha/ensaio', () => {
+    expect(argumentosDoPublicar({ REF: 'refs/heads/main' })).toBe(
+      'resumo patrulha/relatorios https://github.com/o/r.git',
+    );
+    expect(argumentosDoPublicar({ REF: 'refs/heads/feat/x' })).toBe(
+      'resumo patrulha/ensaio https://github.com/o/r.git',
     );
   });
 });
