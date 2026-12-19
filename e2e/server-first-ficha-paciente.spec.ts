@@ -200,12 +200,17 @@ test.describe("Ficha do paciente no servidor", () => {
     await expect(page.getByRole("heading", { level: 1, name: patientName })).toBeVisible();
     const note = `Alergia a látex e iodo ${Date.now()}`;
 
-    await page.getByLabel(/Alergias/).fill(note);
+    // Escopo em `main`: com `loading.tsx`, o streaming SSR do React 19 mantém `<div hidden id="S:0">`
+    // como filho direto de `body` até `$RV` removê-lo; `page.getByLabel` busca dentro de `[hidden]`
+    // e falha em modo estrito com 2 elementos (#1130).
+    await page.getByRole("main").getByLabel(/Alergias/).fill(note);
     await page.getByRole("button", { name: /Salvar anamnese/ }).click();
 
     await expect(page.getByText("Anamnese salva").first()).toBeVisible();
     expect(apiCalls, "chamadas /api ao gravar").toEqual([]);
     await page.reload();
-    await expect(page.getByLabel(/Alergias/)).toHaveValue(note);
+    // Aguarda o `$RV` do streaming SSR limpar `<div hidden id="S:...">` antes do `getByLabel` global abaixo.
+    await expect(page.locator('body > div[hidden][id^="S:"]')).toHaveCount(0);
+    await expect(page.getByRole("main").getByLabel(/Alergias/)).toHaveValue(note);
   });
 });
