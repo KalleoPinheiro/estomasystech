@@ -1,0 +1,57 @@
+{
+  "versao": 1,
+  "data": "2026-12-19",
+  "geradoEm": "2026-12-19T10:56:36.341Z",
+  "sha": "350f2098c6e57c9a5d0e287b64e30d7977fcdadb",
+  "ref": "refs/heads/main",
+  "evento": "schedule",
+  "runUrl": "https://github.com/KalleoPinheiro/estomasystech/actions/runs/50477839445",
+  "aplicado": true,
+  "jobs": {
+    "integracao": "success",
+    "build-prod": "success",
+    "e2e-prod": "success",
+    "e2e-dev": "success",
+    "auditoria": "success",
+    "estado": "success"
+  },
+  "achados": [
+    {
+      "chave": "eb51da4b3521",
+      "titulo": "Patrulha: E2E instável em e2e/sessao-expirada.spec.ts:48",
+      "classe": "instavel",
+      "oQue": "Falhou e passou no retry da configuração (o relatório marca como flaky). Instável: passou em 5 de 5 repetições.\n\nTeste: SOAP salvo com a sessão vencida volta depois do login, na mesma ficha",
+      "reproducao": [
+        "for i in 1 2 3 4 5; do CI=1 npx playwright test e2e/sessao-expirada.spec.ts:48 --retries=0; done"
+      ],
+      "erro": "Test timeout of 60000ms exceeded.",
+      "rotulos": [
+        "patrulha",
+        "flaky"
+      ],
+      "issue": {
+        "acao": "atualizar",
+        "numero": 1149
+      }
+    },
+    {
+      "chave": "0bb2357c718a",
+      "titulo": "Patrulha: workflow Staging falhando na main",
+      "classe": null,
+      "oQue": "As últimas 10 execuções na main falharam (todas as que olhei), desde 2026-12-17. A última: https://github.com/KalleoPinheiro/estomasystech/actions/runs/50453524969",
+      "reproducao": [
+        "gh run list --workflow \"Staging\" --branch main --limit 10",
+        "gh run view 50453524969 -R KalleoPinheiro/estomasystech --log-failed"
+      ],
+      "erro": null,
+      "rotulos": [
+        "patrulha",
+        "testes-CI"
+      ],
+      "issue": {
+        "acao": "atualizar",
+        "numero": 1150
+      }
+    }
+  ]
+}
