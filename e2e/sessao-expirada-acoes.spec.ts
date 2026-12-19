@@ -59,7 +59,8 @@ for (const { width, height, bucket, account } of WIDTHS) {
       await expect(page).toHaveURL(record);
       const note = `Alergia a látex, iodo e dipirona ${width}`;
 
-      await page.getByLabel(/Alergias/).fill(note);
+      // Escopo em `main`: evita colisão de strict mode com `<div hidden id="S:0">` do streaming SSR (#1130).
+      await page.getByRole("main").getByLabel(/Alergias/).fill(note);
       await expireSession(page, account.email);
       await page.getByRole("button", { name: "Salvar anamnese" }).click();
 
