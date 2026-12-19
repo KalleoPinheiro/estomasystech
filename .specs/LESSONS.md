@@ -246,6 +246,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: PR #1144 merge a085330; EST-216 Em andamento->Em produção 2026-12-18T01:40:32Z (processo,linear)
 - last seen: 2026-12-18T01:53:52Z
 
+### L-040 - Todo login E2E com código do autenticador usa uma conta só daquele spec (OWN_TOTP_ADMINS em e2e/support/constants.ts): o servidor não aceita o mesmo passo TOTP duas vezes, e specs na mesma conta esperam até 30 s por código; sessao-expirada falhou em 13 de 43 rodadas do CI por isso e caiu de ~55 s para 5 s com conta própria.
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: e2e-conta-propria-2fa
+- evidence: e2e/sessao-expirada.spec.ts:48 (#1149, DEV-234, DEV-239) (e2e)
+- last seen: 2026-12-18T20:04:15Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

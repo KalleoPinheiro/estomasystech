@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { createPatient } from "./support/api";
 import { expectToast } from "./support/assertions";
-import { E2E_ROLE_PASSWORD, SESSAO_EXPIRADA_ADMIN_EMAIL, SESSION_COOKIE_NAME } from "./support/constants";
+import { E2E_ROLE_PASSWORD, OWN_TOTP_ADMINS, SESSION_COOKIE_NAME } from "./support/constants";
 import { adminApi } from "./support/roles";
 import { mintSessionToken } from "./support/session-token";
 import { nextTotpCode, totpStatePath } from "./support/totp";
@@ -19,7 +19,7 @@ test.use({
 });
 
 /** Conta própria (#1149): os dois códigos do autenticador não disputam passos TOTP com outros specs. */
-const ACCOUNT = SESSAO_EXPIRADA_ADMIN_EMAIL;
+const ACCOUNT = OWN_TOTP_ADMINS.sessaoExpirada.email;
 
 /** Senha e, como todo Admin de Empresa (#291), o código do autenticador. */
 const signIn = async (page: Page): Promise<void> => {
