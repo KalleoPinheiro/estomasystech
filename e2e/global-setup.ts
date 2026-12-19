@@ -12,6 +12,7 @@ import {
   MAIN_BASE_URL,
   ROLE_ACCOUNTS,
   SEED_DATA_PATH,
+  SESSAO_EXPIRADA_ADMIN_EMAIL,
   E2E_SUPER_ADMIN_EMAIL,
   E2E_SUPER_ADMIN_PASSWORD,
   SESSION_COOKIE_NAME,
@@ -102,14 +103,27 @@ async function bootstrapSuperAdmin(): Promise<string> {
   return body.data.inviteUrl;
 }
 
-async function consumeInvite(inviteUrl: string, password: string, who: string): Promise<void> {
+/**
+ * A definição de senha também tem limite de 5/min por IP. Sem `clientIp`, sai do
+ * loopback, onde os convites do Super Admin, do Admin de Empresa e dos três
+ * papéis já gastam as cinco vagas: um sexto convite precisa de IP próprio.
+ */
+async function consumeInvite(
+  inviteUrl: string,
+  password: string,
+  who: string,
+  clientIp?: string,
+): Promise<void> {
   const token = new URL(inviteUrl).searchParams.get("token");
   if (!token) {
     throw new Error(`Link de convite sem token: ${inviteUrl}`);
   }
   const response = await fetch(`${MAIN_BASE_URL}/api/auth/set-password`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
+    },
     body: JSON.stringify({ token, password }),
   });
   const body = (await response.json()) as Envelope<{ ok: boolean }>;
@@ -128,6 +142,7 @@ async function consumeInvite(inviteUrl: string, password: string, who: string): 
  */
 const ROLE_LOGIN_IP = "198.51.100.204";
 const CLINIC_ADMIN_LOGIN_IP = "198.51.100.205";
+const SESSAO_EXPIRADA_ADMIN_LOGIN_IP = "198.51.100.206";
 
 async function login(email: string, password: string, who: string, clientIp?: string): Promise<string> {
   return sessionCookieFrom("/api/auth/login", { email, password }, who, clientIp);
@@ -278,6 +293,34 @@ async function provisionRoleAccount(
       ? await loginEnrollingFactor(email, E2E_ROLE_PASSWORD, role, totpStatePath(email), ROLE_LOGIN_IP)
       : await login(email, E2E_ROLE_PASSWORD, role, ROLE_LOGIN_IP);
   await writeStorageState(storageState, cookie);
+}
+
+/**
+ * Admin de Empresa próprio de `sessao-expirada.spec.ts` (ver `SESSAO_EXPIRADA_ADMIN_EMAIL`):
+ * mesmo caminho das contas por papel (convite, senha, segundo fator), sem `storageState`,
+ * porque o spec entra pela tela. A chave TOTP fica no arquivo da conta.
+ */
+async function provisionSessaoExpiradaAdmin(adminCookie: string): Promise<void> {
+  const who = "company_admin de sessao-expirada";
+  const logStart = (await readServerLog()).length;
+  await post(adminCookie, "/api/accounts", {
+    email: SESSAO_EXPIRADA_ADMIN_EMAIL,
+    role: "company_admin",
+    professionalId: null,
+  });
+  await consumeInvite(
+    await waitForInviteUrl(SESSAO_EXPIRADA_ADMIN_EMAIL, logStart),
+    E2E_ROLE_PASSWORD,
+    who,
+    SESSAO_EXPIRADA_ADMIN_LOGIN_IP,
+  );
+  await loginEnrollingFactor(
+    SESSAO_EXPIRADA_ADMIN_EMAIL,
+    E2E_ROLE_PASSWORD,
+    who,
+    totpStatePath(SESSAO_EXPIRADA_ADMIN_EMAIL),
+    SESSAO_EXPIRADA_ADMIN_LOGIN_IP,
+  );
 }
 
 /**
@@ -470,6 +513,7 @@ export async function runGlobalSetup({ roleAccounts }: GlobalSetupOptions): Prom
   for (const role of E2E_STAFF_ROLES) {
     await provisionRoleAccount(cookie, role, seed.professionalId);
   }
+  await provisionSessaoExpiradaAdmin(cookie);
 }
 
 export default function globalSetup(): Promise<void> {
