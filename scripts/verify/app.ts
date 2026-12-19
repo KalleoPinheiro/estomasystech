@@ -2,7 +2,7 @@
  * Sobe o build de produção do app só para a evidência: `next start` com banco PGlite em memória e os
  * segredos descartáveis do E2E, o mesmo servidor de `playwright.prod.config.ts`. Depois roda o setup do
  * E2E (Super Admin, Admin de Empresa, dados base), que só cria dados sintéticos. Nunca aponta para
- * staging nem produção, e nunca lê um banco de verdade.
+ * banco de homologação nem de produção, e nunca lê um banco de verdade.
  */
 import { type ChildProcess, spawn } from 'node:child_process';
 import { runGlobalSetup } from '../../e2e/global-setup';

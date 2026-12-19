@@ -3,7 +3,7 @@ title: "Onboarding técnico e setup"
 status: living
 audience: [dev, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-19
 related:
   - .env.example
   - docs/engineering/integrations/README.md
@@ -132,7 +132,7 @@ npm run dev                   # http://localhost:3000
 | `POSTGRES_PASSWORD` | sim (compose) | senha do Postgres do compose, sem padrão | `openssl rand -hex 24`; entra no `DATABASE_URL` do app |
 | `DATABASE_URL` | sim (fora do compose) | Postgres | `postgres://estomasystech:<POSTGRES_PASSWORD>@localhost:5432/estomasystech` |
 | `DATABASE_SYSTEM_URL` | não | Postgres com o papel de sistema (`BYPASSRLS`, ADR-110); sem ela, o app usa o pool de `DATABASE_URL` | `postgres://estomasystech_sistema:<senha>@localhost:5432/estomasystech` (usada pelo escopo de sistema desde a etapa 2; ver `producao.md` § 4.1 e § 4.2) |
-| `DATABASE_APP_URL` | não | Postgres com o login restrito da aplicação (ADR-110), para quando a `DATABASE_URL` é gerenciada e não editável (integração do Neon na Vercel); definida e não vazia, vale no lugar da `DATABASE_URL` em runtime. O build migra e semeia com o dono | `postgres://estomasystech_login:<senha>@localhost:5432/estomasystech` (ver `producao.md` § 4.8) |
+| `DATABASE_APP_URL` | não | Postgres com o login restrito da aplicação (ADR-110), para quando a `DATABASE_URL` é gerenciada e não editável; definida e não vazia, vale no lugar da `DATABASE_URL` em runtime | `postgres://estomasystech_login:<senha>@localhost:5432/estomasystech` (ver `producao.md` § 4.8) |
 | `INTEGRATION_DATABASE_URL` | não | Postgres local da suíte de integração (`npm run test:integracao`); sem ela, sobe o `db` do compose | `postgres://estomasystech:<senha>@127.0.0.1:5432/postgres` (só máquina local; produção é recusada) |
 | `AUTH_SECRET` | sim em produção | assina a sessão (só isso: o dado clínico tem chave própria) | `openssl rand -hex 32`; sem ele, 503 em toda rota. Rotacionar derruba todas as sessões |
 | `DATA_ENCRYPTION_KEY` | sim em produção | cifra o texto clínico e o token do Google em repouso ([ADR-006](../adr/006-chave-de-dados-clinicos.md)) | `openssl rand -hex 32` (≥ 32 caracteres); fora de produção, sem ela, usa chave de desenvolvimento. Perdê-la é perder o prontuário: guarde no cofre |
@@ -143,16 +143,15 @@ npm run dev                   # http://localhost:3000
 | `VERCEL_PROJECT_PRODUCTION_URL` | não (injetada pela Vercel) | base dos links de convite na homologação quando `APP_URL` não está definida | não defina à mão |
 | `ESTOMASYSTECH_BOOTSTRAP_TOKEN` | primeira instalação | header `x-bootstrap-token` de `POST /api/auth/bootstrap` | [ADR-004](../adr/004-remocao-google-oauth-autenticacao.md) |
 | `RESEND_API_KEY` / `EMAIL_FROM` | não | e-mail **da plataforma** (contas sem clínica: bootstrap e reset do Super Admin); cada clínica usa a chave que cadastra ([ADR-011](../adr/011-canal-de-comunicacao-por-clinica.md)) | [resend.md](integrations/resend.md) |
-| `APP_ENV` | obrigatória na Vercel | `production`, `staging`, `preview` ou `development` | ausente fora da Vercel: `NODE_ENV=production` é produção, o resto é desenvolvimento ([ADR-041](../adr/041-homologacao-na-vercel-e-branch-staging.md)) |
+| `APP_ENV` | não (legado na Vercel) | `production`, `staging`, `preview` ou `development` | ausente fora da Vercel: `NODE_ENV=production` é produção, o resto é desenvolvimento ([ADR-124](../adr/124-eliminacao-do-ambiente-de-staging.md)) |
 | `MOCK_INTEGRATIONS` | não | `true` liga o MSW (Resend, Google, S3/R2 simulados) | recusado em `production` |
-| `STAGING_DISABLE_MFA` | não | `true` dispensa o segundo fator no login | só com `APP_ENV=staging`; em qualquer outro ambiente o app recusa subir ([ADR-054](../adr/054-staging-sem-2fa-e-contas-ficticias-por-cenario.md)) |
-| `PRODUCTION_DB_HOSTS` | homologação | hosts de banco de produção, separados por vírgula | `DATABASE_URL` com esse host é recusada fora de `production` |
-| `STAGING_SEED_PASSWORD` | `npm run seed:staging` | senha (≥ 10 caracteres) das contas fictícias | [homologacao.md](homologacao.md) § 4 |
-| `BASE_URL` | validação logada | ambiente que o `validacao-logada.mjs` percorre (padrão `http://localhost:3000`) | [homologacao.md](homologacao.md) § 7 |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | validação logada, smoke da staging | segredo que atravessa o SSO da Vercel (cabeçalho `x-vercel-protection-bypass`) | [homologacao.md](homologacao.md) § 7 |
-| `PAUSE_MS` | validação logada | pausa entre telas, em ms (a staging limita `/api/*` a 120/min por IP) | [homologacao.md](homologacao.md) § 7 |
-| `OUT_DIR` | validação logada | pasta das capturas e do `resultados.json` | [homologacao.md](homologacao.md) § 7 |
-| `CHROME` | validação logada | caminho do Chromium, quando o Playwright não achar o dele | [homologacao.md](homologacao.md) § 7 |
+| `STAGING_DISABLE_MFA` | não (legado) | `true` dispensa o segundo fator no login | só com `APP_ENV=staging`; em qualquer outro ambiente o app recusa subir (2FA já é opcional, [ADR-118](../adr/118-segundo-fator-opcional-para-todos-os-papeis.md)) |
+| `PRODUCTION_DB_HOSTS` | sim para seeds/local | hosts de banco de produção, separados por vírgula | `DATABASE_URL` com esse host é recusada fora de `production` |
+| `STAGING_SEED_PASSWORD` | `npm run seed:local` | senha (≥ 10 caracteres) das contas fictícias | [homologacao.md](homologacao.md) § 4 |
+| `BASE_URL` | validação logada | ambiente que `scripts/validacao-logada/run.mjs` percorre (padrão `http://localhost:3000`) | [homologacao.md](homologacao.md) § 2 |
+| `PAUSE_MS` | validação logada | pausa opcional entre telas, em ms (útil com limite de 120/min por IP em `/api/*`) | [homologacao.md](homologacao.md) § 2 |
+| `OUT_DIR` | validação logada | pasta das capturas e do `resultados.json` | [homologacao.md](homologacao.md) § 2 |
+| `CHROME` | validação logada | caminho do Chromium, quando o Playwright não achar o dele | [homologacao.md](homologacao.md) § 2 |
 | `NEXT_PUBLIC_APP_VERSION` | não | versão exibida às clínicas; o `next.config.ts` a embute no build a partir do `package.json` | [ADR-043](../adr/043-versionamento-com-changesets-e-release-por-tag.md) |
 | `NEXT_PUBLIC_RELEASE_VERSION` | não | versão da release em andamento (`package.json` + changesets pendentes); o `next.config.ts` a calcula no build e ela vale antes de `NEXT_PUBLIC_APP_VERSION` | [ADR-066](../adr/066-versao-do-sistema-registrada-no-banco.md) |
 | `NEXT_PUBLIC_APP_COMMIT` | não | SHA curto exibido junto da versão; só em homologação e preview | vem de `VERCEL_GIT_COMMIT_SHA` |
@@ -162,7 +161,6 @@ npm run dev                   # http://localhost:3000
 | `GATE_BASE` | não | base do diff de `gate:local`, `check:testes` e `check:changeset` (padrão: a release aberta de que a branch saiu; `release/*`, `hotfix/*` e `main` usam `origin/main`) | [ADR-058](../adr/058-base-do-diff-dos-gates-locais-e-a-release-aberta.md) |
 | `GATE_PERFIL` | não | perfil do `gate:local`: `pr` (padrão fora de `release/*`) ou `release` (sem mutação, Docker e backup obrigatórios); o `release:cut` passa `release` | [ADR-071](../adr/071-corte-de-release-em-comando-unico.md) |
 | `GATE_POSTGRES_PORT` | não | força a porta do Postgres do compose no gate; padrão: a primeira livre a partir de 55432 (o `POSTGRES_PORT` do shell é ignorado) | [ADR-071](../adr/071-corte-de-release-em-comando-unico.md) |
-| `DATABASE_URL_UNPOOLED` | Neon/Vercel | conexão direta usada na migração do build | [homologacao.md](homologacao.md) § 3 |
 | `TZ` | recomendada | fuso do processo Node | `America/Sao_Paulo` na imagem e no compose |
 | `APP_TIMEZONE` | não | fuso das regras: grade da agenda, "amanhã" dos lembretes, horário em e-mails e documentos | padrão `America/Sao_Paulo`; se o processo estiver em outro fuso (ex.: Vercel, sempre UTC), o boot alinha `TZ` a ele |
 | `NEXT_PUBLIC_APP_TIMEZONE` | não | fuso da clínica no navegador (ADR-073) | derivada de `APP_TIMEZONE` por `next.config.ts` no build; não defina à mão |
@@ -170,7 +168,7 @@ npm run dev                   # http://localhost:3000
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` / `GOOGLE_PRIVATE_KEY` / `GOOGLE_CALENDAR_ID` | não | sync via service account (alternativa) | idem |
 | `VIDAAS_CLIENT_ID` / `VIDAAS_CLIENT_SECRET` / `VIDAAS_BASE_URL` | não | assinatura digital ICP-Brasil A3 em nuvem do receituário (Valid/VIDaaS OAuth2 + PKCE); liga só com as três, `ICP_BRASIL_TRUST_ANCHORS` e `APP_URL` | [vidaas.md](integrations/vidaas.md) |
 | `ICP_BRASIL_TRUST_ANCHORS` | não | ACs raiz ICP-Brasil em que a cadeia da signatária precisa terminar (pacote PEM em texto ou Base64 numa linha); ausente ou ilegível, a assinatura fica desligada | [vidaas.md](integrations/vidaas.md) |
-| `CRON_SECRET` | sim para os lembretes e a retenção | header `x-cron-secret` de `POST /api/reminders/run` e `POST /api/retention/run` (ou `Authorization: Bearer` do Vercel Cron em `GET`); sem ele, 503 | [cron.md](integrations/cron.md), [retencao.md](integrations/retencao.md) |
+| `CRON_SECRET` | sim para os lembretes e a retenção | header `x-cron-secret` de `POST /api/reminders/run` e `POST /api/retention/run` (ou `Authorization: Bearer` legado em `GET`); sem ele, 503 | [cron.md](integrations/cron.md), [retencao.md](integrations/retencao.md) |
 | `DATA_REQUEST_ALERT_DAYS` | não | dias antes do vencimento (15 dias) em que o Admin é avisado de pedido do titular pendente; 1 a 14, padrão 3 | [cron.md](integrations/cron.md) |
 | `PHOTO_STORAGE` / `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` / `S3_REGION` / `S3_ENDPOINT` / `S3_FORCE_PATH_STYLE` / `S3_SSE` | não (sim com várias réplicas e na Vercel) | fotos em bucket S3-compatível | [s3-storage.md](integrations/s3-storage.md) |
 | `UPLOADS_DIR` | não | diretório das fotos no disco local | padrão `./uploads`; no compose, `/app/uploads` (volume `uploads`) |

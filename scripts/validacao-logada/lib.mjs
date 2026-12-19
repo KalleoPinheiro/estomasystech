@@ -1,4 +1,4 @@
-// Núcleo puro da validação logada (ADR-099): decide o que conta como achado, sem navegador.
+// Núcleo puro da validação logada (ADR-124): decide o que conta como achado, sem navegador.
 
 /**
  * @param {Array<{role:string,status:number|null,overflow:number,final:string,route:string,problems:string[],apiFail:string[]}>} results

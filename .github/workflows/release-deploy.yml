@@ -5,11 +5,14 @@ name: Release deploy
 # de produção) tem de vir da `main` protegida. Este workflow NÃO mergeia e NÃO faz push em branch.
 #
 # Ordem: `resumo-classe-3` (o que o dono revisa desde a última publicação aprovada, ADR-122) -> `validar` (sem segredo de produção; confere o
-# disparo, a staging e ENSAIA a migração num Postgres descartável) -> clique do dono no Environment `producao`
+# disparo, roda build de produção + E2E completo nos 3 shards e ENSAIA a migração num Postgres descartável) + `validacao-logada`
+# (container efêmero de produção com seed, 3 papéis x 4 larguras, em paralelo) -> clique do dono no Environment `producao`
 # -> `producao` -> `fumaca`.
-# - `validar`: disparo na main, versão em package.json e CHANGELOG, a staging automática já validou este SHA exato
-#   (#851; com `sem_staging`, no lugar dela, build de produção + E2E completo do SHA) e o ensaio da migração (ADR-113): o mesmo caminho de produção, do banco da versão anterior ao esquema
+# - `validar`: disparo na main, versão em package.json e CHANGELOG, build de produção + E2E completo neste SHA exato
+#   (ADR-124, sem ambiente de staging) e o ensaio da migração (ADR-113): o mesmo caminho de produção, do banco da versão anterior ao esquema
 #   novo, com os hashes conferidos contra o migrador do drizzle-orm. Sem isso nada é publicado.
+# - `validacao-logada`: container efêmero da imagem de produção + Postgres 18 + seed, percorre o menu dos 3 papéis
+#   em 360, 390, 768 e 1280 neste SHA exato. Sem isso nada é publicado.
 # - `producao` (Environment `producao`: revisor único, só `main`): o clique de aprovação é o único ato humano.
 #   Confere que a main não avançou; confere o canal de migração e que o token do Coolify consegue reverter;
 #   verifica a integridade da produção (cifra, RLS e papéis, só leitura; FALHA para antes de escrever); faz o backup no VPS (só segue com `BACKUP_OK`); MIGRA O BANCO COM O DONO antes de trocar o container (se
@@ -37,10 +40,6 @@ on:
         description: "Só conferências: sem backup, tag, deploy nem Release; a fumaça não confere a versão"
         type: boolean
         default: false
-      sem_staging:
-        description: "Staging fora do ar: em vez de exigir a staging verde, roda build de produção + E2E completo neste SHA"
-        type: boolean
-        default: false
 
 concurrency:
   group: release-deploy
@@ -51,15 +50,14 @@ permissions:
 
 jobs:
   validar:
-    name: Validar (main, versão, staging e ensaio da migração)
+    name: Validar (main, versão, build, E2E e ensaios)
     # ADR-122: o `producao` depende do `validar`, que depende do resumo; sem resumo, nada é publicado.
     needs: resumo-classe-3
     runs-on: ubuntu-24.04
-    # 25 min bastam sem o sem_staging; com ele, o build de produção e o E2E completo somam até ~60 min.
+    # Build de produção e E2E completo (3 shards) + ensaios de migração e rollback somam ~60 min.
     timeout-minutes: 90
     permissions:
       contents: read
-      actions: read
     # Banco descartável do ensaio (ADR-113): o dono se chama `estomasystech`, como em produção (superusuário).
     services:
       postgres:
@@ -116,34 +114,6 @@ jobs:
             exit 1
           fi
 
-      # #851: só se publica o SHA exato que a staging automática validou (workflow Staging, push na main,
-      # concluído com sucesso = deploy, health e validação logada verdes).
-      - name: Conferir que a staging validou este SHA
-        if: inputs.sem_staging != true
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.sha }}
-        run: |
-          ok="$(gh api "repos/${GH_REPO}/actions/workflows/staging.yml/runs?head_sha=${SHA}&event=push&per_page=20" \
-            --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')"
-          if [ "${ok:-0}" -lt 1 ]; then
-            echo "::error title=SHA sem validação da staging::A staging automática não tem execução verde para ${SHA}. Espere o workflow Staging terminar (ou corrija o que falhou) e dispare de novo."
-            exit 1
-          fi
-          echo "A staging validou ${SHA}."
-
-      # Saída para a staging fora do ar (Vercel Hobby pausada por cota, 2026-12-06): o dono marca sem_staging e a
-      # prova passa a ser o build de produção + o E2E completo deste SHA, mais abaixo. Fica registrado no resumo.
-      - name: Registrar a publicação sem staging
-        if: inputs.sem_staging == true
-        shell: bash
-        env:
-          SHA: ${{ github.sha }}
-        run: |
-          echo "::warning title=Publicação sem staging::sem_staging marcado: a staging não foi exigida para ${SHA}; valem o build de produção e o E2E completo deste run."
-          echo "Publicação **sem staging** para \`${SHA}\`: prova = build de produção + E2E completo neste run." >> "$GITHUB_STEP_SUMMARY"
-
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
@@ -154,19 +124,16 @@ jobs:
           npm i -g "npm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
           npm ci --no-audit --no-fund
 
-      - name: Instalar o Chromium do E2E (sem staging)
-        if: inputs.sem_staging == true
+      - name: Instalar o Chromium do E2E
         run: npx playwright install --with-deps chromium
 
-      - name: Build de produção (sem staging)
-        if: inputs.sem_staging == true
+      - name: Build de produção
         run: npm run build
 
       # A mesma suíte que o PR roda contra o build de produção (gate-pr.yml, e2e-prod), inteira e nos MESMOS 3 shards,
       # um depois do outro: cada shard sobe o próprio servidor com banco PGlite novo. Sem shard, o banco acumula os
       # dados de ~500 testes e quatro deles falham por colisão (CPF repetido, lista longa), não por defeito.
-      - name: E2E completo contra o build de produção (sem staging)
-        if: inputs.sem_staging == true
+      - name: E2E completo contra o build de produção
         run: |
           falhou=0
           for shard in 1 2 3; do
@@ -190,6 +157,69 @@ jobs:
       # sem produção; o dry_run é a forma de o dono ver isto verde antes de publicar.
       - name: Ensaiar o rollback automático (fumaça reprovada de propósito)
         run: bash scripts/release/ensaio-rollback.sh
+
+  # ADR-124 (DEV-240): validação logada no SHA exato em container efêmero de produção com seed (3 papéis x 4 larguras).
+  # Roda em paralelo ao `validar`; sem ambos verdes, `producao` não executa.
+  validacao-logada:
+    name: Validação logada (container efêmero de produção)
+    needs: resumo-classe-3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Validar o disparo (main)
+        shell: bash
+        env:
+          WORKFLOW_REF: ${{ github.ref }}
+        run: |
+          if [ "$WORKFLOW_REF" != refs/heads/main ]; then
+            echo "::error title=Disparo fora da main::A publicação é disparada da main (ref atual: $WORKFLOW_REF). Em Use workflow from escolha main (ADR-092)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Conferir o SHA exato
+        shell: bash
+        env:
+          DISPARO_SHA: ${{ github.sha }}
+        run: |
+          head="$(git rev-parse HEAD)"
+          if [ "$head" != "$DISPARO_SHA" ]; then
+            echo "::error title=A main avançou::A main mudou depois do disparo ($DISPARO_SHA -> $head). Dispare de novo."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Instalar dependências
+        run: |
+          npm i -g "npm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+          npm ci --no-audit --no-fund
+
+      - name: Instalar o Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Validação logada (3 papéis, 4 larguras)
+        env:
+          OUT_DIR: qa-validacao-logada
+        run: bash scripts/validacao-logada/container.sh
+
+      - name: Guardar capturas e resultados
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: validacao-logada-release
+          path: qa-validacao-logada/
+          if-no-files-found: ignore
+          retention-days: 7
 
   # ADR-122: classe 3 só de produto entra na main sem clique no PR; o olhar do dono é aqui, antes do `producao`.
   # Job à parte: nada do SHA publicado é instalado nem executado neste runner. O ponto de partida e o juiz
@@ -313,7 +343,7 @@ jobs:
 
   producao:
     name: Produção (backup, tag e deploy)
-    needs: validar
+    needs: [validar, validacao-logada]
     if: inputs.dry_run != true
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -370,7 +400,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # A aprovação pode demorar: se a main andou desde o disparo, o SHA validado pela staging não é mais o HEAD.
+      # A aprovação pode demorar: se a main andou desde o disparo, o SHA validado não é mais o HEAD.
       - name: Conferir que a main não avançou
         shell: bash
         env:
@@ -531,9 +561,9 @@ jobs:
 
   fumaca:
     name: Fumaça de produção
-    needs: [validar, producao]
+    needs: [validar, validacao-logada, producao]
     # No dry_run o `producao` é pulado: a fumaça roda mesmo assim, sem conferir versão.
-    if: ${{ !cancelled() && needs.validar.result == 'success' && (needs.producao.result == 'success' || needs.producao.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.validar.result == 'success' && needs.validacao-logada.result == 'success' && (needs.producao.result == 'success' || needs.producao.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

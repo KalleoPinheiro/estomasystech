@@ -8,7 +8,7 @@
 export const LARGURAS = [360, 1280] as const;
 export type Largura = (typeof LARGURAS)[number];
 
-/** Altura do viewport por largura, igual à validação logada da staging. */
+/** Altura do viewport por largura, igual à validação logada (scripts/validacao-logada/run.mjs). */
 export function alturaPara(largura: number): number {
   return largura >= 768 ? 900 : 780;
 }

@@ -48,7 +48,7 @@ repositório é público).
 | **Linear, time Dev** | a fila: prioridade, estado, projeto, dependência ("bloqueada por") e a conversa da task | todo agente com o conector do Linear, e o dono |
 | **Issue do GitHub** | o espelho 1:1 da DEV, criado pela integração GitHub↔Linear; o PR cita com `Refs #N` e ela fecha sozinha quando a DEV chega a "Em produção" | a integração; agente sem o conector do Linear lê e comenta por aqui |
 | **PR do GitHub** | o código, a evidência da entrega e a revisão | o agente que entrega |
-| **`PROXIMOS-PASSOS.md`** | o estado do projeto: versão em produção, o que está na `main` fora da produção, staging, última migração e o que espera o dono | quem sai da sessão, no mesmo PR |
+| **`PROXIMOS-PASSOS.md`** | o estado do projeto: versão em produção, o que está na `main` fora da produção, última migração e o que espera o dono | quem sai da sessão, no mesmo PR |
 
 Sem fila em arquivo: a ordem de trabalho é a do Linear (prioridade, depois a posição no quadro).
 

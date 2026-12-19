@@ -91,7 +91,7 @@ A gravação de vídeo usa o ffmpeg do Playwright. Se ele não foi baixado, apon
 do sistema. A conversão para mp4 e gif usa o `ffmpeg` do sistema. Node 24 é obrigatório.
 
 O app sobe em `localhost:3000`; se a porta estiver ocupada, a skill para com erro em vez de
-gravar outro app. Depois do merge, o `staging.yml` repete a validação logada em staging
+gravar outro app. No CI, o `validacao-logada.yml` repete a validação logada em container efêmero
 (360, 390, 768 e 1280 px) com os três papéis.
 
 ## Relato

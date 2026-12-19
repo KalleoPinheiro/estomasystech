@@ -3,7 +3,7 @@ title: "Patrulha noturna: o que roda, o que abre e como reproduzir"
 status: living
 audience: [dev, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-19
 ---
 
 # Patrulha noturna
@@ -20,7 +20,7 @@ Toda noite às 02:17 de Brasília o workflow **Patrulha noturna** (`.github/work
 | `build-prod` + `e2e-prod` | build e E2E de produção inteiro, 3 shards, `retries: 0` | `e2e-prod-N.json` |
 | `e2e-dev` | E2E dev (papéis e login, `retries: 1`) e console limpo | `e2e-dev.json`, `e2e-console.json` |
 | `auditoria` | `npm audit --omit=dev --json` | `audit.json` |
-| `estado` | últimas 10 execuções de CI, Staging e Docker na `main` | `workflows.json` |
+| `estado` | últimas 10 execuções de CI, Validação logada e Docker na `main` | `workflows.json` |
 | `relatorio` | junta tudo e cria ou edita as issues | resumo do run, `resumo.json` e `resumo.md` |
 | `publicar` | grava o resumo na branch `patrulha/relatorios` (fora de PR) | branch de relatórios |
 

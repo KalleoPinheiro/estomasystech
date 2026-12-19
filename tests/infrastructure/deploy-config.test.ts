@@ -127,33 +127,6 @@ const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 
 /** #195/#206: preparação para Vercel + Supabase e para VPS + compose. */
 describe('Feature: configuração de deploy dos P1 de produção (#195, #206)', () => {
-  it('vercel: só a branch staging gera deploy (ADR-061), as demais ficam desligadas', () => {
-    const config = JSON.parse(read('vercel.json')) as {
-      git?: { deploymentEnabled?: Record<string, boolean> };
-    };
-    expect(config.git?.deploymentEnabled).toEqual({
-      '**': false,
-      staging: true,
-    });
-  });
-
-  it('vercel cron: vercel.json agenda GET dos lembretes e da retenção (#294) uma vez por dia', () => {
-    const config = JSON.parse(read('vercel.json')) as {
-      crons: { path: string; schedule: string }[];
-    };
-
-    expect(config.crons).toEqual([
-      {
-        path: '/api/reminders/run',
-        schedule: expect.stringMatching(/^\d+ \d+ \* \* \*$/),
-      },
-      {
-        path: '/api/retention/run',
-        schedule: expect.stringMatching(/^\d+ \d+ \* \* \*$/),
-      },
-    ]);
-  });
-
   it('data key in compose and ci: produção não sobe sem DATA_ENCRYPTION_KEY em nenhuma montagem', () => {
     const app = serviceBlock('app');
     expect(app).toMatch(
@@ -181,7 +154,7 @@ describe('Feature: configuração de deploy dos P1 de produção (#195, #206)', 
     for (const section of [
       '## 1. Decisões',
       '## 2. Topologia e provisionamento',
-      '### Homologação na Vercel (não é produção)',
+      '### Homologação e validação pré-release (ADR-124)',
       '## 3. TLS, URL pública e proxy',
       '## 4. Migrações',
       '## 5. Backup e restore',

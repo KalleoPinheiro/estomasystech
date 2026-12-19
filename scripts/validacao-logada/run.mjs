@@ -1,15 +1,14 @@
-// Validação logada (#668): percorre as telas de cada papel nas larguras 360, 390, 768 e 1280 contra um
-// ambiente já no ar e grava capturas + resultados.json. NÃO corrige nada: cada achado vira issue com evidência.
-// Fora do Actions (ADR-042). Uso e variáveis: docs/engineering/homologacao.md § 7.
+// Validação logada (ADR-124): percorre as telas de cada papel nas larguras 360, 390, 768 e 1280 contra
+// o build de produção em execução (container efêmero no CI ou ambiente local) e grava capturas + resultados.json.
+// NÃO corrige nada: cada achado deve ser corrigido no código. Uso e variáveis: docs/engineering/homologacao.md.
 import fs from "node:fs";
 import { chromium } from "playwright";
-import { avaliar } from "./validacao-logada-lib.mjs";
+import { avaliar } from "./lib.mjs";
 
 const BASE = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const OUT = process.env.OUT_DIR ?? "qa-validacao-logada";
 const PASSWORD = process.env.STAGING_SEED_PASSWORD ?? "";
-const BYPASS = process.env.VERCEL_AUTOMATION_BYPASS_SECRET ?? "";
-// Pausa entre telas: contra a staging (120 req/min por IP em /api/*), use ~2000 para não gerar 429.
+// Pausa opcional entre telas: útil quando o servidor está com o limitador padrão (120 req/min em /api/*).
 const PAUSE_MS = Number(process.env.PAUSE_MS ?? 0);
 const ROLES = {
   admin: "admin@homologacao.invalid",
@@ -33,14 +32,10 @@ if (!PASSWORD) {
   process.exit(1);
 }
 fs.mkdirSync(OUT, { recursive: true });
-// O cabeçalho atravessa o SSO da Vercel; o cookie que ele devolve vale para as navegações seguintes.
-const extraHTTPHeaders = BYPASS
-  ? { "x-vercel-protection-bypass": BYPASS, "x-vercel-set-bypass-cookie": "true" }
-  : undefined;
 const pause = () => (PAUSE_MS ? new Promise((resolve) => setTimeout(resolve, PAUSE_MS)) : undefined);
 
 async function login(browser, email) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   await page.goto(`${BASE}/login`);
   await page.getByLabel("Email").fill(email);
@@ -56,7 +51,7 @@ async function login(browser, email) {
   return { state, routes: [...new Set(hrefs.filter((href) => href.startsWith("/")))] };
 }
 
-// Altura do viewport por largura: telas de celular mais baixas, como nas capturas antigas.
+// Altura do viewport por largura: telas de celular mais baixas.
 const heightFor = (width) => (width >= 768 ? 900 : 780);
 
 async function load(page, route, problems) {
@@ -70,8 +65,7 @@ async function load(page, route, problems) {
   }
 }
 
-// Mede a tela já carregada. Trocar a largura não recarrega: o layout responsivo é CSS e `matchMedia`,
-// então cada rota custa UMA ida ao servidor em vez de quatro (cota de CPU da Vercel no Hobby).
+// Mede a tela já carregada. Trocar a largura não recarrega: o layout responsivo é CSS e `matchMedia`.
 async function measure(page, status, problems, apiFail) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const h1 = await page.locator("h1").first().innerText().catch(() => "");
@@ -107,7 +101,6 @@ for (const [role, email] of Object.entries(ROLES)) {
   const context = await browser.newContext({
     viewport: { width: WIDTHS[0], height: heightFor(WIDTHS[0]) },
     storageState: state,
-    extraHTTPHeaders,
   });
   const page = await context.newPage();
   const problems = [];
