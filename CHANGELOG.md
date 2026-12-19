@@ -1,5 +1,13 @@
 # estomasystech
 
+## 0.18.1
+
+### Patch Changes
+
+- a875a1a: Segurança: Next.js atualizado para 16.5.2, com as correções da release de segurança de 15 de dezembro de 2026. Nada muda no uso do sistema.
+- 6649b39: Agenda: quando duas pessoas mexem na mesma consulta ao mesmo tempo (por exemplo, duas recepcionistas cancelando, ou uma remarcando enquanto o Google Agenda liga o evento), a segunda ação relê a consulta e tenta de novo, em vez de apagar o que a primeira fez. Se cruzar de novo, a recepção vê um aviso para recarregar a agenda. Inclui a migração `0110_consulta-versao`, que só acrescenta a coluna `version` em `appointments`.
+- 4fb8dae: Agenda: cancelar ou remarcar uma consulta logo depois de agendá-la, enquanto o Google Agenda ainda cria o evento, não é mais desfeito; a consulta fica como a recepção deixou e o evento acompanha. Séries semanais mantêm o mesmo horário em todas as sessões mesmo quando atravessam uma troca de horário de verão.
+
 ## 0.18.0
 
 ### Minor Changes
