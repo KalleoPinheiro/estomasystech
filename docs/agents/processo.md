@@ -125,7 +125,7 @@ EstomaSysTech/EST renomeado pelo dono; o antigo time Blog não existe mais. IDs 
   `tipo:bug`, `tipo:feature`, `tipo:chore`, `tipo:conteudo`, `tipo:pesquisa`. Toda task nova leva projeto +
   `repo:*` + `tipo:*`, além das labels de domínio já usadas neste repositório.
 - **Sync GitHub ↔ Linear**: `estomasystech` é bidirecional e o repositório padrão do time Dev;
-  `blog.kalleopinheiro.dev` e `still-void` (design system) são one-way na criação (GitHub → Linear), com
+  `blog` e `still-void` (design system) são one-way na criação (GitHub → Linear), com
   atualizações sincronizando nos dois sentidos. Task nova criada no Linear cai no repo padrão (este); para
   blog/design system, abra a issue no GitHub do repo certo.
 - **Cycles de 1 semana** no time Dev, misturando os projetos conforme a capacidade; a view `Minha semana`
