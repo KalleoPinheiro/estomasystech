@@ -26,7 +26,10 @@ import type {
   FindByPatientOptions,
   FindCalendarEventsOptions,
 } from '@/domain/scheduling/appointment-repository';
-import { SchedulingConflictError } from '@/domain/shared/errors';
+import {
+  AppointmentChangedError,
+  SchedulingConflictError,
+} from '@/domain/shared/errors';
 import { Money } from '@/domain/shared/money';
 import { TimeSlot } from '@/domain/shared/time-slot';
 import type { FieldCipher } from '@/lib/data-cipher';
@@ -88,6 +91,7 @@ const toAppointment = (row: AppointmentRow, cipher: FieldCipher): Appointment =>
     procedureId: row.procedureId,
     cancellation: toCancellation(row),
     createdAt: row.createdAt,
+    version: row.version,
   });
 
 function toCancellation(row: AppointmentRow): AppointmentCancellation | null {
@@ -135,11 +139,36 @@ export class DrizzleAppointmentRepository implements AppointmentRepository {
       cancelledLate: appointment.cancellation?.late ?? false,
       createdAt: appointment.createdAt,
     };
+    const nextVersion = sql`${appointments.version} + 1`;
     try {
-      await this.db
-        .insert(appointments)
-        .values(values)
-        .onConflictDoUpdate({ target: appointments.id, set: values });
+      if (appointment.version === undefined) {
+        await this.db
+          .insert(appointments)
+          .values(values)
+          .onConflictDoUpdate({
+            target: appointments.id,
+            set: { ...values, version: nextVersion },
+          });
+        return;
+      }
+      // Trava otimista (DEV-238): só grava se a linha segue na versão lida.
+      const rows = await this.db
+        .update(appointments)
+        .set({ ...values, version: nextVersion })
+        .where(
+          withTenant(
+            appointments,
+            this.clinicId,
+            and(
+              eq(appointments.id, appointment.id),
+              eq(appointments.version, appointment.version),
+            ),
+          ),
+        )
+        .returning({ id: appointments.id });
+      if (rows.length === 0) {
+        throw new AppointmentChangedError();
+      }
     } catch (error) {
       if (isExclusionViolation(error)) {
         throw new SchedulingConflictError(
@@ -231,7 +260,7 @@ export class DrizzleAppointmentRepository implements AppointmentRepository {
     // remarcação ou conclusão feitos enquanto o Google respondia.
     const rows = await this.db
       .update(appointments)
-      .set({ googleEventId })
+      .set({ googleEventId, version: sql`${appointments.version} + 1` })
       .where(
         withTenant(
           appointments,

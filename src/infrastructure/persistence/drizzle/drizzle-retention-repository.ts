@@ -256,7 +256,8 @@ export class DrizzleRetentionRepository implements RetentionRepository {
   async markCalendarEventRemoved(appointmentId: string): Promise<void> {
     await this.db
       .update(appointments)
-      .set({ googleEventId: null })
+      // Sobe a versão (DEV-238): uma ação da recepção lida antes não regrava o id.
+      .set({ googleEventId: null, version: sql`${appointments.version} + 1` })
       .where(
         and(
           eq(appointments.id, appointmentId),
@@ -632,7 +633,12 @@ async function clearSchedulingText(
   ) => and(eq(table.clinicId, clinicId), eq(table.patientId, patientId));
   await tx
     .update(appointments)
-    .set({ notes: null, cancelReason: null })
+    // Sobe a versão (DEV-238): uma ação da recepção lida antes não regrava o texto.
+    .set({
+      notes: null,
+      cancelReason: null,
+      version: sql`${appointments.version} + 1`,
+    })
     .where(ofPatient(appointments));
   await tx.update(followUps).set({ reason: '' }).where(ofPatient(followUps));
   await tx

@@ -10,14 +10,31 @@ import type {
   FindCalendarEventsOptions,
   ProcedureRevenue,
 } from '@/domain/scheduling/appointment-repository';
+import { AppointmentChangedError } from '@/domain/shared/errors';
 import type { TimeSlot } from '@/domain/shared/time-slot';
+
+function nextVersion(current: Appointment | undefined): number {
+  // Toda consulta guardada aqui passou por save ou attach, que gravam a versão.
+  return current ? (current.version as number) + 1 : 0;
+}
 
 export class InMemoryAppointmentRepository implements AppointmentRepository {
   private readonly appointments = new Map<string, Appointment>();
   private readonly minimized = new Set<string>();
 
   async save(appointment: Appointment): Promise<void> {
-    this.appointments.set(appointment.id, appointment);
+    const current = this.appointments.get(appointment.id);
+    // Mesma trava otimista do repositório Drizzle (DEV-238).
+    if (
+      appointment.version !== undefined &&
+      current?.version !== appointment.version
+    ) {
+      throw new AppointmentChangedError();
+    }
+    this.appointments.set(
+      appointment.id,
+      appointment.withVersion(nextVersion(current)),
+    );
   }
 
   async findById(id: string): Promise<Appointment | null> {
@@ -70,7 +87,9 @@ export class InMemoryAppointmentRepository implements AppointmentRepository {
     if (!current || !keepsEvent || current.googleEventId) {
       return null;
     }
-    const attached = current.withGoogleEventId(googleEventId);
+    const attached = current
+      .withGoogleEventId(googleEventId)
+      .withVersion(nextVersion(current));
     this.appointments.set(appointmentId, attached);
     return attached;
   }

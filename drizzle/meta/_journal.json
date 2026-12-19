@@ -771,6 +771,13 @@
       "when": 1796479456044,
       "tag": "0109_assinatura-receituario",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797622277591,
+      "tag": "0110_consulta-versao",
+      "breakpoints": true
     }
   ]
 }

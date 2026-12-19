@@ -55,6 +55,11 @@ export interface AppointmentState extends AppointmentProps {
   googleEventId?: string | null;
   /** Registro do cancelamento — null em consultas não canceladas e no histórico anterior. */
   cancellation?: AppointmentCancellation | null;
+  /**
+   * Versão gravada quando a consulta foi lida do repositório (DEV-238).
+   * Ausente em consulta recém-criada: a gravação só confere a versão de quem leu.
+   */
+  version?: number;
 }
 
 const ACTIVE_STATUSES: readonly AppointmentStatus[] = [
@@ -166,6 +171,15 @@ export class Appointment {
 
   withGoogleEventId(googleEventId: string | null): Appointment {
     return new Appointment({ ...this.state, googleEventId });
+  }
+
+  /** Uso do repositório: a versão que ficou gravada. */
+  withVersion(version: number): Appointment {
+    return new Appointment({ ...this.state, version });
+  }
+
+  get version(): number | undefined {
+    return this.state.version;
   }
 
   get cancellation(): AppointmentCancellation | null {

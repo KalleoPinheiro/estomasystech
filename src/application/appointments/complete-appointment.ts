@@ -6,6 +6,7 @@ import type { FollowUpRepository } from '@/domain/followup/follow-up-repository'
 import type { Appointment } from '@/domain/scheduling/appointment';
 import type { AppointmentRepository } from '@/domain/scheduling/appointment-repository';
 import { NotFoundError } from '@/domain/shared/errors';
+import { rereadOnChange } from './reread-on-change';
 
 const MS_PER_DAY = 86_400_000;
 
@@ -29,16 +30,9 @@ export class CompleteAppointment {
    * sobre consulta já concluída não é erro: apenas garante que a fatura exista.
    */
   async execute(input: CompleteAppointmentInput): Promise<Appointment> {
-    const appointment = await this.appointments.findById(input.id);
-    if (!appointment) {
-      throw new NotFoundError('Consulta', input.id);
-    }
-
-    const isRepairRun = appointment.status === 'completed';
-    const completed = isRepairRun ? appointment : appointment.complete();
-    if (!isRepairRun) {
-      await this.appointments.save(completed);
-    }
+    const { completed, isRepairRun } = await rereadOnChange(() =>
+      this.completeAppointment(input.id),
+    );
 
     // Pacote de sessões (O3.3): consome saldo em vez de faturar a consulta.
     // Consumo registrado por consulta (unique) → conclusão reparadora não
@@ -72,6 +66,21 @@ export class CompleteAppointment {
     }
 
     return completed;
+  }
+
+  private async completeAppointment(
+    id: string,
+  ): Promise<{ completed: Appointment; isRepairRun: boolean }> {
+    const appointment = await this.appointments.findById(id);
+    if (!appointment) {
+      throw new NotFoundError('Consulta', id);
+    }
+    const isRepairRun = appointment.status === 'completed';
+    const completed = isRepairRun ? appointment : appointment.complete();
+    if (!isRepairRun) {
+      await this.appointments.save(completed);
+    }
+    return { completed, isRepairRun };
   }
 
   private async consumePackageIfAvailable(
