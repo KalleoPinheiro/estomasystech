@@ -1,6 +1,6 @@
 name: Integridade dos testes
 
-# Confere, em segundos, que nenhum teste foi enfraquecido (regra 8 do AGENTS.md). Não há seção de homologação por PR: a validação é a staging automática (ADR-109). O recibo `E2E-GATE:` do gate local foi
+# Confere, em segundos, que nenhum teste foi enfraquecido (regra 8 do AGENTS.md). Não há seção de homologação por PR: a validação logada roda em container efêmero no CI (ADR-124). O recibo `E2E-GATE:` do gate local foi
 # aposentado (ADR-098, que supera o ADR-042): o E2E e a mutação rodam no Actions, em `gate-pr.yml`.
 # O nome do arquivo e o id do job (`recibo-gate`) ficam por compatibilidade com testes e documentos;
 # o check exigido na `main` é o nome do job abaixo.

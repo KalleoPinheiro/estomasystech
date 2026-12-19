@@ -4,10 +4,10 @@ import { assertNotProductionDatabase, resolveAppEnv } from "@/lib/runtime-env";
 import { seedHomologation } from "./seed";
 
 /**
- * Semeia a massa fictícia (ADR-041): `npm run seed:staging`.
+ * Semeia a massa fictícia (ADR-124): `npm run seed:local`.
  * Recusa `APP_ENV=production` e banco listado em `PRODUCTION_DB_HOSTS`.
  * Exige `STAGING_SEED_PASSWORD` (>= 10 caracteres) e `DATA_ENCRYPTION_KEY` de homologação.
- * Roda no build da Vercel (scripts/vercel-build.ts) e à mão.
+ * Usado por `npm run ambiente:local`, `scripts/validacao-logada/container.sh` e à mão.
  */
 async function main(): Promise<void> {
   const appEnv = resolveAppEnv();

@@ -133,12 +133,14 @@ Provisionamento, uma vez:
 `sudo systemctl start estomasystech-backup` (rollback é restaurar, § 4) e
 `docker compose up -d --build`. O app fica fora do ar só enquanto o container novo sobe e migra.
 
-### Homologação na Vercel (não é produção)
+### Homologação e validação pré-release (ADR-124)
 
-A Vercel hospeda só **homologação e previews**, com Neon, MSW e dados fictícios
-([ADR-041](../adr/041-homologacao-na-vercel-e-branch-staging.md), [`homologacao.md`](homologacao.md)).
-Produção continua nesta VPS. Um banco de produção nunca é apontado para lá: `APP_ENV` e
-`PRODUCTION_DB_HOSTS` recusam.
+O ambiente permanente de staging na Vercel/Neon foi eliminado
+([ADR-124](../adr/124-eliminacao-do-ambiente-de-staging.md), [`homologacao.md`](homologacao.md)).
+A validação logada roda em container Docker efêmero do build de produção (`validacao-logada.yml`), e o
+*Release deploy* exige build + E2E completo (3 shards) + validação logada efêmera no SHA exato antes do clique
+do dono. Produção continua nesta VPS. Um banco de produção nunca é apontado para scripts locais ou de seed:
+`APP_ENV` e `PRODUCTION_DB_HOSTS` recusam (fail-closed).
 
 ## 3. TLS, URL pública e proxy
 
@@ -248,18 +250,19 @@ proposital enquanto as migrações não têm `down`
 > o caminho até a produção será enxugado em fases (checks determinísticos, aprovação humana só em risco alto,
 > `main` sem bypass). Nada muda neste roteiro até cada fase ser implementada e este texto, atualizado.
 
-0. **Release (ADR-052 e ADR-071):** com a staging aprovada e a marca `homologacao/vX.Y.Z` no SHA,
-   `npm run release:cut -- --rollback=redeploy|backup` na `release/vX.Y.Z` (no WSL: `release:prepare` primeiro,
-   gate da release uma vez em worktree limpo, PR `release → main`; o recibo só grava o selo do corte, o PR não o carrega, ADR-098); merge **commit**; depois
-   `npm run release:publish -- --rollback=...` cria a tag `vX.Y.Z` no commit de merge e publica a
-   Release (changelog, migrações do lote e rollback declarado). O deploy é **dessa tag**. Fluxo completo
-   em [`homologacao.md`](homologacao.md) § 1.
-   **Pelo Actions (ADR-095, `release-deploy.yml`), o caminho normal:** depois do merge do PR `chore(release)` na
-   `main` e da **staging automática verde nesse mesmo SHA** (workflow *Staging*), dispare *Release deploy*
-   **da `main`** com `version` (X.Y.Z) e `rollback`. O job `validar` confere que o HEAD traz a versão em
-   `package.json` e no `CHANGELOG.md` e que a staging validou **este SHA exato** (#851); sem isso para antes de
-   qualquer segredo. Em seguida o run espera o **clique do dono** no *Environment* `producao`; aprovado, o job
-   `producao` confere que a `main` não avançou e, nesta ordem ([ADR-113](../adr/113-release-deploy-migra-antes-e-reverte-a-imagem.md)):
+0. **Release pelo Actions (`release-deploy.yml`, ADR-095 e ADR-124), caminho único:** depois do merge do PR
+   `chore(release): vX.Y.Z` na `main`, dispare *Release deploy* **da `main`** com `version` (X.Y.Z) e `rollback`.
+   O job `resumo-classe-3` lista as mudanças de classe 3 desde a última publicação aprovada (ADR-122). Em paralelo,
+   para o **SHA exato** do disparo:
+   - `validar` confere que o HEAD traz a versão em `package.json` e no `CHANGELOG.md`, faz o **build de produção**,
+     roda o **E2E completo** (`playwright.prod.config.ts`) nos 3 shards, **ensaia a migração** num Postgres 18
+     descartável (banco da tag anterior até esta versão, sem segredo) e **ensaia o rollback automático**;
+   - `validacao-logada` sobe um **container Docker efêmero** da imagem de produção com Postgres 18 e massa fictícia
+     e valida os 3 papéis nas 4 larguras (`360`, `390`, `768` e `1280`).
+   Sem `validar` e `validacao-logada` verdes no SHA exato nada é publicado (`dry_run` exercita os dois e pula
+   `producao`, sem exigir aprovação nem tocar produção). Em seguida o run espera o **clique do dono** no
+   *Environment* `producao`; aprovado, o job `producao` confere que a `main` não avançou e, nesta ordem
+   ([ADR-113](../adr/113-release-deploy-migra-antes-e-reverte-a-imagem.md)):
    registra a versão que está no ar (alvo do rollback) e prova que o token do Coolify consegue reverter;
    **detecta** as migrações pendentes (só leitura); **verifica a integridade da produção** (cifra, RLS e papéis, só
    leitura; qualquer `FALHA` para o job antes de escrever, veja abaixo); faz o **backup** no VPS (só segue com `BACKUP_OK`);
@@ -270,19 +273,10 @@ proposital enquanto as migrações não têm `down`
    vale o rollback confirmado: o run termina vermelho com `ROLLBACK AUTOMÁTICO EXECUTADO` quando o Coolify devolveu a
    imagem e a fumaça confirmou; se o Coolify estiver fora ou a fumaça seguir reprovando, o log traz `Depois do rollback…`
    ou `Recurso preso no SHA antigo` e a recuperação é manual (passos 5 e 6). Nada além da imagem é revertido.
-   Qualquer outra falha para ali. O job `validar` ainda **ensaia a migração** num Postgres descartável (banco da
-   tag anterior até esta versão, sem segredo), então `dry_run` também a exercita; `dry_run` não pede aprovação,
-   não faz backup, migração, deploy nem tag. Segredos do *Environment* `producao`: `VPS_SSH_KEY`
+   Qualquer outra falha para ali. Segredos do *Environment* `producao`: `VPS_SSH_KEY`
    (backup), `VPS_MIGRATE_SSH_KEY` (migração, § 4.9), `VPS_KNOWN_HOSTS`, `VPS_HOST`, `COOLIFY_URL`,
    `COOLIFY_TOKEN` (**read, write e deploy**) e `COOLIFY_APP_UUID`; `RELEASE_CUT_TOKEN` segue do repositório
    (rotação: § 6).
-   **Staging fora do ar (`sem_staging`).** Se a staging não pode validar o SHA por motivo que não é do código (ex.:
-   2026-12-06, Vercel Hobby pausada por estourar a cota de CPU), o dono dispara o *Release deploy* com
-   `sem_staging` marcado. O job `validar` deixa de exigir a staging e, no lugar dela, faz o build de produção e roda o
-   **E2E completo** (`playwright.prod.config.ts`, sem filtro nem shard) neste mesmo SHA; o resto (versão, ensaio da
-   migração e do rollback, clique, integridade, backup, migração, fumaça e rollback automático) segue igual. O run deixa
-   um aviso e uma linha no resumo. Use primeiro com `dry_run` também marcado. Não é o caminho normal: com a staging no ar,
-   deixe desmarcado.
    **Verificação de integridade automática (passo *Verificar a integridade da produção*).** Antes do backup, o job
    manda as consultas de `scripts/release/integridade-producao.sql` ao comando `integridade` da chave de migração
    (`deploy/migrate/ci-migrate.sh`), que as roda como o dono numa transação `READ ONLY` terminada em `ROLLBACK`. São as
@@ -436,7 +430,7 @@ Para a etapa 3 valer de fato (depois, quando o dono quiser trocar de papel), nes
 1. `DATABASE_SYSTEM_URL` definida no Coolify (§ 4.2 passo 3), senão login, convite, plataforma e cron veem zero linhas nessas tabelas.
 2. #889 resolvida (§ 4.5): a migração `0080` dá ao readiness uma leitura mínima das migrações e o boot-migrate é pulado com aviso com o papel da aplicação.
 3. `ESTOMASYSTECH_MIGRATE_ON_BOOT=false` e migrar com `npm run db:migrate` usando a URL do dono.
-4. Só então apontar a `DATABASE_URL` para `estomasystech_login`. Testar primeiro na staging.
+4. Só então apontar a `DATABASE_URL` para `estomasystech_login`. Testar antes num ambiente local (`npm run ambiente:local`).
 
 Rollback, instantâneo e sem backup: `ALTER TABLE supplies DISABLE ROW LEVEL SECURITY;` e o mesmo em `partners` e
 `schedule_closures`. **Não** use `DROP POLICY` sozinho: com o RLS ligado e sem política o Postgres nega tudo ao papel da aplicação; remover a política só vale como limpeza, depois do `DISABLE`. Antes da `0083`, voltar a `DATABASE_URL` para o dono também desfaz o
@@ -457,7 +451,7 @@ Conferência opcional depois do deploy (psql do banco, § 4.1 passo 1; um comand
 3. `select relname from pg_class where relkind = 'r' and relrowsecurity and relforcerowsecurity;` não deve listar nada (sem `FORCE`).
 
 Para valer de fato, as mesmas condições da § 4.3 (`DATABASE_SYSTEM_URL`, #889 (resolvida, § 4.5), `ESTOMASYSTECH_MIGRATE_ON_BOOT=false`, só então a
-`DATABASE_URL` do papel da aplicação, testando na staging antes). `user_accounts`, `google_accounts` e `audit_events` entram na § 4.6.
+`DATABASE_URL` do papel da aplicação, testando localmente antes). `user_accounts`, `google_accounts` e `audit_events` entram na § 4.6.
 
 Rollback, por tabela e sem backup: `ALTER TABLE <tabela> DISABLE ROW LEVEL SECURITY;` (o SQL das migrações lista as tabelas; um
 lote inteiro é o mesmo comando repetido). **Não** use `DROP POLICY` sozinho. Antes da `0083`, voltar a `DATABASE_URL` para o dono também desfaz o efeito; depois dela o dono também é filtrado e vale `NO FORCE` (§ 4.7).
@@ -468,7 +462,7 @@ A migração `0080` cria a função `public.app__drizzle_migrations()` (só os c
 `getDb()` passa a **pular o boot-migrate com aviso** quando a conexão não tem `CREATE` no banco (papel da aplicação). **Sem ação obrigatória no
 servidor:** com a `DATABASE_URL` do dono nada muda (ele migra no boot e o readiness segue verde).
 
-Ordem para trocar a `DATABASE_URL` para o papel da aplicação, só quando o dono quiser (staging primeiro):
+Ordem para trocar a `DATABASE_URL` para o papel da aplicação, só quando o dono quiser (ambiente local primeiro):
 
 1. Deploy desta versão com a `DATABASE_URL` atual (aplica a `0080`). Confira, no psql do banco (§ 4.1 passo 1): `select count(*) from public.app__drizzle_migrations();` dá o número de migrações.
 2. `DATABASE_SYSTEM_URL` definida (§ 4.2 passo 3) e o login do papel da aplicação criado (§ 4.1 passo 5).
@@ -535,7 +529,7 @@ Conferência opcional depois do deploy (psql do banco, § 4.1 passo 1; um comand
 
 **Vai no próximo deploy:** só a migração `0081` (e, junto, tudo o que já estava na `main`). **Antes de trocar a `DATABASE_URL` para o papel da aplicação**
 (mesmas condições da § 4.3, agora com o login dependendo delas): `DATABASE_SYSTEM_URL` definida e testada, senão o login responde "credenciais inválidas"
-para todos (o pool de sistema cairia no da aplicação e veria zero contas); depois, na staging, entrar com os três papéis e recuperar uma senha.
+para todos (o pool de sistema cairia no da aplicação e veria zero contas); depois, em validação local, entrar com os três papéis e recuperar uma senha.
 
 Rollback, por tabela e sem backup: `ALTER TABLE user_accounts DISABLE ROW LEVEL SECURITY;` (idem `google_accounts` e `audit_events`). **Não** use
 `DROP POLICY` sozinho. Antes da `0083`, voltar a `DATABASE_URL` para o dono também desfaz o efeito; depois dela o dono também é filtrado e vale `NO FORCE` (§ 4.7). A etapa 5 (`FORCE`, § 4.7) fecha a série.
@@ -583,27 +577,23 @@ END $$;
 
 Ou repita as instruções de `drizzle/0083_rls-force.sql`. Para desfazer também a política das quatro tabelas novas: `ALTER TABLE <clinics|auth_tokens|user_mfa|mfa_recovery_codes> DISABLE ROW LEVEL SECURITY;` (não use `DROP POLICY` sozinho). Voltar a `DATABASE_URL` para um superusuário também desfaz o efeito para a aplicação.
 
-### 4.8 Staging (Neon): papel de sistema e login restrito da aplicação em `DATABASE_APP_URL` (#874, ADR-110)
+### 4.8 Login restrito da aplicação em `DATABASE_APP_URL` (#874, ADR-110 — histórico/referência)
 
-A staging conecta como `neondb_owner`, que tem `BYPASSRLS`: o `FORCE` não filtra esse papel (ADR-110, "Etapa 5 na staging"). Para provar o filtro lá, a aplicação precisa servir com um login restrito e migrar com o dono.
+> **Nota (ADR-124):** a staging na Vercel/Neon foi eliminada; a variável `DATABASE_APP_URL` continua suportada no
+> runtime caso o operador utilize um banco gerenciado em que `DATABASE_URL` não seja editável.
 
-**A `DATABASE_URL` da Vercel não é editável.** A integração do Neon a gerencia (junto com `DATABASE_URL_UNPOOLED`, `DATABASE_POSTGRES_URL` e outras) e a regrava a cada *Rotate Integration Secrets*. Por isso o login restrito vai numa variável própria, **`DATABASE_APP_URL`**: em runtime a aplicação usa `DATABASE_APP_URL` quando ela está definida e não vazia; senão, `DATABASE_URL` (produção no Coolify e o ambiente local não mudam). Só a conexão normal de runtime (`getDb`) lê essa variável.
+Quando `DATABASE_APP_URL` está definida e não vazia, o runtime da aplicação (`getDb`) usa `DATABASE_APP_URL` no lugar
+de `DATABASE_URL` (produção no Coolify e o ambiente local não mudam sem ela). A conexão de sistema segue em
+`DATABASE_SYSTEM_URL`.
 
-**O build continua com o dono** ([`scripts/vercel-build.ts`](../../scripts/vercel-build.ts)): `drizzle-kit migrate`, o seed e o `next build` rodam com `DATABASE_URL_UNPOOLED ?? DATABASE_URL`, e o ambiente desses passos **não** recebe a `DATABASE_APP_URL`. A conexão de sistema segue em `DATABASE_SYSTEM_URL`.
+**Senha: só letras e números.** Símbolo na senha quebra a URL de conexão (foi a causa da falha de 2026-11-17). Defina
+com `ALTER ROLE <login> PASSWORD '<texto>';`.
 
-**Senha: só letras e números.** Símbolo na senha quebra a URL de conexão (foi a causa da falha de 2026-11-17). No Neon o `\password` do psql não é aceito: defina com `ALTER ROLE <login> PASSWORD '<texto>';` (no editor SQL do console do Neon, para as aspas não virarem curvas ao colar).
-
-**Passo a passo** (staging primeiro, um comando por vez; o dono do banco é quem roda):
-
-1. Conferir o estado: `SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname LIKE 'estomasystech%' OR rolname = 'neondb_owner';`
-2. Criar o login restrito, sem `BYPASSRLS`, só se ele não aparecer no passo 1: `CREATE ROLE estomasystech_login LOGIN NOBYPASSRLS IN ROLE estomasystech_app;`. Se já existir (criado no § 4.1, passo 5), confira que `rolbypassrls` está `f` (`SELECT rolname, rolbypassrls FROM pg_roles WHERE rolname = 'estomasystech_login';`) e que ele é membro de `estomasystech_app`. Nos dois casos, depois: `ALTER ROLE estomasystech_login PASSWORD '<letras e números>';`. Nenhum `GRANT` além da associação a `estomasystech_app`.
-3. Na Vercel (projeto da homologação, ambiente Production), criar **`DATABASE_APP_URL`** com a mesma URL da `DATABASE_URL` (host, banco e parâmetros de SSL), trocando só usuário e senha pelos de `estomasystech_login`. Não edite nem apague as variáveis da integração.
-4. Conferir `DATABASE_SYSTEM_URL` (login `estomasystech_sistema`, `BYPASSRLS`) e `ESTOMASYSTECH_MIGRATE_ON_BOOT=false`.
-5. Reexecutar o workflow **Staging** (o build precisa de um deploy novo para a variável valer). Deve ficar verde: o build migra e semeia com o dono, a aplicação serve com o login restrito.
-6. Provar o filtro: com a URL do login no psql, `SELECT current_user;` deve devolver `estomasystech_login` e `SELECT count(*) FROM clinics;` (sem `set_config`) deve devolver 0. A validação logada passando mostra só que as telas da clínica da sessão carregam; ela não tenta ler outra clínica, então não prova o isolamento. Para isso, logado como uma clínica, peça o paciente da clínica vizinha (`GET /api/patients/<id>`): deve responder 404, e a lista não deve trazê-lo.
-7. Rollback: apagar a `DATABASE_APP_URL` na Vercel e reexecutar o workflow Staging (a aplicação volta à `DATABASE_URL`). Nada no banco precisa ser desfeito.
-
-**Comprovado em Postgres 16 local imitando a staging** (dono com `BYPASSRLS` e sem superusuário, `estomasystech_app` já existente, `estomasystech_sistema` com `BYPASSRLS`, login novo sem `BYPASSRLS` em `estomasystech_app`): o `drizzle-kit migrate` e o seed do `vercel-build.ts` passam com o dono; o seed também passa com o login restrito no `getDb()`; `/api/health/ready` responde `database ok, migrations ok` com o login (a função da 0080 basta, o login não lê o esquema `drizzle`); o login não tem `CREATE` no banco nem no esquema `public`; com a aplicação servindo como o login, admin, atendente e profissional entram, a lista de pacientes traz só a clínica da sessão e o paciente da clínica vizinha responde 404.
+**Comprovado em Postgres 16 local** (dono com `BYPASSRLS` e sem superusuário, `estomasystech_app` já existente,
+`estomasystech_sistema` com `BYPASSRLS`, login novo sem `BYPASSRLS` em `estomasystech_app`): `drizzle-kit migrate` e o
+seed passam com o dono; `/api/health/ready` responde `database ok, migrations ok` com o login; o login não tem `CREATE`
+no banco nem no esquema `public`; com a aplicação servindo como o login, admin, atendente e profissional entram, a
+lista de pacientes traz só a clínica da sessão e o paciente da clínica vizinha responde 404.
 
 ### 4.9 Migração pelo Release deploy e rollback automático da imagem (ADR-113)
 
@@ -1010,7 +1000,7 @@ Issues: [#294](https://github.com/KalleoPinheiro/estomasystech/issues/294),
 
 - **Agendamento:** Scheduled Task do § 7, uma vez por dia às 03:30 de São Paulo, 1 h 30 depois do backup
   cifrado das 02:00, com o mesmo `CRON_SECRET` dos lembretes. Na alternativa Vercel, o
-  `vercel.json` agenda `GET /api/retention/run` às 06:00 UTC.
+  (Scheduled Task do Coolify em produção, ADR-038; `vercel.json` foi removido no ADR-124).
 - **Prazo e fronteira:** conta em dias inteiros no `APP_TIMEZONE`. O último dia do prazo fica
   inteiro: um evento de auditoria de 18/10/2021 sai na execução de 19/10/2026, não antes. Nenhum
   dado clínico sai dentro dos 20 anos.

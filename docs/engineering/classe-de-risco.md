@@ -3,7 +3,7 @@ title: "Classe de risco da PR e veredito do the-judge"
 status: living
 audience: [dev, ops, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-19
 ---
 
 # Classe de risco da PR e veredito do the-judge
@@ -111,7 +111,9 @@ como o CI julga.
 ### O que o script não decide
 
 - **Ligar uma flag para clínica real** (portão humano da proposta, seção 5): acontece fora do diff (painel ou
-  variável de ambiente), então o classificador não vê. Fica como passo humano até existir `flags.registry.ts`.
+  variável de ambiente), então o classificador não vê. Feature flags estão explicitamente adiadas
+  ([ADR-124](../adr/124-eliminacao-do-ambiente-de-staging.md)); quando surgir a primeira feature grande e isolável
+  que peça rollout gradual, entram com `flags.registry.ts` (dono, validade e auditoria).
 - **Mudança só em `package-lock.json`** é classe 2; vira 3 se alterar dependência sensível de runtime
   (direta ou transitiva). Decisão do coordenador, 2026-11-08.
 - **"Só comentários"** não é detectável por caminho; um `.ts` com só comentário é classe 1.

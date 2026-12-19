@@ -300,8 +300,13 @@ fi`,
   };
 
   it('Dado o workflow, Quando lido, Então o producao espera o validar, que espera o resumo, e o resumo não tem segredo', () => {
-    expect(bloco(release, 'producao')).toContain('needs: validar');
+    expect(bloco(release, 'producao')).toContain(
+      'needs: [validar, validacao-logada]',
+    );
     expect(bloco(release, 'validar')).toContain('needs: resumo-classe-3');
+    expect(bloco(release, 'validacao-logada')).toContain(
+      'needs: resumo-classe-3',
+    );
     expect(job).not.toMatch(/secrets\.|environment:/);
     expect(job).toContain('persist-credentials: false');
     expect(job).toContain(`ref: ${'${{'} github.sha }}`);

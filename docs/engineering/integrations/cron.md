@@ -3,7 +3,7 @@ title: "Integração: cron de lembretes"
 status: living
 audience: [dev, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-11-19
+last_reviewed: 2026-12-19
 ---
 
 # Cron de lembretes (`POST /api/reminders/run`)
@@ -34,7 +34,7 @@ x-cron-secret: $CRON_SECRET
 ```
 
 Na produção (Coolify), uma Scheduled Task dentro do container chama a forma acima com `wget`, lendo `CRON_SECRET` e `APP_URL` do ambiente ([runbook](../producao.md) § 7, [ADR-038](../../adr/038-scheduled-tasks-do-coolify-no-lugar-do-crontab.md)). No formato compose, o `/etc/cron.d/estomasystech` do host faz o mesmo com `curl`.
-Ou, no formato do Vercel Cron (`vercel.json`, só homologação — ADR-041, [`homologacao.md`](../homologacao.md)):
+A rota também aceita `GET` com `Authorization: Bearer $CRON_SECRET` (compatibilidade legada; o `vercel.json` foi removido no [ADR-124](../../adr/124-eliminacao-do-ambiente-de-staging.md)):
 
 ```http
 GET /api/reminders/run

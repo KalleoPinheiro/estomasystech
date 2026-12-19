@@ -82,13 +82,13 @@ Vale para qualquer agente e para o dono. Uma mudança, uma sessão, um PR. Detal
    até o dono clicar no Environment `aprovacao-classe-3`. O clique vale pelo conteúdo sensível: merge da `main` que não
    mexe nele não pede outro ([ADR-117](docs/adr/117-aprovacao-de-classe-3-pelo-conteudo.md)). Nesses PRs, rode também a revisão the-judge na própria
    sessão antes de pedir o clique. Peça o clique só com o CI verde no head final, com o link do job.
-4. **Staging automática.** Cada entrada na `main` reconstrói a `staging` e roda a validação logada (3 papéis,
-   larguras 360, 390, 768 e 1280) sozinha (`staging.yml`).
+4. **Validação logada efêmera (sem staging).** Em PRs de código, pushes na `main` e no `Release deploy`, o workflow `validacao-logada.yml` sobe o build de produção em container Docker efêmero com Postgres 18 e massa fictícia e valida os 3 papéis em 360, 390, 768 e 1280 ([ADR-124](docs/adr/124-eliminacao-do-ambiente-de-staging.md)).
 5. **Produção com um clique do dono**, quando ele quiser publicar: `release:prepare` numa branch curta, PR
-   `chore(release): vX.Y.Z` pela mesma esteira, backup no VPS, workflow **Release deploy** (tag + fumaça) e deploy
-   da tag no Coolify. Volta em minutos: [`producao.md`](docs/engineering/producao.md) § 3.1 (rollback).
+   `chore(release): vX.Y.Z` pela mesma esteira, e workflow **Release deploy** (exige build + E2E completo em 3 shards
+   + validação logada efêmera no SHA exato, resumo de classe 3, backup no VPS, migração, deploy no Coolify, fumaça e
+   tag). Volta em minutos: [`producao.md`](docs/engineering/producao.md) § 3.1 (rollback).
 6. **Tasks no Linear, estado em um arquivo.** Fila, prioridade e estado de cada task moram no Linear (time EST); a issue do GitHub é o espelho 1:1.
-   Crie a task pelo Linear, use o id no branch (`fix/dev-213-<slug>`) e `Fixes DEV-N` + `Refs #N` só na descrição do PR. Produção, `main` e staging: [`PROXIMOS-PASSOS.md`](.specs/archive/handoff/PROXIMOS-PASSOS.md), atualizado por quem sai. Detalhe: [`processo.md`](docs/agents/processo.md) § 2.
+   Crie a task pelo Linear, use o id no branch (`fix/dev-213-<slug>`) e `Fixes DEV-N` + `Refs #N` só na descrição do PR. Produção e `main`: [`PROXIMOS-PASSOS.md`](.specs/archive/handoff/PROXIMOS-PASSOS.md), atualizado por quem sai. Detalhe: [`processo.md`](docs/agents/processo.md) § 2.
 
 Orquestração e `/swarm` (Antigravity): [`.agents/agents/`](.agents/agents/), [`.agents/rules/swarm.md`](.agents/rules/swarm.md) e [`.agents/hooks.json`](.agents/hooks.json).
 
@@ -118,7 +118,7 @@ Leia **uma** linha. Desça para a terceira coluna só se a segunda não bastar.
 | lembrete, WhatsApp, e-mail | [`docs/domains/comunicacao/`](docs/domains/comunicacao/README.md) | [`integrations/`](docs/engineering/integrations/README.md) |
 | relatório gerencial, KPI | [`docs/domains/relatorios/`](docs/domains/relatorios/README.md) | `src/application/reports` |
 | Resend, Google Calendar, WhatsApp, S3, cron | [`docs/engineering/integrations/`](docs/engineering/integrations/README.md) | `src/infrastructure/` |
-| ambiente de homologação, Vercel, seed, fluxo de git (`release/*`, `staging`) | [`docs/engineering/homologacao.md`](docs/engineering/homologacao.md) | ADR-041, ADR-052, `scripts/seed/` |
+| validação logada efêmera, massa fictícia, seed local | [`docs/engineering/homologacao.md`](docs/engineering/homologacao.md) | ADR-124, `scripts/validacao-logada/`, `scripts/seed/` |
 | erro ao rodar/buildar/testar | [`docs/engineering/troubleshooting.md`](docs/engineering/troubleshooting.md) | — |
 | nova feature (planejar) | [`docs/agents/planning.md`](docs/agents/planning.md) | [`docs/templates/`](docs/templates/) |
 | decisão tomada durante execução | [`.specs/STATE.md`](.specs/STATE.md) § Decisions | `.specs/features/<slug>/` |

@@ -3,7 +3,7 @@ title: "Integração: cron de retenção e anonimização"
 status: living
 audience: [dev, ops, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-10-18
+last_reviewed: 2026-12-19
 ---
 
 # Cron de retenção (`POST /api/retention/run`)
@@ -37,7 +37,7 @@ POST /api/retention/run
 x-cron-secret: $CRON_SECRET
 ```
 
-Ou `GET` com `Authorization: Bearer $CRON_SECRET` (formato do Vercel Cron). Resposta `200` no
+Ou `GET` com `Authorization: Bearer $CRON_SECRET` (compatibilidade legada; o `vercel.json` foi removido no [ADR-124](../../adr/124-eliminacao-do-ambiente-de-staging.md)). Resposta `200` no
 envelope `{ success, data }`, só com contagens:
 
 ```json

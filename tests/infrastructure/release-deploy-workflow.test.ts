@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import {
-  chmodSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -9,12 +8,13 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 /**
- * ADR-095 (#749, #750 a #752 e #851): `release-deploy.yml` valida o SHA (staging), espera o clique do
- * Environment `producao`, faz backup, tag e deploy e roda a fumaça. Repositório público: o desenho do
- * disparo, da ordem e dos segredos é o que se prova aqui.
+ * ADR-095 (#749, #750 a #752) e ADR-124 (DEV-240): `release-deploy.yml` valida o SHA exato
+ * (build de produção + E2E completo nos 3 shards + validação logada em container efêmero), espera
+ * o clique do Environment `producao`, faz backup, migração, deploy, fumaça e tag. Repositório
+ * público: o desenho do disparo, da ordem e dos segredos é o que se prova aqui.
  */
 const root = path.resolve(import.meta.dirname, '../..');
 const source = readFileSync(
@@ -87,7 +87,7 @@ describe('Feature: release-deploy.yml (ADR-095, #749)', () => {
 
   it('Dado as permissões, Quando lidas, Então são só de leitura no topo e em cada job', () => {
     expect(source).toMatch(/\npermissions:\n {2}contents: read\n/);
-    for (const job of ['validar', 'producao', 'fumaca']) {
+    for (const job of ['validar', 'validacao-logada', 'producao', 'fumaca']) {
       expect(bloco(job)).toMatch(/permissions:\n {6}contents: read/);
       expect(bloco(job)).toMatch(/timeout-minutes: \d+/);
     }
@@ -96,6 +96,7 @@ describe('Feature: release-deploy.yml (ADR-095, #749)', () => {
 
   it('Dado os segredos, Quando procurados, Então só o job producao os usa, por env do passo, nunca em run', () => {
     expect(bloco('validar')).not.toContain('secrets.');
+    expect(bloco('validacao-logada')).not.toContain('secrets.');
     expect(bloco('fumaca')).not.toContain('secrets.');
     const job = bloco('producao');
     const envDoJob = job.slice(
@@ -122,9 +123,9 @@ describe('Feature: release-deploy.yml (ADR-095, #749)', () => {
     expect(source.match(/secrets\.RELEASE_CUT_TOKEN/g)).toHaveLength(2);
   });
 
-  it('Dado o job de produção, Quando lido, Então exige o Environment producao, depende do validar e pula no dry_run', () => {
+  it('Dado o job de produção, Quando lido, Então exige o Environment producao, depende de validar e validacao-logada e pula no dry_run', () => {
     const job = bloco('producao');
-    expect(job).toContain('needs: validar');
+    expect(job).toContain('needs: [validar, validacao-logada]');
     expect(job).toContain('environment: producao');
     expect(job).toContain('if: inputs.dry_run != true');
   });
@@ -155,8 +156,10 @@ describe('Feature: release-deploy.yml (ADR-095, #749)', () => {
     ).toBeGreaterThan(primeiro);
   });
 
-  it('Dado que o job fumaca roda depois, Então depende de validar e producao e só não confere versão no dry_run', () => {
-    expect(bloco('fumaca')).toContain('needs: [validar, producao]');
+  it('Dado que o job fumaca roda depois, Então depende de validar, validacao-logada e producao e só não confere versão no dry_run', () => {
+    expect(bloco('fumaca')).toContain(
+      'needs: [validar, validacao-logada, producao]',
+    );
     expect(bloco('fumaca')).toMatch(
       /CONFERIR_VERSAO: \$\{\{ !inputs\.dry_run \}\}/,
     );
@@ -199,42 +202,59 @@ describe('Feature: validação do disparo (ADR-092)', () => {
   });
 });
 
-describe('Feature: a staging validou o SHA (#851)', () => {
-  const conferir = passo('validar', 'Conferir que a staging validou');
-  let bin: string;
+describe('Feature: validação obrigatória no SHA exato sem staging (DEV-240, ADR-124)', () => {
+  const validar = bloco('validar');
+  const validacaoLogada = bloco('validacao-logada');
 
-  beforeEach(() => {
-    bin = mkdtempSync(path.join(tmpdir(), 'gh-falso-'));
+  it('Dado o workflow, Então não existe flag sem_staging nem referência a staging.yml', () => {
+    expect(source).not.toContain('sem_staging');
+    expect(source).not.toContain('staging.yml');
   });
-  afterEach(() => rmSync(bin, { recursive: true, force: true }));
 
-  /** `gh` falso: imprime a contagem de execuções verdes que a API devolveria. */
-  function comVerdes(n: string): number {
-    const gh = path.join(bin, 'gh');
-    writeFileSync(gh, `#!/bin/sh\necho ${n}\n`);
-    chmodSync(gh, 0o755);
-    try {
-      execFileSync('bash', ['-e', '-o', 'pipefail', '-c', conferir], {
-        env: {
-          ...process.env,
-          PATH: `${bin}:/usr/bin:/bin`,
-          GH_REPO: 'o/r',
-          SHA: 'a'.repeat(40),
-        },
-        stdio: 'ignore',
-      });
-      return 0;
-    } catch (error) {
-      return (error as { status?: number }).status ?? 1;
+  it('Dado o job validar, Então build e E2E completo nos 3 shards rodam sempre (sem if:) antes do ensaio da migração', () => {
+    const lines = validar.split('\n');
+    for (const nome of [
+      'Instalar o Chromium do E2E',
+      'Build de produção',
+      'E2E completo contra o build de produção',
+    ]) {
+      const i = lines.findIndex((l) => l.includes(`name: ${nome}`));
+      expect(i, `passo ${nome}`).toBeGreaterThanOrEqual(0);
+      expect(lines[i + 1]?.trim(), nome).not.toMatch(/^if:/);
     }
-  }
-
-  it('Dado uma execução verde da staging para o SHA, Então passa', () => {
-    expect(comVerdes('1')).toBe(0);
+    const e2e = passo('validar', 'E2E completo contra o build de produção');
+    expect(e2e).toContain('for shard in 1 2 3; do');
+    expect(e2e).toContain(
+      'npx playwright test -c playwright.prod.config.ts --shard="${shard}/3" || falhou=1',
+    );
+    expect(e2e).toContain('exit "$falhou"');
+    expect(
+      validar.indexOf('name: E2E completo contra o build de produção'),
+    ).toBeLessThan(validar.indexOf('name: Ensaiar a migração'));
   });
 
-  it('Dado nenhuma execução verde da staging para o SHA, Então reprova', () => {
-    expect(comVerdes('0')).toBe(1);
+  it('Dado o job validacao-logada, Então valida main antes do checkout, confere o SHA exato e roda o container efêmero sem segredos', () => {
+    const lines = validacaoLogada.split('\n');
+    const primeiro = lines.findIndex((l) => l.includes('- name:'));
+    expect(lines[primeiro]).toContain('Validar o disparo (main)');
+    expect(
+      lines.findIndex((l) => l.includes('actions/checkout')),
+    ).toBeGreaterThan(primeiro);
+    expect(validacaoLogada).toContain('name: Conferir o SHA exato');
+    expect(validacaoLogada).toContain('DISPARO_SHA: ${{ github.sha }}');
+    expect(validacaoLogada).toContain(
+      'bash scripts/validacao-logada/container.sh',
+    );
+    expect(validacaoLogada).not.toContain('secrets.');
+    expect(bloco('producao')).toContain('needs: [validar, validacao-logada]');
+  });
+
+  it('Dado a conferência do SHA exato na validação logada, Então passa quando HEAD bate e falha quando a main avançou', () => {
+    const confereDisparo = passo('validacao-logada', 'Validar o disparo');
+    expect(codigo(confereDisparo, { WORKFLOW_REF: 'refs/heads/main' })).toBe(0);
+    expect(codigo(confereDisparo, { WORKFLOW_REF: 'refs/heads/feat/x' })).toBe(
+      1,
+    );
   });
 });
 
@@ -359,55 +379,5 @@ describe('Feature: integridade da produção verificada pelo workflow, não à m
       'VPS_MIGRATE_SSH_KEY: ${{ secrets.VPS_MIGRATE_SSH_KEY }}',
     );
     expect(trecho).not.toMatch(/run:[^\n]*secrets\./);
-  });
-});
-
-describe('Feature: publicar com a staging fora do ar (sem_staging)', () => {
-  const validar = bloco('validar');
-  const linhaDoPasso = (nome: string) => {
-    const lines = validar.split('\n');
-    const i = lines.findIndex((l) => l.includes(`name: ${nome}`));
-    expect(i, `passo ${nome}`).toBeGreaterThanOrEqual(0);
-    return { lines, i };
-  };
-  const condicao = (nome: string) => {
-    const { lines, i } = linhaDoPasso(nome);
-    return lines[i + 1]?.trim();
-  };
-
-  it('Dado o input sem_staging, Então é booleano e desligado por padrão', () => {
-    expect(source).toMatch(
-      /sem_staging:\n\s+description: [^\n]+\n\s+type: boolean\n\s+default: false/,
-    );
-  });
-
-  it('Dado sem_staging desligado, Então a conferência da staging continua obrigatória', () => {
-    expect(condicao('Conferir que a staging validou')).toBe(
-      'if: inputs.sem_staging != true',
-    );
-  });
-
-  it('Dado sem_staging ligado, Então o validar faz build de produção e roda o E2E completo, sem filtro, nos 3 shards do PR', () => {
-    for (const nome of [
-      'Registrar a publicação sem staging',
-      'Instalar o Chromium do E2E (sem staging)',
-      'Build de produção (sem staging)',
-      'E2E completo contra o build de produção (sem staging)',
-    ]) {
-      expect(condicao(nome), nome).toBe('if: inputs.sem_staging == true');
-    }
-    const e2e = passo('validar', 'E2E completo contra o build de produção');
-    expect(e2e).toContain('for shard in 1 2 3; do');
-    expect(e2e).toContain(
-      'npx playwright test -c playwright.prod.config.ts --shard="${shard}/3" || falhou=1',
-    );
-    expect(e2e).toContain('exit "$falhou"');
-  });
-
-  it('Dado sem_staging ligado, Então o E2E roda antes do ensaio da migração e o produção continua dependendo do validar', () => {
-    expect(
-      validar.indexOf('name: E2E completo contra o build de produção'),
-    ).toBeLessThan(validar.indexOf('name: Ensaiar a migração'));
-    expect(bloco('producao')).toContain('needs: validar');
   });
 });

@@ -1,0 +1,99 @@
+name: Validação logada
+
+# Substitui a staging permanente na Vercel (DEV-240, ADR-124): sobe o build de produção em
+# container Docker efêmero com Postgres 18 e massa fictícia, percorre o menu dos 3 papéis nas
+# larguras 360, 390, 768 e 1280 e reprova em console.error/warn, pageerror, violação de CSP,
+# /api/* 4xx/5xx, status >= 400, redirecionamento inesperado ou rolagem horizontal.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: validacao-logada-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  escopo:
+    name: Escopo (rodar validação logada?)
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    outputs:
+      rodar: ${{ steps.decidir.outputs.rodar }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - id: decidir
+        env:
+          EVENTO: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENTO" = pull_request ] && [ "$DRAFT" = true ]; then
+            echo "rodar=false" >> "$GITHUB_OUTPUT"
+            echo "PR em rascunho: validação logada pulada." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$EVENTO" = pull_request ]; then
+            docs_only=$(npx tsx scripts/release/docs-only.ts --base "origin/$BASE_REF" --head "$HEAD_SHA" | cut -d= -f2)
+            if [ "$docs_only" = true ]; then
+              echo "rodar=false" >> "$GITHUB_OUTPUT"
+              echo "PR só de documentação: validação logada pulada." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo "rodar=true" >> "$GITHUB_OUTPUT"
+          echo "Validação logada agendada." >> "$GITHUB_STEP_SUMMARY"
+
+  validacao-logada:
+    name: Validação logada (container efêmero, 3 papéis, 4 larguras)
+    needs: escopo
+    if: needs.escopo.outputs.rodar == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Validação logada (3 papéis, 4 larguras)
+        env:
+          OUT_DIR: qa-validacao-logada
+        run: bash scripts/validacao-logada/container.sh
+
+      - name: Guardar capturas e resultados
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: validacao-logada
+          path: qa-validacao-logada/
+          if-no-files-found: ignore
+          retention-days: 7

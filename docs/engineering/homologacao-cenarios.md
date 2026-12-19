@@ -3,21 +3,22 @@ title: "Homologação — casos de validação e contas do seed"
 status: living
 audience: [dev, po, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-10-21
-related: [docs/engineering/homologacao.md, docs/adr/049-matriz-de-excecoes-por-dominio.md, docs/adr/054-staging-sem-2fa-e-contas-ficticias-por-cenario.md]
+last_reviewed: 2026-12-19
+related: [docs/engineering/homologacao.md, docs/adr/049-matriz-de-excecoes-por-dominio.md, docs/adr/124-eliminacao-do-ambiente-de-staging.md]
 ---
 
 # Homologação: casos de validação e contas do seed
 
-> **TL;DR:** quem testa a staging escolhe a conta na tabela abaixo e reproduz os casos de validação do
-> domínio. A fonte de cada caso e do teste automatizado que o prova é a matriz de exceções do domínio
-> ([ADR-049](../adr/049-matriz-de-excecoes-por-dominio.md)); este arquivo só diz **com qual conta e dado**
-> reproduzir na staging. Contas e senha: [`homologacao.md`](homologacao.md) § 4. Sem segundo fator na staging
-> ([ADR-054](../adr/054-staging-sem-2fa-e-contas-ficticias-por-cenario.md)).
+> **TL;DR:** para reproduzir cenários manualmente, suba o ambiente local (`npm run ambiente:local`,
+> [ADR-124](../adr/124-eliminacao-do-ambiente-de-staging.md)) e escolha a conta na tabela abaixo. A fonte de cada
+> caso e do teste automatizado que o prova é a matriz de exceções do domínio
+> ([ADR-049](../adr/049-matriz-de-excecoes-por-dominio.md)). Contas e senha:
+> [`homologacao.md`](homologacao.md) § 4. O segundo fator (TOTP) é opcional para toda a equipe
+> ([ADR-118](../adr/118-segundo-fator-opcional-para-todos-os-papeis.md)).
 
 Legenda da coluna **Reproduz**: `UI` = dá para ver pela tela com a conta indicada; `UI + massa` = depende
 de dado do seed (listado em `homologacao.md` § 4); `auto` = só o teste automatizado prova (corrida entre
-requisições, falha de provedor, relógio), sem tela. Integrações da staging são simuladas (MSW): o
+requisições, falha de provedor, relógio), sem tela. Com `MOCK_INTEGRATIONS=true` (MSW local), o
 destinatário `erro@homologacao.invalid` faz o e-mail falhar (500) e uma chave S3 com `__erro__` devolve 403.
 
 Contas (abreviadas, todas `@homologacao.invalid`): **super**, **admin** e **admin2** (clínica principal),
@@ -31,7 +32,7 @@ acessando o que não deve, dado de saúde sem consentimento e dinheiro. Cada lin
 
 | # | Cenário | Conta | Resultado esperado | Seção |
 | --- | --- | --- | --- | --- |
-| 1 | Entrar sem segundo fator na staging | **admin** | entra só com e-mail e senha | ADR-054 |
+| 1 | Entrar só com e-mail e senha | **admin** | entra sem 2FA (opcional, ADR-118) | ADR-118 |
 | 2 | Conta inativa e clínica suspensa | **inativo**, **admin-suspensa** | 401 e 403 com a mensagem de suspensão | 1 |
 | 3 | Isolamento entre empresas | **admin-vizinha** | só vê os 3 pacientes e a profissional da vizinha; nenhum id da principal abre | 1, 3, 4 |
 | 4 | Papel sem permissão | **atendente**, **profissional** | 403 em financeiro, estoque, grade e exportação LGPD | 1, 2, 4, 5 |
@@ -65,7 +66,7 @@ acessando o que não deve, dado de saúde sem consentimento e dinheiro. Cada lin
 | Tema da clínica: só o Admin troca; cada clínica tem o seu; modo do aparelho vence o padrão | ACE-RN-61 | **admin** troca para escuro/menta e **atendente** (403 no PUT, vê desabilitado); **admin-vizinha** já nasce escura e âmbar; trocar claro/escuro no menu e recarregar mantém a escolha do aparelho | UI + massa |
 | Provedor de e-mail falha no convite: conta criada, link devolvido | ACE-RN-33 | convidar `erro@homologacao.invalid` | UI |
 | Bootstrap duplicado, tokens e recuperação em corrida, auditoria write-ahead, readiness 503 | ACE-RN-04, ACE-RN-20, ACE-RN-31, ACE-RN-46 | — | auto |
-| Segundo fator ausente, em formato errado ou código de recuperação | ACE-RN-18 | **desligado na staging** (ADR-054) | auto |
+| Segundo fator ausente, em formato errado ou código de recuperação | ACE-RN-18 | **opcional para toda a equipe** (ADR-118) | auto |
 
 ## 2. Agenda ([excecoes](../domains/agenda/excecoes.md))
 

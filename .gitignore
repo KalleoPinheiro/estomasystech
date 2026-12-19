@@ -97,6 +97,9 @@ stryker.log
 # Evidência local da skill verify (npm run verify); a publicada vai para a branch `evidencias`.
 /verify-evidencia/
 
+# Validação logada em container efêmero (ADR-124)
+/qa-validacao-logada/
+
 # Bytecode do Python (scripts das skills)
 __pycache__/
 *.pyc
