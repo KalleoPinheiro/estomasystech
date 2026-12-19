@@ -211,6 +211,6 @@ test.describe("Ficha do paciente no servidor", () => {
     await page.reload();
     // Aguarda o `$RV` do streaming SSR limpar `<div hidden id="S:...">` antes do `getByLabel` global abaixo.
     await expect(page.locator('body > div[hidden][id^="S:"]')).toHaveCount(0);
-    await expect(page.getByLabel(/Alergias/)).toHaveValue(note);
+    await expect(page.getByRole("main").getByLabel(/Alergias/)).toHaveValue(note);
   });
 });
