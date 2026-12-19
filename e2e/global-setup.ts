@@ -12,6 +12,7 @@ import {
   MAIN_BASE_URL,
   ROLE_ACCOUNTS,
   SEED_DATA_PATH,
+  OWN_TOTP_ADMINS,
   E2E_SUPER_ADMIN_EMAIL,
   E2E_SUPER_ADMIN_PASSWORD,
   SESSION_COOKIE_NAME,
@@ -102,14 +103,27 @@ async function bootstrapSuperAdmin(): Promise<string> {
   return body.data.inviteUrl;
 }
 
-async function consumeInvite(inviteUrl: string, password: string, who: string): Promise<void> {
+/**
+ * A definição de senha também tem limite de 5/min por IP. Sem `clientIp`, sai do
+ * loopback, onde os convites do Super Admin, do Admin de Empresa e dos três
+ * papéis já gastam as cinco vagas: um sexto convite precisa de IP próprio.
+ */
+async function consumeInvite(
+  inviteUrl: string,
+  password: string,
+  who: string,
+  clientIp?: string,
+): Promise<void> {
   const token = new URL(inviteUrl).searchParams.get("token");
   if (!token) {
     throw new Error(`Link de convite sem token: ${inviteUrl}`);
   }
   const response = await fetch(`${MAIN_BASE_URL}/api/auth/set-password`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
+    },
     body: JSON.stringify({ token, password }),
   });
   const body = (await response.json()) as Envelope<{ ok: boolean }>;
@@ -278,6 +292,41 @@ async function provisionRoleAccount(
       ? await loginEnrollingFactor(email, E2E_ROLE_PASSWORD, role, totpStatePath(email), ROLE_LOGIN_IP)
       : await login(email, E2E_ROLE_PASSWORD, role, ROLE_LOGIN_IP);
   await writeStorageState(storageState, cookie);
+}
+
+/**
+ * Admin de Empresa com segundo fator de um só spec (ver `OWN_TOTP_ADMINS`): mesmo caminho
+ * das contas por papel (convite, senha, segundo fator), tudo pelo IP próprio da conta. A
+ * chave TOTP fica no arquivo da conta; a sessão vai para o `storageState` dela, se houver.
+ */
+async function provisionOwnTotpAdmin(
+  adminCookie: string,
+  name: keyof typeof OWN_TOTP_ADMINS,
+): Promise<void> {
+  const account: { email: string; setupIp: string; storageState?: string } = OWN_TOTP_ADMINS[name];
+  const who = `company_admin próprio (${name})`;
+  const logStart = (await readServerLog()).length;
+  await post(adminCookie, "/api/accounts", {
+    email: account.email,
+    role: "company_admin",
+    professionalId: null,
+  });
+  await consumeInvite(
+    await waitForInviteUrl(account.email, logStart),
+    E2E_ROLE_PASSWORD,
+    who,
+    account.setupIp,
+  );
+  const cookie = await loginEnrollingFactor(
+    account.email,
+    E2E_ROLE_PASSWORD,
+    who,
+    totpStatePath(account.email),
+    account.setupIp,
+  );
+  if (account.storageState) {
+    await writeStorageState(account.storageState, cookie);
+  }
 }
 
 /**
@@ -469,6 +518,9 @@ export async function runGlobalSetup({ roleAccounts }: GlobalSetupOptions): Prom
   ]);
   for (const role of E2E_STAFF_ROLES) {
     await provisionRoleAccount(cookie, role, seed.professionalId);
+  }
+  for (const name of Object.keys(OWN_TOTP_ADMINS) as (keyof typeof OWN_TOTP_ADMINS)[]) {
+    await provisionOwnTotpAdmin(cookie, name);
   }
 }
 

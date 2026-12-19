@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 40,
+  "next_id": 41,
   "lessons": [
     {
       "id": "L-011",
@@ -42,6 +42,24 @@
       ],
       "created": "2026-12-18T01:53:52Z",
       "last_seen": "2026-12-18T01:53:52Z"
+    },
+    {
+      "id": "L-040",
+      "key": "gate_fail::todo login e2e com codigo do autenticador usa uma conta so daquele spec own totp admins em e2e support constants ts o servidor nao aceita o mesmo passo totp duas vezes e specs na mesma conta esperam ate 30 s por codigo sessao expirada falhou em 13 de 43 rodadas do ci por isso e caiu de 55 s para 5 s com conta propria",
+      "text": "Todo login E2E com código do autenticador usa uma conta só daquele spec (OWN_TOTP_ADMINS em e2e/support/constants.ts): o servidor não aceita o mesmo passo TOTP duas vezes, e specs na mesma conta esperam até 30 s por código; sessao-expirada falhou em 13 de 43 rodadas do CI por isso e caiu de ~55 s para 5 s com conta própria.",
+      "signal": "gate_fail",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "e2e-conta-propria-2fa"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "e2e/sessao-expirada.spec.ts:48 (#1149, DEV-234, DEV-239) (e2e)"
+      ],
+      "created": "2026-12-18T20:04:15Z",
+      "last_seen": "2026-12-18T20:04:15Z"
     }
   ]
 }

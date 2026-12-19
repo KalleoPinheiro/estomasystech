@@ -41,14 +41,21 @@ tinham nada a ver com elas. Não existe branch de release aberta (ADR-109): o al
    linha). Achado que volta **edita** a mesma issue (editar não notifica); só achado novo cria issue. A patrulha
    nunca fecha issue: fechar é de quem corrige.
 4. **A patrulha não corrige, não abre PR, não faz merge, não fala com produção nem com o Coolify e não usa
-   segredo.** As permissões são `contents: read`, `actions: read` no job que lê os runs e `issues: write` só no job
-   do relatório. Corrigir é trabalho de uma sessão do Claude, com PR e sem merge, nas regras de sempre.
+   segredo.** As permissões são `contents: read`, `actions: read` no job que lê os runs, `issues: write` só no job
+   do relatório e `contents: write` só no job `publicar` (decisão 8). Corrigir é trabalho de uma sessão do Claude,
+   com PR e sem merge, nas regras de sempre.
 5. **No PR que muda a própria patrulha ela roda como ensaio**: o mesmo workflow, sem `--aplicar`, escreve o plano no
    resumo do run e não toca em issue. Disparo manual fora da `main` também é ensaio.
 6. Só high e critical do `npm audit` de produção viram achado. Workflow da `main` vira achado quando a última
    execução terminada falhou; a issue diz há quantas seguidas e desde quando.
 7. **A patrulha não se declara limpa sem ter rodado.** Cada job tem de deixar seus relatórios (um por shard); o que
    faltar vira achado, e `npm audit` sem lista de vulnerabilidades também.
+8. **O resumo da rodada também vai para a branch `patrulha/relatorios`** (DEV-232, 2026-12-18, decisão do dono:
+   "Relatório pelo git"). A rotina que corrige roda sem a API do GitHub e só alcança o repositório pelo git. O job
+   `publicar`, o único com `contents: write`, roda só `scripts/patrulha/publicar.sh` (git e jq, sem npm), que grava
+   `ultimo.json`/`ultimo.md` e o histórico dos últimos 14 dias e recusa qualquer outro ramo; a `main` segue
+   protegida pelo ruleset. Disparo fora da `main` grava em `patrulha/ensaio`; o PR não grava. Formato e leitura em
+   [`patrulha-noturna.md`](../engineering/patrulha-noturna.md#o-resumo-pelo-git).
 
 ## Consequências
 
