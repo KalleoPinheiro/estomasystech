@@ -9,13 +9,14 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 
 ## Estado
 
-- **Produção:** v0.18.0, publicada em 2026-12-06 (`54e6357d`, tag `v0.18.0`): assinatura ICP-Brasil do receituário pela autônoma (`#958` / `#1118` e `#1119`, migração `0109`, `PRO-RN-62`), **desligada** até as variáveis do VIDaaS; também o ADR-120 (`#976`) e o passivo de complexidade em `relatorios` e `agenda` (`#815`, restam 33 arquivos em `biome.json`). `#958` fechada à mão e EST-157 em `Em produção`. Antes: v0.17.0 (2026-12-04), v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30) e v0.13.0 (2026-11-29).
-- **Na `main`, fora da produção (lote `v0.18.1`, rollback `redeploy` para `54e6357`):**
+- **Produção:** v0.18.1, publicada em 2026-12-19 (`b781cfd8`, tag `v0.18.1`) pelo *Release deploy* #32, verde, com validação logada efêmera e fumaça de produção verdes dentro do release; é o primeiro release sem staging (ADR-124). Labels `v0.18.1` aplicadas e ESTs do lote em "Em produção". Antes: v0.18.0 (2026-12-06, `54e6357d`), v0.17.0 (2026-12-04), v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30) e v0.13.0 (2026-11-29).
+- **Na `main`, fora da produção:** nada. A `main` está em `b781cfd8`, o mesmo commit da tag `v0.18.1`.
+- **O que entrou na v0.18.1** (rollback `redeploy` para `54e6357`):
   - Produção: Next 16.5.2 + sharp 0.35.6 + semver 7.8.6 (`#1132`, DEV-214), agenda/Google Agenda/série semanal (`#1143`, DEV-217), trava otimista de versão da agenda + retenção com migração aditiva `0110` (`#1168`, DEV-238).
   - CI/processo: regras `deny` do Claude Code (`#1125`), skill `verify` (`#1127`), classe 3 pelo conteúdo (`#1126`, ADR-121), classe 3 na release (`#1133`, ADR-122), patrulha noturna (`#1135`, ADR-123; resumo em `patrulha/relatorios` `#1151`, DEV-232), eliminação do staging e validação logada efêmera (`#1169`, DEV-240, ADR-124), ajustes de E2E (`#1156`, `#1164`, `#1171`).
   - Avisos que ficaram sem correção no upstream (minimatch do Stryker, esbuild 0.18 do drizzle-kit) estão explicados no PR `#1132` e não rodam em produção.
-  - **Última migração `0110`** (`0110_consulta-versao.sql`, consumida no `#1168`); **a próxima livre é `0111`** (reservar na issue).
-  - Na publicação da `v0.18.1`, aplicar a label `v0.18.1` também em `DEV-217` e `DEV-238` (já movidas para "Em produção" antes do corte).
+- **Última migração `0110`** (`0110_consulta-versao.sql`, consumida no `#1168`); **a próxima livre é `0111`** (reservar na issue).
+- **O que entrou na v0.18.0:** assinatura ICP-Brasil do receituário pela autônoma (`#958` / `#1118` e `#1119`, migração `0109`, `PRO-RN-62`), **desligada** até as variáveis do VIDaaS; também o ADR-120 (`#976`) e o passivo de complexidade em `relatorios` e `agenda` (`#815`, restam 33 arquivos em `biome.json`). `#958` fechada à mão e EST-157 em `Em produção`.
 - **Staging (Vercel) eliminada pelo `#1169` ([ADR-124](../../../docs/adr/124-eliminacao-do-ambiente-de-staging.md)):** substituída por validação logada efêmera em container Docker + Postgres 18 no workflow `validacao-logada.yml` (roda em PRs de código, na `main` e no *Release deploy*).
 - **Release deploy** verifica a integridade (cifra, RLS e papéis) antes do backup: o dono não roda mais o script antes do clique.
 - **O que entrou na v0.16.0:** 2FA opcional para toda a equipe e desativação pela própria pessoa (`#1090`, ADR-118, sem migração) e título do diálogo no celular (`#1092`).
@@ -57,6 +58,7 @@ Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main
 - **#958** (assinatura ICP-Brasil no receituário, ADR-119): credenciamento na Valid (andamento e texto do pedido em `#1142` / `DEV-221`) e, depois, as variáveis `VIDAAS_CLIENT_ID`, `VIDAAS_CLIENT_SECRET`, `VIDAAS_BASE_URL` (host confirmado pela Valid) e `ICP_BRASIL_TRUST_ANCHORS` no ambiente de homologação/produção, com o retorno `<APP_URL>/api/care-plans/assinatura-icp/callback` registrado na Valid ([`vidaas.md`](../../../docs/engineering/integrations/vidaas.md)).
 - **#376** (parecer jurídico, condição para paciente real), **#654** (rotina mensal de 2026-11, ainda aberta) e `EST-16` (credenciais do Google Agenda em produção).
 - Prints da **#975** e **#968**.
+- **Desligar o que sobrou da staging** (ADR-124, ações pós-merge; o ciclo de release verde sem staging já aconteceu com a v0.18.1): o projeto da staging na Vercel e a branch `staging` do Neon. A branch remota `staging` no GitHub já não existe.
 - Atualizar o proxy da borda em horário calmo e endurecer o SSH do VPS, conforme combinado (`#867` fechada em 2026-11-15; reabrir se ainda não foi feito).
 - P1 de segurança vem antes de tela, desempenho ou dívida. Mobile first. Cobertura: piso 90% global e 100% no
   núcleo. A issue espelho fecha quando a EST vai para "Em produção". Homologação no board EST quer dizer na `main` e ainda não em
