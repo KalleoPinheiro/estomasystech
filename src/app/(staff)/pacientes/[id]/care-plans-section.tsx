@@ -108,48 +108,18 @@ export function CarePlansSection({
         <EmptyState message="Nenhum plano de cuidados aberto." />
       ) : (
         <ul className="flex flex-col gap-3">
-          {plans.map((plan) => {
-            const condition = conditions.find(
-              (item) => item.id === plan.conditionId,
-            );
-            const isOpen = expanded === plan.id;
-            return (
-              <Card as="li" key={plan.id} className="p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="mr-2 font-medium">
-                      {condition ? condition.title : 'Plano geral do paciente'}
-                    </span>
-                    <StatusBadge
-                      status={
-                        plan.status === 'active' ? 'confirmed' : 'completed'
-                      }
-                      label={CARE_PLAN_STATUS_LABELS[plan.status]}
-                    />
-                  </div>
-                  <div className="flex gap-3 text-sm">
-                    <Button
-                      type="button"
-                      onClick={() => setExpanded(isOpen ? null : plan.id)}
-                      variant="link"
-                      className="h-auto p-0 text-accent-ink"
-                    >
-                      {isOpen ? 'Ocultar plano' : 'Ver plano'}
-                    </Button>
-                    <a
-                      href={`/documentos/plano-cuidados/${plan.id}`}
-                      className="font-medium text-accent-ink hover:underline"
-                    >
-                      Imprimir plano
-                    </a>
-                  </div>
-                </div>
-                {isOpen && (
-                  <CarePlanPanel planId={plan.id} onChanged={onChanged} />
-                )}
-              </Card>
-            );
-          })}
+          {plans.map((plan) => (
+            <CarePlanCard
+              key={plan.id}
+              plan={plan}
+              title={planTitle(plan, conditions)}
+              isOpen={expanded === plan.id}
+              onToggle={() =>
+                setExpanded(expanded === plan.id ? null : plan.id)
+              }
+              onChanged={onChanged}
+            />
+          ))}
         </ul>
       )}
 
@@ -169,6 +139,56 @@ export function CarePlansSection({
         </Modal>
       )}
     </div>
+  );
+}
+
+function planTitle(plan: CarePlanDto, conditions: ConditionDto[]): string {
+  const condition = conditions.find((item) => item.id === plan.conditionId);
+  return condition ? condition.title : 'Plano geral do paciente';
+}
+
+function CarePlanCard({
+  plan,
+  title,
+  isOpen,
+  onToggle,
+  onChanged,
+}: {
+  plan: CarePlanDto;
+  title: string;
+  isOpen: boolean;
+  onToggle: () => void;
+  onChanged: () => void;
+}) {
+  return (
+    <Card as="li" className="p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span className="mr-2 font-medium">{title}</span>
+          <StatusBadge
+            status={plan.status === 'active' ? 'confirmed' : 'completed'}
+            label={CARE_PLAN_STATUS_LABELS[plan.status]}
+          />
+        </div>
+        <div className="flex gap-3 text-sm">
+          <Button
+            type="button"
+            onClick={onToggle}
+            variant="link"
+            className="h-auto p-0 text-accent-ink"
+          >
+            {isOpen ? 'Ocultar plano' : 'Ver plano'}
+          </Button>
+          <a
+            href={`/documentos/plano-cuidados/${plan.id}`}
+            className="font-medium text-accent-ink hover:underline"
+          >
+            Imprimir plano
+          </a>
+        </div>
+      </div>
+      {isOpen && <CarePlanPanel planId={plan.id} onChanged={onChanged} />}
+    </Card>
   );
 }
 

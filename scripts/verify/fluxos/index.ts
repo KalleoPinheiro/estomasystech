@@ -8,6 +8,7 @@ import type { Fluxo } from './tipos';
 export const FLUXOS = {
   'cadastro-de-paciente': () => import('./cadastro-de-paciente'),
   'cortes-de-tela': () => import('./cortes-de-tela'),
+  'ficha-do-paciente': () => import('./ficha-do-paciente'),
   'menu-e-campos': () => import('./menu-e-campos'),
 } as const satisfies Record<string, () => Promise<{ default: Fluxo }>>;
 
