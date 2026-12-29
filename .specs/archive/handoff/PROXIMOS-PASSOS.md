@@ -10,7 +10,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 ## Estado
 
 - **Produção:** v0.18.1, publicada em 2026-12-19 (`b781cfd8`, tag `v0.18.1`) pelo *Release deploy* #32, verde, com validação logada efêmera e fumaça de produção verdes dentro do release; é o primeiro release sem staging (ADR-124). Labels `v0.18.1` aplicadas e ESTs do lote em "Em produção". Antes: v0.18.0 (2026-12-06, `54e6357d`), v0.17.0 (2026-12-04), v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30) e v0.13.0 (2026-11-29).
-- **Na `main`, fora da produção:** `@still-void/ui` 3.6.1 sem os remendos locais que ela cobre (DEV-222, `#1145`), sem migração, rollback `redeploy`; e refatoração sem efeito para a clínica em 9 arquivos compartilhados do passivo de complexidade (DEV-103, `#815`; restam 24 arquivos, de `acesso` e `pacientes-prontuario`).
+- **Na `main`, fora da produção:** `@still-void/ui` 3.6.1 sem os remendos locais que ela cobre (DEV-222, `#1145`), sem migração, rollback `redeploy`; e refatoração sem efeito para a clínica em 9 arquivos compartilhados do passivo de complexidade (DEV-103, `#815`; restam 24 arquivos, de `acesso` e `pacientes-prontuario`); e o E2E de cadastro antes da busca num servidor recém-iniciado (DEV-128, `#862`, só teste).
 - **O que entrou na v0.18.1** (rollback `redeploy` para `54e6357`):
   - Produção: Next 16.5.2 + sharp 0.35.6 + semver 7.8.6 (`#1132`, DEV-214), agenda/Google Agenda/série semanal (`#1143`, DEV-217), trava otimista de versão da agenda + retenção com migração aditiva `0110` (`#1168`, DEV-238).
   - CI/processo: regras `deny` do Claude Code (`#1125`), skill `verify` (`#1127`), classe 3 pelo conteúdo (`#1126`, ADR-121), classe 3 na release (`#1133`, ADR-122), patrulha noturna (`#1135`, ADR-123; resumo em `patrulha/relatorios` `#1151`, DEV-232), eliminação do staging e validação logada efêmera (`#1169`, DEV-240, ADR-124), ajustes de E2E (`#1156`, `#1164`, `#1171`).
@@ -50,7 +50,7 @@ Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main
 
 - **Patrulha noturna** ([ADR-123](../../../docs/adr/123-patrulha-noturna.md)): depois do merge, as issues com o rótulo `patrulha` são a lista de manhã do que quebrou ou ficou instável na `main`. Ela só relata; corrigir é PR normal com `Fixes EST-N` e `Refs #N`.
 - **EST-217** testes de propriedade com `fast-check` (`tests/propriedades/`): acharam e consertaram a corrida do Google Agenda (cancelar ou remarcar enquanto o evento é criado, AGE-RN-29) e a série semanal no horário de verão (AGE-RN-28). A gravação condicional por versão da consulta foi entregue depois em `DEV-238` (`#1168`, migração `0110`).
-- **#862**, **#651** e **#650**: P3 de teste e desempenho sem falha nova; voltam se repetirem.
+- **#651** e **#650**: P3 de teste e desempenho sem falha nova; voltam se repetirem.
 - **RM-14** WhatsApp com template oficial, **RM-05** pagamento online e **RM-17** TISS: esperam decisão do dono (regra 5).
 
 ## Espera o dono
