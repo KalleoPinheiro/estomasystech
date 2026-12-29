@@ -51,7 +51,8 @@ test.describe("agenda: filtro por status (#538)", () => {
     const appt = (hour: number) => page.getByRole("button", { name: `${pad(hour)}:00 ${name}`, exact: true });
 
     await page.goto("/agenda");
-    await page.getByLabel("Filtrar por profissional").selectOption(seed.professional.id);
+    // Escopo no <main>: no streaming, uma cópia oculta do filtro existe por um instante fora dele.
+    await page.locator("#conteudo-principal").getByLabel("Filtrar por profissional").selectOption(seed.professional.id);
     await goToMonth(page, seed.day);
 
     await expect(appt(9)).toBeVisible();

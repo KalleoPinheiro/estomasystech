@@ -55,7 +55,8 @@ test.describe("agenda: recorte dos chips na grade (#578)", () => {
       const name = shown(s.patient.fullName);
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/agenda");
-      await page.getByLabel("Filtrar por profissional").selectOption(s.professional.id);
+      // Escopo no <main>: no streaming, uma cópia oculta do filtro existe por um instante fora dele.
+      await page.locator("#conteudo-principal").getByLabel("Filtrar por profissional").selectOption(s.professional.id);
       await goToMonth(page, s.day);
       await expect(gridEntry(page, width, s.day.day, `09:00 ${name}`)).toBeVisible();
 
@@ -79,7 +80,8 @@ test.describe("agenda: recorte dos chips na grade (#578)", () => {
     const s = await seed(request);
     const name = shown(s.patient.fullName);
     await page.goto("/agenda?status=scheduled");
-    await page.getByLabel("Filtrar por profissional").selectOption(s.professional.id);
+    // Escopo no <main>: no streaming, uma cópia oculta do filtro existe por um instante fora dele.
+    await page.locator("#conteudo-principal").getByLabel("Filtrar por profissional").selectOption(s.professional.id);
     await goToMonth(page, s.day);
     await expect(page.getByRole("button", { name: `09:00 ${name}`, exact: true })).toBeVisible();
 
