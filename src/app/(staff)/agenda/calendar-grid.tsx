@@ -207,7 +207,9 @@ function CalendarDesktop(props: {
                         : `${professionalName(closure.professionalId)} ausente`}
                     </p>
                   ))}
-                  <div className="mt-1 flex max-h-32 flex-col gap-1 overflow-hidden">
+                  {/* Sem altura máxima: no toque cada linha tem 44 px, e o corte escondia
+                      o «+N mais» (DEV-252). `MAX_VISIBLE_PER_DAY` já limita a célula. */}
+                  <div className="mt-1 flex flex-col gap-1">
                     {visible.map((appointment) => (
                       <Button
                         key={appointment.id}

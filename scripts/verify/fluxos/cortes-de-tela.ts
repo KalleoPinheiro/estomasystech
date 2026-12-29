@@ -4,17 +4,21 @@ import { createTodayAppointment, todayInClinic } from '../../../e2e/support/toda
 import type { Fluxo } from './tipos';
 
 /**
- * Cortes de tela da DEV-248 a DEV-251: nome na Hoje, links do menu, horário na agenda do mês e anel de
- * foco na avaliação de ferida. A agenda do mês sai também em 768 px, a largura do defeito.
+ * Cortes de tela da DEV-248 a DEV-252: nome na Hoje, links do menu, horário na agenda do mês e anel de
+ * foco na avaliação de ferida, também depois de rolar. O dia tem cinco consultas («+N mais»). A agenda do mês sai também em 768 px, a largura do defeito.
  */
 const fluxo: Fluxo = {
   titulo: 'Ver nome, horário, menu e foco sem corte em tela estreita',
   async passos({ page, print, largura }) {
-    const consulta = await createTodayAppointment(page.request, {
-      fullName: 'Wanderleia Vasconcelos Albuquerque',
-      procedure: 'Curativo com desbridamento',
-    });
+    const consultas: string[] = [];
     try {
+      for (let i = 0; i < 5; i += 1) {
+        const consulta = await createTodayAppointment(page.request, {
+          fullName: 'Wanderleia Vasconcelos Albuquerque',
+          procedure: 'Curativo com desbridamento',
+        });
+        consultas.push(consulta.id);
+      }
       await page.goto('/');
       await expect(page.locator('#conteudo-principal').getByText('Consultas de hoje')).toBeVisible();
       await print('hoje');
@@ -43,8 +47,10 @@ const fluxo: Fluxo = {
       const campo = page.getByRole('dialog', { name: /Avaliação — / }).getByLabel('Comprimento (mm)');
       await campo.focus();
       await print('avaliacao-anel-de-foco');
+      for (let i = 0; i < 20; i += 1) await page.keyboard.press('Tab');
+      await print('avaliacao-foco-depois-de-rolar');
     } finally {
-      await changeAppointmentStatus(page.request, consulta.id, 'cancel');
+      for (const id of consultas) await changeAppointmentStatus(page.request, id, 'cancel');
     }
   },
 };

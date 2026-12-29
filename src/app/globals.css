@@ -125,6 +125,16 @@
   }
 }
 
+/* --- Anel de foco na rolagem (DEV-251) ---
+   Ao rolar até o campo focado, o navegador o encosta na borda da área rolável e corta o
+   anel (2px de contorno e 2px de distância). A margem de rolagem deixa 8px de folga em
+   qualquer contêiner. Em `base`, para o utilitário `scroll-m*` continuar vencendo. */
+@layer base {
+  :is(a[href], button, input, select, textarea, [tabindex]) {
+    scroll-margin-block: var(--sv-space-2);
+  }
+}
+
 /* --- Shell mobile (#428) ---
    Sem destaque azul ao tocar e sem "puxar para atualizar" do navegador por cima
    do app. A animação reduzida já vem do Still Void (prefers-reduced-motion). */
