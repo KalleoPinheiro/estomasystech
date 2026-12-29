@@ -3,14 +3,14 @@ title: "Lacunas do `@still-void/ui` — backlog para a lib"
 status: living
 audience: [dev, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-09-26
+last_reviewed: 2026-12-29
 ---
 
 # Lacunas do `@still-void/ui` — backlog para a lib
 
-- **Status:** Aberto — seções abertas: `sidebar-ssr-space`, `touch-target-size`, `field-font-16`, `combobox` (só relato)
+- **Status:** Aberto — seções abertas: `touch-target-size` (só links do app), `combobox` (só relato)
 - **Data:** 2026-08-26
-- **Versão verificada:** `@still-void/ui@3.2.0`
+- **Versão verificada:** `@still-void/ui@3.6.1`
 - **Origem:** migração 2.0 → 3.1 do EstomaSysTech (`.specs/features/still-void-v3-migration/`); as
   6 lacunas levantadas ali foram fechadas pela migração 3.1 → 3.2
   (`.specs/features/still-void-v3.2-migration/`) — ver histórico no fim deste documento.
@@ -38,82 +38,64 @@ publicado, não a documentação.
 
 ## Lacunas abertas
 
-Conferida contra `dist/style.css` da `@still-void/ui@3.4.0`. O workaround mora em
+Conferida contra `dist/style.css` da `@still-void/ui@3.6.1`. O workaround mora em
 [src/app/globals.css](../src/app/globals.css) e é provado por
 [e2e/portal-responsivo.spec.ts](../e2e/portal-responsivo.spec.ts) e
 [e2e/layout-mobile-first.spec.ts](../e2e/layout-mobile-first.spec.ts).
 
-### `sidebar-ssr-space`
-
-**Lacuna.** O `SidebarProvider` decide "celular ou desktop" por `matchMedia` (`useMediaQuery`), que no
-servidor e na primeira renderização vale "celular": o `SidebarPanel` sai como diálogo fechado e só
-vira `<aside>` depois da hidratação. Em todo desktop (≥ 1024 px) o conteúdo salta 224 px para a
-direita (CLS ~0,18 em cada tela da equipe, #544).
-
-**Workaround local.** `SidebarSpace` ([src/components/app-shell/sidebar-space.tsx](../src/components/app-shell/sidebar-space.tsx))
-reserva `w-56` (a largura do menu) enquanto o provider ainda diz "celular", visível só a partir de
-`lg` (mesmo corte de 1024 px do provider). Provado por `e2e/server-first-mais.spec.ts` (CLS ≤ 0,1).
-
-**Correção sugerida na lib (minor).** Padrão SSR-safe por CSS: o painel renderiza como coluna fixa em
-`@media (min-width: 64rem)` já no HTML do servidor, e o estado "celular" só liga o diálogo.
-
 ### `touch-target-size`
 
-**Lacuna.** A `3.5.1` dá 44px de toque a `.sv-btn`, `.sv-field`, abas, paginação, rótulos de caixa de
-seleção e aos botões Fechar (área de 44×44 por pseudo-elemento) em `(width < 64rem), (pointer:
-coarse)`, mas link de texto e a marca (`.sv-logo`, 24px) não têm tamanho de toque na lib: "Ver
+**Lacuna.** A `3.6.0` dá 44px de toque à marca (`.sv-logo`), aos links do rodapé e ao novo `.sv-link`
+(`TextLink`), além do que a `3.5.1` já cobria. Os links do app são `next/link` sem classe da lib: "Ver
 agenda", "Prontuário" e os links de documento medem a altura da linha (~20px).
 
-**Workaround local.** Na mesma media query, `.sv-logo` ganha `min-height` de 44px e todo `a[href]`
-dentro de `main` (telas da equipe) e de `.portal-shell` ganha `min-height`/`min-width` de
+**Workaround local.** Em `(width < 64rem), (pointer: coarse)`, todo `a[href]` dentro de `main` (telas da
+equipe) e de `.portal-shell` ganha `min-height`/`min-width` de
 `calc(var(--sv-space-10) + var(--sv-space-1))` (44px) e vira `inline-flex`. Desktop com mouse fica
 como está. Provado por [e2e/alvos-de-toque-tablet.spec.ts](../e2e/alvos-de-toque-tablet.spec.ts).
 
-**Correção sugerida na lib (minor).** Estender a regra de toque da `3.4.0` a um seletor de link
-(ex.: `.sv-link`, ou `a[href]` dentro de `.sv-app-shell`) e a `.sv-logo`, para o app não precisar da
-regra própria.
+**Por que fica na 3.6.1.** Só `.sv-link` recebe a regra, e ela também muda cor, sublinhado e altura no
+desktop: trocar os links do app por `TextLink asChild` é mudança visual, decisão do dono.
 
-### `field-font-16`
-
-**Lacuna.** `.sv-field` usa `--sv-text-base` (15px) em tela estreita. O Safari do iOS dá zoom ao focar
-um campo abaixo de 16px e a tela fica deslocada (#428).
-
-**Workaround local.** Em `(width < 40rem), (pointer: coarse)`, `.sv-field` ganha
-`font-size: max(1rem, var(--sv-text-base))` em [src/app/globals.css](../src/app/globals.css), provado
-por [e2e/shell-mobile.spec.ts](../e2e/shell-mobile.spec.ts).
-
-**Correção sugerida na lib (patch).** Subir o tamanho de `.sv-field` para 1rem na mesma media query de
-toque da `3.4.0`.
-
-### `field-date-time-width`
-
-**Lacuna.** `.sv-field` dá `width: 100%` ao campo, mas o campo nativo de data e hora tem largura mínima
-própria. No Safari do iOS ela passa de 100px e o campo ignora a largura do contêiner: invadia o vizinho
-na grade da Nova consulta e passava da tela na data de nascimento (#969, #970).
-
-**Workaround local.** Em [src/app/globals.css](../src/app/globals.css), `.sv-field` de data e hora ganha
-`min-width: 0` e `max-width: 100%`; no iOS (`@supports (-webkit-touch-callout: none)`), sai a aparência
-nativa e o valor alinha à esquerda. A Nova consulta põe a Data em linha própria. Provado por
-[e2e/campos-data-hora-celular.spec.ts](../e2e/campos-data-hora-celular.spec.ts) no Chromium; o iOS real
-não roda no CI.
-
-**Correção sugerida na lib (patch).** Levar as duas regras para `.sv-field` de data e hora.
+**Correção sugerida na lib (minor).** Uma classe só com o tamanho de toque, sem cor nem sublinhado, ou a
+regra em `a[href]` dentro de `.sv-app-shell`.
 
 ### `combobox`
 
 <!-- sv-gap-doc-only -->
 
-**Lacuna.** A `3.4.0` não exporta combobox/autocomplete (campo de busca com lista de resultados
+**Lacuna.** Até a `3.5.1` a lib não exportava combobox/autocomplete (campo de busca com lista de resultados
 assíncrona e seleção). O `Select`/`NativeSelect` exigem a lista inteira carregada — o que quebrou a
 seleção de paciente a partir do 101º (#197).
 
 **Composição local (sem elemento cru).** `src/components/patient-picker.tsx` compõe `Input`
 (`type="search"`) + lista de `Button` `ghost`; não precisa de marcação `sv-gap` no código.
 
-**Correção sugerida na lib (minor).** `Combobox` com `onSearch` assíncrono, estado de carregando/vazio
-e navegação por teclado (`role="combobox"` + `listbox`), para substituir a composição.
+**Situação na 3.6.1.** A `3.6.0` exporta `Combobox` com `onSearch` assíncrono, estados de
+carregando/vazio e navegação por teclado. A lacuna da lib acabou; falta trocar a composição local do
+seletor de paciente, que fica para uma task própria.
 
 ---
+
+## Histórico — lacunas fechadas pela 3.6.0
+
+App na `3.6.1` desde a DEV-222 (2026-12-29).
+
+- **`sidebar-ssr-space`** — o `SidebarProvider` renderiza o menu como `<aside>` já no HTML do servidor e
+  uma media query o esconde abaixo de 1024 px; o `SidebarSpace` local saiu. O `SidebarPanel` não pode
+  levar um utilitário de `display` solto (`flex`): ele vence a media query da lib e o menu aparece no
+  celular até hidratar (CLS 0,28 medido). Provado por
+  [tests/app/staff-layout-ssr.test.tsx](../tests/app/staff-layout-ssr.test.tsx) e
+  [e2e/server-first-mais.spec.ts](../e2e/server-first-mais.spec.ts) (CLS ≤ 0,1).
+- **`field-font-16`** — `.sv-field` usa no mínimo 16px em `(width < 64rem), (pointer: coarse)`. O CSS da
+  lib entra em `layer(components)`, então um utilitário `text-*` no campo vence essa regra (o remendo
+  local, fora de camada, vencia o utilitário): campo com letra menor no desktop usa
+  `sm:pointer-fine:text-xs` ou `md:pointer-fine:text-xs`. Provado por
+  [e2e/shell-mobile.spec.ts](../e2e/shell-mobile.spec.ts).
+- **`field-date-time-width`** — a lib leva `min-width: 0`, `max-width: 100%` e o ajuste de aparência no
+  iOS. Provado por [e2e/campos-data-hora-celular.spec.ts](../e2e/campos-data-hora-celular.spec.ts) no
+  Chromium; o iOS real não roda no CI.
+- **`touch-target-size` (marca)** — `.sv-logo` chega a 44px pela lib; sobra só o link comum (acima).
 
 ## Histórico — lacunas fechadas pela 3.4.0
 

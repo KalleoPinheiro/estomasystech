@@ -88,7 +88,8 @@ function ProfessionalFilter({
       data-professional-filter
       // Celular: largura total abaixo da navegação de mês; desktop: largura
       // limitada (AGENDA-04). Por CSS, para o servidor já desenhar certo.
-      className="w-full md:h-8 md:max-w-56 md:py-1 md:text-xs"
+      // Letra menor só com mouse: no toque valem os 16px da lib (#428).
+      className="w-full md:h-8 md:max-w-56 md:py-1 md:pointer-fine:text-xs"
     >
       <option value="">Todos os profissionais</option>
       {professionals.map((professional) => (
