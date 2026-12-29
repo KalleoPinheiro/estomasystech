@@ -25,6 +25,19 @@ const civilDate = (iso: string): string =>
 const relationshipLabel = (value: string): string =>
   GUARDIAN_RELATIONSHIP_LABELS[value as GuardianRelationship] ?? value;
 
+const KEPT_TOAST = {
+  description: 'Acesso mantido com o responsável',
+  variant: 'success',
+} as const;
+
+/** Decide pela Server Action e devolve o aviso do resultado. */
+async function keepByAction(patientId: string) {
+  const result = await keepMajorityGuardian({ patientId });
+  return result.success
+    ? KEPT_TOAST
+    : ({ description: result.error, variant: 'danger' } as const);
+}
+
 /**
  * Aviso de maioridade (#372, ADR-032): o paciente fez 18 anos e o portal dele
  * ainda é só do responsável. A clínica transfere (cria a conta do paciente em
@@ -54,24 +67,13 @@ export function MajorityReviewCard({
     setSubmittingId(patientId);
     try {
       if (initial) {
-        const result = await keepMajorityGuardian({ patientId });
-        toast(
-          result.success
-            ? {
-                description: 'Acesso mantido com o responsável',
-                variant: 'success',
-              }
-            : { description: result.error, variant: 'danger' },
-        );
+        toast(await keepByAction(patientId));
         return;
       }
       await apiFetch(`/api/guardians/majority/${patientId}/keep`, {
         method: 'POST',
       });
-      toast({
-        description: 'Acesso mantido com o responsável',
-        variant: 'success',
-      });
+      toast(KEPT_TOAST);
       refresh();
     } catch (err) {
       toast({
