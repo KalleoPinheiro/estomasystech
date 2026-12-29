@@ -36,6 +36,79 @@ import { timeSummary, woundExtrasSummary } from '@/lib/wound-time-summary';
 import { ScalesTable } from './scales-table';
 import { StomaSummaryRow } from './stoma-summary-row';
 
+type ConditionData = NonNullable<
+  Awaited<ReturnType<typeof getConditionDocumentData>>
+>;
+type Assessment = Awaited<
+  ReturnType<typeof listConditionAssessmentsFor>
+>[number];
+
+function ConditionSummary({ condition }: { condition: ConditionData }) {
+  const profileLines = conditionProfileLines(condition);
+  return (
+    <>
+      <p className="mb-1">
+        <strong>Condição:</strong> {condition.title} (
+        {CONDITION_KIND_LABELS[condition.kind] ?? condition.kind}
+        {condition.stomaType
+          ? ` — ${STOMA_TYPE_LABELS[condition.stomaType] ?? condition.stomaType}`
+          : ''}
+        )
+      </p>
+      {profileLines.map((line) => (
+        <p key={line.label} className="mb-1">
+          <strong>{line.label}:</strong> {line.parts.join(' · ')}
+        </p>
+      ))}
+      <p className="mb-4">
+        <strong>Início do acompanhamento:</strong>{' '}
+        {condition.startedAt
+          ? formatCivilDate(condition.startedAt)
+          : formatDate(condition.createdAt)}{' '}
+        · <strong>Situação:</strong>{' '}
+        {condition.status === 'active' ? 'em acompanhamento' : 'resolvida'}
+      </p>
+    </>
+  );
+}
+
+const dimensionsLabel = (a: Assessment): string =>
+  a.lengthMm != null
+    ? `${a.lengthMm}×${a.widthMm ?? '—'}×${a.depthMm ?? '—'}`
+    : '—';
+
+const exudateLabel = (exudate: Assessment['exudate']): string =>
+  exudate ? (EXUDATE_LABELS[exudate] ?? exudate) : '—';
+
+function AssessmentRow({ assessment: a }: { assessment: Assessment }) {
+  return (
+    <TableRow
+      className={
+        stomaAssessmentSummary(a.stoma)
+          ? 'border-b-0'
+          : 'border-black/60 border-b'
+      }
+    >
+      <TableCell className="py-1 pr-2">{formatDate(a.createdAt)}</TableCell>
+      <TableCell className="py-1 pr-2">{dimensionsLabel(a)}</TableCell>
+      <TableCell className="py-1 pr-2">{a.areaMm2 ?? '—'}</TableCell>
+      <TableCell className="py-1 pr-2">
+        {a.tissueType ? tissueTypeLabel(a.tissueType) : '—'}
+      </TableCell>
+      <TableCell className="py-1 pr-2">{exudateLabel(a.exudate)}</TableCell>
+      <TableCell className="py-1 pr-2">
+        {timeSummary(a)}
+        {woundExtrasSummary(a) && (
+          <span className="block">{woundExtrasSummary(a)}</span>
+        )}
+      </TableCell>
+      <TableCell className="py-1">
+        {a.painScale != null ? `${a.painScale}/10` : '—'}
+      </TableCell>
+    </TableRow>
+  );
+}
+
 /**
  * Relatório de evolução clínica para o médico parceiro no servidor (#546,
  * ADR-082) — mesma minimização do portal do parceiro: sem anamnese e sem
@@ -93,8 +166,6 @@ export default async function PartnerReportPage({
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
 
-  const profileLines = conditionProfileLines(condition.data);
-
   return (
     <DocumentFrame
       clinic={clinic.data}
@@ -106,27 +177,7 @@ export default async function PartnerReportPage({
       <p className="mb-1">
         <strong>Paciente:</strong> {patient.data.fullName}
       </p>
-      <p className="mb-1">
-        <strong>Condição:</strong> {condition.data.title} (
-        {CONDITION_KIND_LABELS[condition.data.kind] ?? condition.data.kind}
-        {condition.data.stomaType
-          ? ` — ${STOMA_TYPE_LABELS[condition.data.stomaType] ?? condition.data.stomaType}`
-          : ''}
-        )
-      </p>
-      {profileLines.map((line) => (
-        <p key={line.label} className="mb-1">
-          <strong>{line.label}:</strong> {line.parts.join(' · ')}
-        </p>
-      ))}
-      <p className="mb-4">
-        <strong>Início do acompanhamento:</strong>{' '}
-        {condition.data.startedAt
-          ? formatCivilDate(condition.data.startedAt)
-          : formatDate(condition.data.createdAt)}{' '}
-        · <strong>Situação:</strong>{' '}
-        {condition.data.status === 'active' ? 'em acompanhamento' : 'resolvida'}
-      </p>
+      <ConditionSummary condition={condition.data} />
 
       {chronological.length >= 2 && (
         // #94, DOC-07: gráfico monocromático — impressão neutra explícita,
@@ -161,39 +212,7 @@ export default async function PartnerReportPage({
           </TableHeader>
           <TableBody>
             {chronological.flatMap((a) => [
-              <TableRow
-                key={a.id}
-                className={
-                  stomaAssessmentSummary(a.stoma)
-                    ? 'border-b-0'
-                    : 'border-black/60 border-b'
-                }
-              >
-                <TableCell className="py-1 pr-2">
-                  {formatDate(a.createdAt)}
-                </TableCell>
-                <TableCell className="py-1 pr-2">
-                  {a.lengthMm != null
-                    ? `${a.lengthMm}×${a.widthMm ?? '—'}×${a.depthMm ?? '—'}`
-                    : '—'}
-                </TableCell>
-                <TableCell className="py-1 pr-2">{a.areaMm2 ?? '—'}</TableCell>
-                <TableCell className="py-1 pr-2">
-                  {a.tissueType ? tissueTypeLabel(a.tissueType) : '—'}
-                </TableCell>
-                <TableCell className="py-1 pr-2">
-                  {a.exudate ? (EXUDATE_LABELS[a.exudate] ?? a.exudate) : '—'}
-                </TableCell>
-                <TableCell className="py-1 pr-2">
-                  {timeSummary(a)}
-                  {woundExtrasSummary(a) && (
-                    <span className="block">{woundExtrasSummary(a)}</span>
-                  )}
-                </TableCell>
-                <TableCell className="py-1">
-                  {a.painScale != null ? `${a.painScale}/10` : '—'}
-                </TableCell>
-              </TableRow>,
+              <AssessmentRow key={a.id} assessment={a} />,
               <StomaSummaryRow key={`${a.id}-estomia`} assessment={a} />,
             ])}
           </TableBody>

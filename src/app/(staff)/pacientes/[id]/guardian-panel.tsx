@@ -245,6 +245,64 @@ function GuardianSummary({
   );
 }
 
+function GuardianActions({
+  guardian,
+  patientName,
+  onEdit,
+  onPick,
+  onUnlink,
+  onDelete,
+}: {
+  guardian: GuardianDto | null;
+  patientName: string;
+  onEdit: () => void;
+  onPick: () => void;
+  onUnlink: () => Promise<void>;
+  onDelete: (guardianId: string) => Promise<void>;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {guardian ? (
+        <>
+          <Button type="button" variant="outline" size="sm" onClick={onEdit}>
+            Editar
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={onPick}>
+            Trocar
+          </Button>
+          <ConfirmAction
+            trigger={
+              <Button type="button" variant="ghost" size="sm">
+                Desvincular
+              </Button>
+            }
+            title="Desvincular responsável"
+            description={`${guardian.fullName} deixa de ser o responsável de ${patientName}. O cadastro dele continua para os outros pacientes.`}
+            confirmLabel="Desvincular"
+            onConfirm={onUnlink}
+          />
+          <ConfirmAction
+            trigger={
+              <Button type="button" variant="ghost" size="sm">
+                Excluir cadastro
+              </Button>
+            }
+            title="Excluir responsável"
+            description={`${patientName} é desvinculado e o cadastro de ${guardian.fullName} é apagado. Se outro paciente ainda usa este responsável, o cadastro é mantido.`}
+            confirmLabel="Excluir"
+            variant="danger"
+            onConfirm={() => onDelete(guardian.id)}
+          />
+        </>
+      ) : (
+        <Button type="button" variant="outline" size="sm" onClick={onPick}>
+          Vincular responsável
+        </Button>
+      )}
+    </div>
+  );
+}
+
 type Dialog = 'none' | 'pick' | 'create' | 'edit';
 
 /**
@@ -310,67 +368,19 @@ export function GuardianPanel({
         <p className="text-ink-2 text-sm">Nenhum responsável vinculado.</p>
       )}
       {canManage && (
-        <div className="flex flex-wrap gap-2">
-          {guardian ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setDialog('edit')}
-              >
-                Editar
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setDialog('pick')}
-              >
-                Trocar
-              </Button>
-              <ConfirmAction
-                trigger={
-                  <Button type="button" variant="ghost" size="sm">
-                    Desvincular
-                  </Button>
-                }
-                title="Desvincular responsável"
-                description={`${guardian.fullName} deixa de ser o responsável de ${patient.fullName}. O cadastro dele continua para os outros pacientes.`}
-                confirmLabel="Desvincular"
-                onConfirm={() =>
-                  run(() => link(null), 'Responsável desvinculado')
-                }
-              />
-              <ConfirmAction
-                trigger={
-                  <Button type="button" variant="ghost" size="sm">
-                    Excluir cadastro
-                  </Button>
-                }
-                title="Excluir responsável"
-                description={`${patient.fullName} é desvinculado e o cadastro de ${guardian.fullName} é apagado. Se outro paciente ainda usa este responsável, o cadastro é mantido.`}
-                confirmLabel="Excluir"
-                variant="danger"
-                onConfirm={() =>
-                  run(async () => {
-                    await link(null);
-                    await unwrapAction(deleteGuardian({ id: guardian.id }));
-                  }, 'Responsável excluído')
-                }
-              />
-            </>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setDialog('pick')}
-            >
-              Vincular responsável
-            </Button>
-          )}
-        </div>
+        <GuardianActions
+          guardian={guardian}
+          patientName={patient.fullName}
+          onEdit={() => setDialog('edit')}
+          onPick={() => setDialog('pick')}
+          onUnlink={() => run(() => link(null), 'Responsável desvinculado')}
+          onDelete={(guardianId) =>
+            run(async () => {
+              await link(null);
+              await unwrapAction(deleteGuardian({ id: guardianId }));
+            }, 'Responsável excluído')
+          }
+        />
       )}
       {dialog === 'pick' && (
         <GuardianPickerModal
