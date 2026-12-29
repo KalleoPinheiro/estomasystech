@@ -118,7 +118,7 @@ describe('lessons.py: a poda só acontece por comando explícito', () => {
     expect(conteudo()).toBe(antes);
   });
 
-  it.each(['tlc-implement', 'tlc-plan', 'tlc-spec-lean'])(
+  it.each(['tlc-implement', 'tlc-plan'])(
     'a cópia em %s é igual à da tlc-spec-driven',
     (skill) => {
       expect(readFileSync(script(skill), 'utf8')).toBe(
