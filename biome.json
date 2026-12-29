@@ -120,18 +120,9 @@
         "src/app/plataforma/clinicas/\\[id\\]/clinic-admins-section.tsx",
         "src/application/auth/create-account.ts",
         "src/application/guardians/majority-review.ts",
-        "src/application/taxonomy/import-taxonomy-catalog.ts",
-        "src/components/identity-image-field.tsx",
-        "src/components/summary-card.tsx",
-        "src/components/triage-photo-list.tsx",
-        "src/domain/clinic/svg-sanitizer.ts",
-        "src/domain/clinical/image-sanitizer.ts",
-        "src/domain/shared/phone.ts",
         "src/infrastructure/persistence/drizzle/recover-super-admin.ts",
         "src/lib/auth/session.ts",
-        "src/lib/redact.ts",
-        "src/lib/use-api-query.ts",
-        "src/lib/use-condition-photos.ts"
+        "src/lib/redact.ts"
       ],
       "linter": {
         "rules": {

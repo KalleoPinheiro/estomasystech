@@ -116,13 +116,15 @@ function stripTrunkZero(digits: string): string {
     : digits;
 }
 
+/** Com 8 ou 9 dígitos o número está completo e o que falta é o DDD. */
+const tooShortReason = (length: number): string =>
+  length >= 8 && length <= 9
+    ? PHONE_MESSAGES.missingAreaCode
+    : PHONE_MESSAGES.invalidLength;
+
 function validateNational(national: string): PhoneParseResult {
   if (national.length < LANDLINE_LENGTH) {
-    return fail(
-      national.length >= 8 && national.length <= 9
-        ? PHONE_MESSAGES.missingAreaCode
-        : PHONE_MESSAGES.invalidLength,
-    );
+    return fail(tooShortReason(national.length));
   }
   if (national.length > MOBILE_LENGTH) {
     return fail(PHONE_MESSAGES.invalidLength);

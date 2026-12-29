@@ -42,6 +42,23 @@ export interface ImportTaxonomyCatalogResult {
   linkages: number;
 }
 
+/** Grava só os itens que ainda não existem, um por vez, e devolve quantos entraram. */
+async function importMissing<Props>(
+  items: Props[],
+  exists: (props: Props) => Promise<boolean>,
+  save: (props: Props) => Promise<void>,
+): Promise<number> {
+  let imported = 0;
+  for (const props of items) {
+    if (await exists(props)) {
+      continue;
+    }
+    await save(props);
+    imported += 1;
+  }
+  return imported;
+}
+
 /**
  * Importa um catálogo de taxonomias de enfermagem — idempotente por (code, edition) nos
  * três sistemas, e por (diagnóstico, papel, alvo) nas ligações. Registros já existentes
@@ -51,50 +68,32 @@ export async function importTaxonomyCatalog(
   deps: ImportTaxonomyCatalogDeps,
   catalog: TaxonomyCatalog,
 ): Promise<ImportTaxonomyCatalogResult> {
-  let diagnosesImported = 0;
-  for (const props of catalog.diagnoses) {
-    if (await deps.diagnoses.findByCode(props.code)) {
-      continue;
-    }
-    await deps.diagnoses.save(NursingDiagnosis.create(props));
-    diagnosesImported += 1;
-  }
+  const diagnoses = await importMissing(
+    catalog.diagnoses,
+    async ({ code }) => Boolean(await deps.diagnoses.findByCode(code)),
+    (props) => deps.diagnoses.save(NursingDiagnosis.create(props)),
+  );
+  const outcomes = await importMissing(
+    catalog.outcomes,
+    async ({ code }) => Boolean(await deps.outcomes.findByCode(code)),
+    (props) => deps.outcomes.save(NursingOutcome.create(props)),
+  );
+  const interventions = await importMissing(
+    catalog.interventions,
+    async ({ code }) => Boolean(await deps.interventions.findByCode(code)),
+    (props) => deps.interventions.save(NursingIntervention.create(props)),
+  );
+  const linkages = await importMissing(
+    catalog.linkages,
+    async ({ diagnosisCode, role, targetCode }) => {
+      const existing = await deps.linkages.findByDiagnosisCode(
+        diagnosisCode,
+        role,
+      );
+      return existing.some((linkage) => linkage.targetCode === targetCode);
+    },
+    (props) => deps.linkages.save(TaxonomyLinkage.create(props)),
+  );
 
-  let outcomesImported = 0;
-  for (const props of catalog.outcomes) {
-    if (await deps.outcomes.findByCode(props.code)) {
-      continue;
-    }
-    await deps.outcomes.save(NursingOutcome.create(props));
-    outcomesImported += 1;
-  }
-
-  let interventionsImported = 0;
-  for (const props of catalog.interventions) {
-    if (await deps.interventions.findByCode(props.code)) {
-      continue;
-    }
-    await deps.interventions.save(NursingIntervention.create(props));
-    interventionsImported += 1;
-  }
-
-  let linkagesImported = 0;
-  for (const props of catalog.linkages) {
-    const existing = await deps.linkages.findByDiagnosisCode(
-      props.diagnosisCode,
-      props.role,
-    );
-    if (existing.some((linkage) => linkage.targetCode === props.targetCode)) {
-      continue;
-    }
-    await deps.linkages.save(TaxonomyLinkage.create(props));
-    linkagesImported += 1;
-  }
-
-  return {
-    diagnoses: diagnosesImported,
-    outcomes: outcomesImported,
-    interventions: interventionsImported,
-    linkages: linkagesImported,
-  };
+  return { diagnoses, outcomes, interventions, linkages };
 }

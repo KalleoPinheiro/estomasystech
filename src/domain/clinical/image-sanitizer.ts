@@ -169,6 +169,15 @@ const WEBP_METADATA_CHUNKS = new Set(['EXIF', 'XMP ']);
 const VP8X_EXIF_FLAG = 0x08;
 const VP8X_XMP_FLAG = 0x04;
 
+/** Copia o chunk; no VP8X zera as flags dos chunks EXIF/XMP removidos. */
+function copyWebpChunk(fourcc: string, source: Uint8Array): Uint8Array {
+  const chunk = new Uint8Array(source);
+  if (fourcc === 'VP8X' && chunk.length > 8) {
+    chunk[8] &= ~(VP8X_EXIF_FLAG | VP8X_XMP_FLAG);
+  }
+  return chunk;
+}
+
 function stripWebp(data: Uint8Array): Uint8Array {
   const kept: Array<Uint8Array> = [];
   let offset = WEBP_HEADER_LENGTH;
@@ -193,12 +202,7 @@ function stripWebp(data: Uint8Array): Uint8Array {
       return data;
     }
     if (!WEBP_METADATA_CHUNKS.has(fourcc)) {
-      const chunk = new Uint8Array(data.subarray(offset, paddedEnd));
-      if (fourcc === 'VP8X' && chunk.length > 8) {
-        // Chunks EXIF/XMP removidos → flags correspondentes zeradas.
-        chunk[8] &= ~(VP8X_EXIF_FLAG | VP8X_XMP_FLAG);
-      }
-      kept.push(chunk);
+      kept.push(copyWebpChunk(fourcc, data.subarray(offset, paddedEnd)));
     }
     offset = paddedEnd;
   }

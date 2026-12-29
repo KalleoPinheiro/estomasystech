@@ -24,6 +24,8 @@ import { formatDate, INFECTION_LEVEL_LABELS } from '@/lib/format';
 
 export type TriageDecision = 'reviewed' | 'escalated';
 
+type TriageScore = NonNullable<TriagePhotoDto['latestScore']>;
+
 const TRIAGE_ATTENTION_HOURS = 24;
 
 const DECISION_CONFIRMATION: Record<
@@ -58,9 +60,7 @@ const PUSH_DANGER_MIN = 12;
 const DET_WARNING_MIN = 6;
 const DET_DANGER_MIN = 11;
 
-function scoreBadgeClassName(
-  score: NonNullable<TriagePhotoDto['latestScore']>,
-) {
+function scoreBadgeClassName(score: TriageScore) {
   const [warningMin, dangerMin] =
     score.kind === 'push'
       ? [PUSH_WARNING_MIN, PUSH_DANGER_MIN]
@@ -82,6 +82,112 @@ export function restoreFocusAfterDecision(list: HTMLElement | null) {
   if (active && active !== document.body) return;
   const next = list?.querySelector<HTMLElement>('button');
   (next ?? document.getElementById(MAIN_CONTENT_ID))?.focus();
+}
+
+function ScoreBadge({ score }: { score: TriageScore }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="link"
+          className={`ml-2 h-auto rounded px-1.5 py-0.5 font-semibold text-xs no-underline hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-ink focus-visible:outline-offset-2 ${scoreBadgeClassName(score)}`}
+        >
+          {score.kind === 'push' ? 'PUSH' : 'DET'} {score.value}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {score.kind === 'push'
+          ? 'PUSH — Pressure Ulcer Scale for Healing: escala de cicatrização de lesão por pressão'
+          : 'DET — índice Débito/Exsudato/Tecido da avaliação de estomia'}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+interface TriagePhotoRowProps {
+  photo: TriagePhotoDto;
+  submitting: boolean;
+  onPreview: (photo: TriagePhotoDto) => void;
+  onDecide: (
+    photo: TriagePhotoDto,
+    decision: TriageDecision,
+    trigger: HTMLElement,
+  ) => void;
+}
+
+/** Uma linha da fila: miniatura, contexto da ferida e as duas decisões. */
+function TriagePhotoRow({
+  photo,
+  submitting,
+  onPreview,
+  onDecide,
+}: TriagePhotoRowProps) {
+  return (
+    <li className="flex flex-wrap items-center gap-2 text-sm">
+      <Button
+        type="button"
+        variant="link"
+        onClick={() => onPreview(photo)}
+        aria-label={`Ampliar foto de ${photo.patientName}`}
+        className="relative h-12 w-12 shrink-0 overflow-hidden rounded border border-border p-0"
+      >
+        {/* biome-ignore lint/performance/noImgElement: miniatura autenticada, sempre sem otimizador (ADR-069); o next/image custa hidratação por linha da fila */}
+        <img
+          src={`/api/photos/${photo.id}`}
+          alt={`Foto de ${photo.patientName}`}
+          width={48}
+          height={48}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      </Button>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium">
+          {photo.patientName} — {photo.conditionTitle}
+          {photo.infectionAlert && (
+            <span className="ml-2 rounded bg-danger-soft px-1.5 py-0.5 font-semibold text-danger text-xs">
+              {INFECTION_LEVEL_LABELS[photo.infectionAlert] ??
+                photo.infectionAlert}
+            </span>
+          )}
+          {photo.latestScore && <ScoreBadge score={photo.latestScore} />}
+        </p>
+        <p className="truncate text-ink-2 text-xs">
+          {photo.patientNote ?? 'sem observação'} ·{' '}
+          {formatDate(photo.createdAt)} ·{' '}
+          <span
+            className={
+              photo.waitingHours >= TRIAGE_ATTENTION_HOURS
+                ? 'font-semibold text-danger'
+                : undefined
+            }
+          >
+            aguardando há {photo.waitingHours}h
+          </span>
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="link"
+        disabled={submitting}
+        onClick={(event) => onDecide(photo, 'reviewed', event.currentTarget)}
+        className="h-auto min-h-11 min-w-11 p-0 text-danger"
+      >
+        {submitting ? 'Enviando…' : 'Ok, manter plano'}
+      </Button>
+      <Button
+        type="button"
+        variant="link"
+        disabled={submitting}
+        onClick={(event) => onDecide(photo, 'escalated', event.currentTarget)}
+        className="h-auto min-h-11 min-w-11 p-0 text-success"
+      >
+        {submitting ? 'Enviando…' : 'Antecipar retorno'}
+      </Button>
+    </li>
+  );
 }
 
 interface TriagePhotoListProps {
@@ -142,94 +248,13 @@ export function TriagePhotoList({
       {actionError && <ErrorAlert message={actionError} />}
       <ul ref={listRef} className="flex flex-col gap-2">
         {queue.map((photo) => (
-          <li
+          <TriagePhotoRow
             key={photo.id}
-            className="flex flex-wrap items-center gap-2 text-sm"
-          >
-            <Button
-              type="button"
-              variant="link"
-              onClick={() => setPreviewPhoto(photo)}
-              aria-label={`Ampliar foto de ${photo.patientName}`}
-              className="relative h-12 w-12 shrink-0 overflow-hidden rounded border border-border p-0"
-            >
-              {/* biome-ignore lint/performance/noImgElement: miniatura autenticada, sempre sem otimizador (ADR-069); o next/image custa hidratação por linha da fila */}
-              <img
-                src={`/api/photos/${photo.id}`}
-                alt={`Foto de ${photo.patientName}`}
-                width={48}
-                height={48}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover"
-              />
-            </Button>
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">
-                {photo.patientName} — {photo.conditionTitle}
-                {photo.infectionAlert && (
-                  <span className="ml-2 rounded bg-danger-soft px-1.5 py-0.5 font-semibold text-danger text-xs">
-                    {INFECTION_LEVEL_LABELS[photo.infectionAlert] ??
-                      photo.infectionAlert}
-                  </span>
-                )}
-                {photo.latestScore && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="link"
-                        className={`ml-2 h-auto rounded px-1.5 py-0.5 font-semibold text-xs no-underline hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-ink focus-visible:outline-offset-2 ${scoreBadgeClassName(photo.latestScore)}`}
-                      >
-                        {photo.latestScore.kind === 'push' ? 'PUSH' : 'DET'}{' '}
-                        {photo.latestScore.value}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {photo.latestScore.kind === 'push'
-                        ? 'PUSH — Pressure Ulcer Scale for Healing: escala de cicatrização de lesão por pressão'
-                        : 'DET — índice Débito/Exsudato/Tecido da avaliação de estomia'}
-                    </TooltipContent>
-                  </Tooltip>
-                )}
-              </p>
-              <p className="truncate text-ink-2 text-xs">
-                {photo.patientNote ?? 'sem observação'} ·{' '}
-                {formatDate(photo.createdAt)} ·{' '}
-                <span
-                  className={
-                    photo.waitingHours >= TRIAGE_ATTENTION_HOURS
-                      ? 'font-semibold text-danger'
-                      : undefined
-                  }
-                >
-                  aguardando há {photo.waitingHours}h
-                </span>
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="link"
-              disabled={submittingId === photo.id}
-              onClick={(event) =>
-                askConfirmation(photo, 'reviewed', event.currentTarget)
-              }
-              className="h-auto min-h-11 min-w-11 p-0 text-danger"
-            >
-              {submittingId === photo.id ? 'Enviando…' : 'Ok, manter plano'}
-            </Button>
-            <Button
-              type="button"
-              variant="link"
-              disabled={submittingId === photo.id}
-              onClick={(event) =>
-                askConfirmation(photo, 'escalated', event.currentTarget)
-              }
-              className="h-auto min-h-11 min-w-11 p-0 text-success"
-            >
-              {submittingId === photo.id ? 'Enviando…' : 'Antecipar retorno'}
-            </Button>
-          </li>
+            photo={photo}
+            submitting={submittingId === photo.id}
+            onPreview={setPreviewPhoto}
+            onDecide={askConfirmation}
+          />
         ))}
       </ul>
       <AlertDialog

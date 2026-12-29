@@ -32,6 +32,24 @@ const readError = async (response: Response, fallback: string) => {
   return payload?.error ?? fallback;
 };
 
+/** Envia o arquivo e devolve a URL nova; lança com a mensagem do servidor se falhar. */
+const uploadImage = async (
+  endpoint: string,
+  file: File,
+  failureMessage: string,
+): Promise<string | null> => {
+  const body = new FormData();
+  body.append('file', file);
+  const response = await fetch(endpoint, { method: 'POST', body });
+  if (!response.ok) {
+    throw new Error(await readError(response, failureMessage));
+  }
+  const payload = (await response.json()) as {
+    data: { logoUrl?: string; avatarUrl?: string };
+  };
+  return payload.data.logoUrl ?? payload.data.avatarUrl ?? null;
+};
+
 /**
  * Envio e remoção de logo ou avatar (#427). `fetch` cru: `apiFetch` fixa
  * `Content-Type: application/json`, que quebra o multipart. O erro do servidor
@@ -57,16 +75,7 @@ export function IdentityImageField({
     setBusy(true);
     setError(null);
     try {
-      const body = new FormData();
-      body.append('file', file);
-      const response = await fetch(endpoint, { method: 'POST', body });
-      if (!response.ok) {
-        throw new Error(await readError(response, `Erro ao enviar a ${noun}`));
-      }
-      const payload = (await response.json()) as {
-        data: { logoUrl?: string; avatarUrl?: string };
-      };
-      onChanged(payload.data.logoUrl ?? payload.data.avatarUrl ?? null);
+      onChanged(await uploadImage(endpoint, file, `Erro ao enviar a ${noun}`));
     } catch (err) {
       setError(err instanceof Error ? err.message : `Erro ao enviar a ${noun}`);
     } finally {
