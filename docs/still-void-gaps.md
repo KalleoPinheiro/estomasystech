@@ -47,12 +47,15 @@ Conferida contra `dist/style.css` da `@still-void/ui@3.6.1`. O workaround mora e
 
 **Lacuna.** A `3.6.0` dá 44px de toque à marca (`.sv-logo`), aos links do rodapé e ao novo `.sv-link`
 (`TextLink`), além do que a `3.5.1` já cobria. Os links do app são `next/link` sem classe da lib: "Ver
-agenda", "Prontuário" e os links de documento medem a altura da linha (~20px).
+agenda", "Prontuário" e os links de documento medem a altura da linha (~20px). O link do menu da
+equipe usa `.sv-header__link`, que só chega a 44px no menu suspenso do cabeçalho da lib: na gaveta do
+`Sidebar` ele fica com 24px (DEV-249).
 
 **Workaround local.** Em `(width < 64rem), (pointer: coarse)`, todo `a[href]` dentro de `main` (telas da
-equipe) e de `.portal-shell` ganha `min-height`/`min-width` de
+equipe), de `.portal-shell` e da navegação em `.sv-app-sidebar` ganha `min-height`/`min-width` de
 `calc(var(--sv-space-10) + var(--sv-space-1))` (44px) e vira `inline-flex`. Desktop com mouse fica
-como está. Provado por [e2e/alvos-de-toque-tablet.spec.ts](../e2e/alvos-de-toque-tablet.spec.ts).
+como está. Provado por [e2e/alvos-de-toque-tablet.spec.ts](../e2e/alvos-de-toque-tablet.spec.ts) e
+[e2e/telas-estreitas-sem-corte.spec.ts](../e2e/telas-estreitas-sem-corte.spec.ts).
 
 **Por que fica na 3.6.1.** Só `.sv-link` recebe a regra, e ela também muda cor, sublinhado e altura no
 desktop: trocar os links do app por `TextLink asChild` é mudança visual, decisão do dono.
