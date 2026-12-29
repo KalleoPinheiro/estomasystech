@@ -2,7 +2,7 @@
 
 **Purpose**: Turn verification failures into reusable, project-local guidance that actually changes future behavior - without the lessons file rotting into a dead log.
 
-**The split that keeps it alive**: the agent (you) supplies *judgment* - read the failure, phrase the lesson, cite its grounding. The script `scripts/lessons.py` owns everything *mechanical* - IDs, recurrence counting across distinct features, candidate→confirmed promotion, pruning, demotion, and rendering. Hand-kept bookkeeping is exactly what rots, so it is not your job; the script's job.
+**The split that keeps it alive**: the agent (you) supplies *judgment* - read the failure, phrase the lesson, cite its grounding. The script `scripts/lessons.py` owns everything *mechanical* - IDs, recurrence counting across distinct features, candidate→confirmed promotion, listing stale candidates, demotion, and rendering. Hand-kept bookkeeping is exactly what rots, so it is not your job; the script's job.
 
 **What feeds it**: only the findings the Verifier writes to `.specs/features/[feature]/verification.md` ([validate.md](validate.md)). No signal → no lesson. This is the hard gate: a lesson with no grounding in a real verification outcome is an opinion, and the script refuses it.
 
@@ -77,6 +77,21 @@ python3 <skill-dir>/scripts/lessons.py penalize --id L-NNN
 
 Two penalties quarantine it. Use sparingly and only on real repeats.
 
+### Prune - only on request
+
+`add` and `list` never delete a lesson, however old. Pruning is its own command, and it asks for confirmation through a flag, not a prompt, because agents run without a terminal:
+
+```bash
+# List the candidates seen in fewer than `promote_threshold` features and idle for more than `window_days`.
+# Writes nothing (`prune` with no flag does the same):
+python3 <skill-dir>/scripts/lessons.py prune --dry-run
+
+# Delete the candidates that are stale at this moment, printing each one:
+python3 <skill-dir>/scripts/lessons.py prune --yes
+```
+
+Run `--yes` only when the user asked for the cleanup, after showing them the list.
+
 ---
 
 ## READ - load lessons (runs at Specify and Design)
@@ -100,7 +115,7 @@ Apply the returned lessons as guidance while writing the spec / design. Do **not
 
 ## Fallback when code execution is unavailable
 
-Some harnesses cannot run Python. Only then: maintain `.specs/LESSONS.md` by hand, following the exact same rules - grounded entries only, candidate→confirmed after 2 distinct features, prune stale candidates. **This path is degraded**: hand bookkeeping is the failure mode this layer exists to avoid, so prefer the script wherever a code tool exists. State once in chat that you are in the no-script fallback so the user knows accounting is best-effort.
+Some harnesses cannot run Python. Only then: maintain `.specs/LESSONS.md` by hand, following the exact same rules - grounded entries only, candidate→confirmed after 2 distinct features, no deletion of stale candidates unless the user asks. **This path is degraded**: hand bookkeeping is the failure mode this layer exists to avoid, so prefer the script wherever a code tool exists. State once in chat that you are in the no-script fallback so the user knows accounting is best-effort.
 
 ---
 
