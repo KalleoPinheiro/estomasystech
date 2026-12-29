@@ -18,6 +18,7 @@ const fluxo: Fluxo = {
     const cartao = conteudo.getByRole('listitem').filter({ hasText: 'Úlcera venosa perna E' });
     await cartao.getByRole('button', { name: 'Ver avaliações' }).click();
     await expect(cartao.getByRole('table')).toBeVisible();
+    await expect(cartao.getByRole('img', { name: 'Gráfico de evolução da condição' })).toBeVisible();
     await print('condicao-aberta');
     await cartao.getByRole('button', { name: '+ Avaliação' }).click();
     const avaliacao = page.getByRole('dialog', { name: /Avaliação — / });
