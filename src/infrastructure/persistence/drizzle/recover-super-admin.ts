@@ -299,6 +299,20 @@ function reportResult(
   );
 }
 
+const errorText = (error: unknown): string =>
+  String(error instanceof Error ? error.stack : error);
+
+/** Falha depois de o banco abrir: `2` pré-condição, `1` transação desfeita. */
+function reportFailure(error: unknown, err: (line: string) => void): number {
+  if (error instanceof RecoveryPreconditionError) {
+    err(error.message);
+    return 2;
+  }
+  err(ROLLED_BACK_MESSAGE);
+  err(errorText(error));
+  return 1;
+}
+
 /**
  * Linha de comando: `0` aplicado ou simulado, `2` uso ou pré-condição
  * (nada gravado), `1` falha inesperada — banco não abriu (nenhuma transação
@@ -325,7 +339,7 @@ export async function runRecoverSuperAdminCli(
     db = await deps.openDb();
   } catch (error) {
     deps.err(DB_CONNECTION_FAILED_MESSAGE);
-    deps.err(String(error instanceof Error ? error.stack : error));
+    deps.err(errorText(error));
     return 1;
   }
   try {
@@ -338,12 +352,6 @@ export async function runRecoverSuperAdminCli(
     reportResult(result, deps.out);
     return 0;
   } catch (error) {
-    if (error instanceof RecoveryPreconditionError) {
-      deps.err(error.message);
-      return 2;
-    }
-    deps.err(ROLLED_BACK_MESSAGE);
-    deps.err(String(error instanceof Error ? error.stack : error));
-    return 1;
+    return reportFailure(error, deps.err);
   }
 }

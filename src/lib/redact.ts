@@ -145,6 +145,13 @@ function isDevAuthLink(key: string, value: unknown): boolean {
   );
 }
 
+/** Função e símbolo não vão ao log; o resto do que não é objeto sai como está. */
+const redactPrimitive = (value: unknown): unknown =>
+  typeof value === 'function' || typeof value === 'symbol' ? undefined : value;
+
+const isBinary = (value: object): boolean =>
+  ArrayBuffer.isView(value) || value instanceof ArrayBuffer;
+
 /**
  * Valor pronto para ir ao log: campo sensível vira `[redigido]`, texto passa
  * por `scrubText`, objeto e lista são percorridos (profundidade e tamanho
@@ -158,13 +165,9 @@ export function redactValue(
   if (typeof value === 'string') return scrubText(value);
   if (value instanceof Date) return value.toISOString();
   if (typeof value !== 'object' || value === null) {
-    return typeof value === 'function' || typeof value === 'symbol'
-      ? undefined
-      : value;
+    return redactPrimitive(value);
   }
-  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) {
-    return '[binário]';
-  }
+  if (isBinary(value)) return '[binário]';
   if (seen.has(value)) return '[circular]';
   if (depth >= MAX_DEPTH) return '[profundo]';
   seen.add(value);
@@ -190,6 +193,21 @@ function redactObject(
   return redactFields(value as Record<string, unknown>, seen, depth + 1);
 }
 
+function redactField(
+  key: string,
+  value: unknown,
+  seen: WeakSet<object>,
+  depth: number,
+): unknown {
+  if (PASSTHROUGH_KEYS.has(normalizeKey(key)) || isDevAuthLink(key, value)) {
+    return value;
+  }
+  if (isSensitiveKey(key)) {
+    return value === null || value === undefined ? value : REDACTED;
+  }
+  return redactValue(value, seen, depth);
+}
+
 /** Campos de log com a regra de `redactValue` aplicada chave a chave. */
 export function redactFields(
   fields: Record<string, unknown>,
@@ -198,13 +216,7 @@ export function redactFields(
 ): Record<string, unknown> {
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields).slice(0, MAX_ITEMS)) {
-    if (PASSTHROUGH_KEYS.has(normalizeKey(key)) || isDevAuthLink(key, value)) {
-      clean[key] = value;
-    } else if (isSensitiveKey(key)) {
-      clean[key] = value === null || value === undefined ? value : REDACTED;
-    } else {
-      clean[key] = redactValue(value, seen, depth);
-    }
+    clean[key] = redactField(key, value, seen, depth);
   }
   return clean;
 }

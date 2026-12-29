@@ -79,6 +79,22 @@ interface AccessLinkResult {
   inviteUrl: string | null;
 }
 
+type AccessLinkPath = 'resend-invite' | 'reset-link';
+
+/** Aviso de link que saiu por e-mail. */
+const LINK_SENT_NOTICE: Record<AccessLinkPath, (email: string) => string> = {
+  'resend-invite': (email) => `Convite reenviado para ${email}.`,
+  'reset-link': (email) => `Link de redefinição enviado para ${email}.`,
+};
+
+const manualLinkFor = (
+  email: string,
+  inviteUrl: string | null,
+): ManualLink | null => (inviteUrl ? { email, url: inviteUrl } : null);
+
+const errorMessageOf = (err: unknown, fallback: string): string =>
+  err instanceof Error ? err.message : fallback;
+
 export function AccountsSection() {
   const { toast } = useToast();
   const {
@@ -128,8 +144,7 @@ export function AccountsSection() {
       });
       refresh();
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro ao atualizar conta';
+      const message = errorMessageOf(err, 'Erro ao atualizar conta');
       setActionError(message);
       toast({ description: message, variant: 'danger' });
     }
@@ -146,10 +161,7 @@ export function AccountsSection() {
       setActionNotice(notice);
       toast({ description: notice, variant: 'success' });
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Erro ao redefinir o segundo fator';
+      const message = errorMessageOf(err, 'Erro ao redefinir o segundo fator');
       setActionNotice(null);
       setActionError(message);
       toast({ description: message, variant: 'danger' });
@@ -157,25 +169,15 @@ export function AccountsSection() {
   };
 
   /** Reenvio do convite e link de redefinição: mesma resposta, mesmo tratamento. */
-  const issueLink = async (
-    account: UserAccountDto,
-    path: 'resend-invite' | 'reset-link',
-  ) => {
+  const issueLink = async (account: UserAccountDto, path: AccessLinkPath) => {
     try {
       const result = await apiFetch<AccessLinkResult>(
         `/api/accounts/${account.id}/${path}`,
         { method: 'POST' },
       );
       setActionError(null);
-      setManualLink(
-        result.inviteUrl
-          ? { email: account.email, url: result.inviteUrl }
-          : null,
-      );
-      const sentNotice =
-        path === 'resend-invite'
-          ? `Convite reenviado para ${account.email}.`
-          : `Link de redefinição enviado para ${account.email}.`;
+      setManualLink(manualLinkFor(account.email, result.inviteUrl));
+      const sentNotice = LINK_SENT_NOTICE[path](account.email);
       setActionNotice(result.delivered ? sentNotice : null);
       toast({
         description: result.delivered
@@ -184,8 +186,7 @@ export function AccountsSection() {
         variant: result.delivered ? 'success' : 'warning',
       });
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro ao gerar o link';
+      const message = errorMessageOf(err, 'Erro ao gerar o link');
       setActionNotice(null);
       setActionError(message);
       toast({ description: message, variant: 'danger' });
@@ -240,7 +241,7 @@ export function AccountsSection() {
                 ...current,
                 { email, ...account } as UserAccountDto,
               ]);
-              setManualLink(inviteUrl ? { email, url: inviteUrl } : null);
+              setManualLink(manualLinkFor(email, inviteUrl));
               setActionNotice(null);
               toast({ description: 'Conta criada', variant: 'success' });
               refresh();
@@ -489,6 +490,18 @@ function missingLinkMessage(
   return null;
 }
 
+/** Vínculo da conta de portal; ausente (undefined) nas contas da equipe. */
+const portalLinkFields = (
+  role: AccountRole,
+  recordId: string,
+  guardianAuthorized: boolean,
+) => ({
+  patientId: role === 'patient' ? recordId : undefined,
+  partnerId: role === 'partner' ? recordId : undefined,
+  guardianId: role === 'guardian' ? recordId : undefined,
+  guardianAuthorization: role === 'guardian' ? guardianAuthorized : undefined,
+});
+
 function AccountForm({
   professionals,
   emailChannel,
@@ -540,19 +553,13 @@ function AccountForm({
             email,
             role,
             professionalId: professionalId || null,
-            // Só nas contas de portal; ausentes (undefined) nas demais.
-            patientId: role === 'patient' ? recordId : undefined,
-            partnerId: role === 'partner' ? recordId : undefined,
-            guardianId: role === 'guardian' ? recordId : undefined,
-            guardianAuthorization:
-              role === 'guardian' ? guardianAuthorized : undefined,
+            ...portalLinkFields(role, recordId, guardianAuthorized),
           }),
         },
       );
       onSaved(created);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro ao criar conta';
+      const message = errorMessageOf(err, 'Erro ao criar conta');
       setError(message);
       toast({ description: message, variant: 'danger' });
     } finally {

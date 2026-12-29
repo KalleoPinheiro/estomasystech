@@ -1,7 +1,7 @@
 # Passivo de complexidade cognitiva (#731)
 
 Medido em 2026-11-14 na `release/v0.7.0` (ae82b7c) com `complexity/noExcessiveCognitiveComplexity`
-(máximo 10). Eram **71 funções em 56 arquivos de `src/`** acima de 10 (maior: 35); **3 arquivos de `financeiro`**, **4 de `equipe-parceiros`**, **5 de `portal`**, **1 de `relatorios`**, **10 de `agenda`**, **9 compartilhados** e **15 de `pacientes-prontuario`** pagos (restam **9 arquivos**, todos de `acesso`). O `biome.json` liga a regra
+(máximo 10). Eram **71 funções em 56 arquivos de `src/`** acima de 10 (maior: 35); **3 arquivos de `financeiro`**, **4 de `equipe-parceiros`**, **5 de `portal`**, **1 de `relatorios`**, **10 de `agenda`**, **9 compartilhados**, **15 de `pacientes-prontuario`** e **8 de `acesso`** pagos (resta **1 arquivo**, de `acesso`). O `biome.json` liga a regra
 como `error` em todo `src/`; os arquivos abaixo ficam em `warn` numa lista de `overrides`, sem `biome-ignore`.
 `tests/**` fica fora da regra, como já está a regra de linhas.
 
@@ -15,12 +15,4 @@ Nunca acrescente arquivo à lista para fazer o lint passar: código novo nasce �
 
 | Complexidade máx. | Arquivo |
 | ---: | --- |
-| 29 | `src/app/api/accounts/route.ts` |
-| 17 | `src/app/(staff)/configuracoes/accounts-section.tsx` |
-| 15 | `src/application/auth/create-account.ts` |
-| 13 | `src/app/(staff)/configuracoes/calendar-integration-section.tsx` |
-| 13 | `src/app/plataforma/clinicas/[id]/clinic-admins-section.tsx` |
-| 11 | `src/app/(staff)/auditoria/page.tsx` |
-| 11 | `src/infrastructure/persistence/drizzle/recover-super-admin.ts` |
 | 11 | `src/lib/auth/session.ts` |
-| 11 | `src/lib/redact.ts` |

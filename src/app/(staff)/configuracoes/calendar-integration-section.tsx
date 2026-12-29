@@ -31,6 +31,66 @@ const CALENDAR_ERROR_MESSAGES: Record<string, string> = {
 const GENERIC_CALENDAR_ERROR =
   'Não foi possível conectar o Google Agenda. Tente novamente.';
 
+/** Aviso do retorno do OAuth; `null` quando `?calendar=` não é um resultado conhecido. */
+function calendarResultToast(
+  calendar: string,
+  reason: string | null,
+): { description: string; variant: 'success' | 'danger' } | null {
+  if (calendar === 'conectado') {
+    return {
+      description: 'Google Agenda conectado com sucesso',
+      variant: 'success',
+    };
+  }
+  if (calendar !== 'erro') return null;
+  return {
+    description: reason
+      ? (CALENDAR_ERROR_MESSAGES[reason] ?? GENERIC_CALENDAR_ERROR)
+      : GENERIC_CALENDAR_ERROR,
+    variant: 'danger',
+  };
+}
+
+function ConnectionStatus({ data }: { data: CalendarIntegrationStatusDto }) {
+  return (
+    <p className="mb-4 text-ink-2 text-sm">
+      {data.connected && data.email && data.connectedAt
+        ? `Conectado como ${data.email} em ${formatDateTime(data.connectedAt)}.`
+        : 'Nenhuma conta conectada.'}
+    </p>
+  );
+}
+
+function ConnectAction({
+  data,
+}: {
+  data: CalendarIntegrationStatusDto | null;
+}) {
+  const label = data?.connected
+    ? 'Reconectar Google Agenda'
+    : 'Conectar Google Agenda';
+  if (data && !data.configured) {
+    return (
+      <>
+        <Button type="button" variant="accent" disabled>
+          {label}
+        </Button>
+        <p className="mt-2 text-ink-3 text-sm">
+          {CALENDAR_ERROR_MESSAGES.nao_configurado}
+        </p>
+      </>
+    );
+  }
+  return (
+    <a
+      href="/api/integrations/google-calendar"
+      className="text-accent-ink text-sm hover:underline"
+    >
+      {label}
+    </a>
+  );
+}
+
 /**
  * Status real da conexão (issue #124) — antes disso a única forma de saber
  * se funcionou era consultar `google_accounts` direto no banco. O toast de
@@ -53,19 +113,8 @@ export function CalendarIntegrationSection() {
     if (notifiedKey.current === key) return;
     notifiedKey.current = key;
 
-    if (calendarParam === 'conectado') {
-      toast({
-        description: 'Google Agenda conectado com sucesso',
-        variant: 'success',
-      });
-    } else if (calendarParam === 'erro') {
-      toast({
-        description: reasonParam
-          ? (CALENDAR_ERROR_MESSAGES[reasonParam] ?? GENERIC_CALENDAR_ERROR)
-          : GENERIC_CALENDAR_ERROR,
-        variant: 'danger',
-      });
-    }
+    const result = calendarResultToast(calendarParam, reasonParam);
+    if (result) toast(result);
   }, [calendarParam, reasonParam, toast]);
 
   return (
@@ -77,34 +126,8 @@ export function CalendarIntegrationSection() {
       </p>
       {error && <ErrorAlert message={error} />}
       {!error && isLoading && <LoadingIndicator />}
-      {!error && !isLoading && data && (
-        <p className="mb-4 text-ink-2 text-sm">
-          {data.connected && data.email && data.connectedAt
-            ? `Conectado como ${data.email} em ${formatDateTime(data.connectedAt)}.`
-            : 'Nenhuma conta conectada.'}
-        </p>
-      )}
-      {data && !data.configured ? (
-        <>
-          <Button type="button" variant="accent" disabled>
-            {data.connected
-              ? 'Reconectar Google Agenda'
-              : 'Conectar Google Agenda'}
-          </Button>
-          <p className="mt-2 text-ink-3 text-sm">
-            {CALENDAR_ERROR_MESSAGES.nao_configurado}
-          </p>
-        </>
-      ) : (
-        <a
-          href="/api/integrations/google-calendar"
-          className="text-accent-ink text-sm hover:underline"
-        >
-          {data?.connected
-            ? 'Reconectar Google Agenda'
-            : 'Conectar Google Agenda'}
-        </a>
-      )}
+      {!error && !isLoading && data && <ConnectionStatus data={data} />}
+      <ConnectAction data={data} />
     </Card>
   );
 }

@@ -98,17 +98,7 @@
       }
     },
     {
-      "includes": [
-        "src/app/(staff)/auditoria/page.tsx",
-        "src/app/(staff)/configuracoes/accounts-section.tsx",
-        "src/app/(staff)/configuracoes/calendar-integration-section.tsx",
-        "src/app/api/accounts/route.ts",
-        "src/app/plataforma/clinicas/\\[id\\]/clinic-admins-section.tsx",
-        "src/application/auth/create-account.ts",
-        "src/infrastructure/persistence/drizzle/recover-super-admin.ts",
-        "src/lib/auth/session.ts",
-        "src/lib/redact.ts"
-      ],
+      "includes": ["src/lib/auth/session.ts"],
       "linter": {
         "rules": {
           "complexity": {
