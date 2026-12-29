@@ -20,7 +20,8 @@ Commands:
   add        Record a grounded lesson from a verification signal.
   list       Print lessons (default: confirmed) for loading at Plan/Checks.
   penalize   Mark a confirmed lesson as having failed when applied (-> quarantine).
-  prune      Drop stale uncorroborated candidates (also runs automatically on add/list).
+  prune      List stale uncorroborated candidates; deletes them only with --yes.
+             No other command ever deletes a lesson.
   status     Print counts (used by the self-check in verify.md).
   init       Create empty store + rendered file.
   selftest   Run stdlib regressions (normalization).
@@ -147,22 +148,18 @@ def _key(signal, text):
     return signal + "::" + _norm(text)
 
 
-def _auto_prune(data):
-    """Drop candidates that never recurred within the window. Mutates data."""
+def _stale_candidates(data):
+    """Candidates that never recurred within the window. Reads only: the caller decides."""
     threshold = data["promote_threshold"]
     window = data["window_days"]
     now = _dt.datetime.now(_dt.timezone.utc)
-    kept = []
-    dropped = []
+    stale = []
     for l in data["lessons"]:
         if l["status"] == "candidate" and l["recurrence"] < threshold:
             age_days = (now - _parse_date(l.get("last_seen", l.get("created", _now())))).days
             if age_days > window:
-                dropped.append(l["id"])
-                continue
-        kept.append(l)
-    data["lessons"] = kept
-    return dropped
+                stale.append(l)
+    return stale
 
 
 def _find(data, signal, text):
@@ -261,7 +258,6 @@ def cmd_add(root, args):
         return 2
 
     data = _load(root)
-    _auto_prune(data)
     existing = _find(data, signal, text)
     now = _now()
 
@@ -327,8 +323,6 @@ def cmd_penalize(root, args):
 
 def cmd_list(root, args):
     data = _load(root)
-    if _auto_prune(data):
-        _save(root, data)
     want = args.status
     q = (args.query or "").lower().strip()
     scope = (args.scope or "").lower().strip()
@@ -352,9 +346,21 @@ def cmd_list(root, args):
 
 def cmd_prune(root, args):
     data = _load(root)
-    dropped = _auto_prune(data)
-    _save(root, data)
-    print(f"Pruned {len(dropped)} stale candidate(s): {', '.join(dropped) if dropped else '-'}")
+    stale = _stale_candidates(data)
+    if not stale:
+        print("No stale candidates. Nothing to prune.")
+        return 0
+    ids = {l["id"] for l in stale}
+    if args.yes:
+        data["lessons"] = [l for l in data["lessons"] if l["id"] not in ids]
+        _save(root, data)
+        print(f"Pruned {len(stale)} stale candidate(s):")
+    else:
+        print(f"{len(stale)} stale candidate(s) would be pruned:")
+    for l in stale:
+        print(f"{l['id']} (last seen {l.get('last_seen', '-')}): {l['text']}")
+    if not args.yes:
+        print("Nothing was deleted. To delete the lessons above, run: prune --yes")
     return 0
 
 
@@ -394,7 +400,10 @@ def main(argv=None):
     sp.add_argument("--scope", default="", help="Substring filter on scope")
     sp.set_defaults(fn=cmd_list)
 
-    sp = sub.add_parser("prune", help="Drop stale uncorroborated candidates")
+    sp = sub.add_parser("prune", help="List stale uncorroborated candidates; delete them only with --yes")
+    mode = sp.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="List what would be deleted (same as no flag)")
+    mode.add_argument("--yes", action="store_true", help="Confirm: delete the listed candidates")
     sp.set_defaults(fn=cmd_prune)
 
     sp = sub.add_parser("status", help="Print counts")

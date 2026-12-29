@@ -82,6 +82,9 @@ const nextConfig: NextConfig = {
   // intercepta cliques em elementos reais ali embaixo (ex.: botão "Sair" da
   // sidebar) — atrapalha o Playwright em modo dev sem existir em produção.
   devIndicators: false,
+  // DEV-245: o dev só aceita `localhost` por padrão. Aberto por 127.0.0.1, o websocket do HMR é
+  // recusado, a página não hidrata e o cliente recarrega em ciclo. Só vale no `next dev`.
+  allowedDevOrigins: ["127.0.0.1"],
   // ADR-069: imagem autenticada (`/api/**`) nunca passa pelo otimizador — ele busca sem
   // cookie (401) e guardaria o arquivo num cache de disco sem escopo de empresa. Só os
   // ativos públicos entram; o resto é recusado (400) mesmo que esqueçam `unoptimized`.

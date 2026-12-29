@@ -42,6 +42,7 @@ related:
 | Node.js | 24 (imagem `node:24-alpine`; 20+ funciona) | Via B, testes, scripts |
 | npm | o do Node | sem workspaces; `npm ci` no CI |
 | openssl | qualquer | gerar segredos |
+| Python | 3 (`python3` no PATH, só biblioteca padrão) | `npm test`: testes do `lessons.py` das skills |
 | RAM livre | ≥ 4 GB | `npm run build` tem pico de ~2,5 GB |
 
 ## 2. Via A — Docker Compose (recomendado)

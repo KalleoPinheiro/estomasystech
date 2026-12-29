@@ -105,15 +105,16 @@
 }
 
 /* --- Alvo de toque em tela estreita (#127, layout mobile-first) ---
-   Desde a `@still-void/ui@3.4.0`, `.sv-btn` e `.sv-field` já chegam a 44px em
-   `(width < 40rem), (pointer: coarse)` e `.sv-layout` usa `minmax(0, 1fr)`.
-   Resta o link de texto, que a lib não dimensiona. */
+   A `@still-void/ui` já dá 44px a botão, campo, aba, paginação, rótulo de caixa de
+   seleção, botão Fechar e marca (`.sv-logo`, desde a 3.6.0) em
+   `(width < 64rem), (pointer: coarse)`. Resta o link comum do `next/link`. */
 
 /* sv-gap: touch-target-size
-   Link de texto não tem alvo de toque na lib: em tela estreita ou ponteiro
-   grosso, todo `a[href]` do conteúdo (`main`) e do portal ganha 44px (a mesma
-   conta que a lib usa em `.sv-btn`). `inline-flex` porque `min-height` não se
-   aplica a elemento inline. Desktop com mouse fica como está. */
+   A lib só dimensiona `.sv-link` (`TextLink`); os links do app não usam essa classe,
+   que também muda cor e sublinhado. Em tela estreita ou ponteiro grosso, todo
+   `a[href]` do conteúdo (`main`) e do portal ganha 44px (a mesma conta que a lib usa
+   em `.sv-btn`). `inline-flex` porque `min-height` não se aplica a elemento inline.
+   Desktop com mouse fica como está. */
 @media (width < 64rem), (pointer: coarse) {
   :is(main, .portal-shell) a[href] {
     display: inline-flex;
@@ -123,64 +124,12 @@
   }
 }
 
-/* sv-gap: touch-target-size
-   O link da marca (`.sv-logo`, 24px) não tem alvo de toque na lib: abaixo de 64rem
-   ou com ponteiro grosso ganha a mesma altura de 44px (#519). Botão, campo, aba,
-   paginação, rótulo de caixa de seleção e os botões Fechar já chegam a 44px pela
-   `@still-void/ui@3.5.1`. */
-@media (width < 64rem), (pointer: coarse) {
-  .sv-logo {
-    min-height: calc(var(--sv-space-10) + var(--sv-space-1));
-  }
-}
-
 /* --- Shell mobile (#428) ---
    Sem destaque azul ao tocar e sem "puxar para atualizar" do navegador por cima
    do app. A animação reduzida já vem do Still Void (prefers-reduced-motion). */
 html {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
-}
-
-/* sv-gap: field-font-16
-   O `.sv-field` da lib usa 15px em tela estreita; o Safari do iOS dá zoom ao
-   focar campo abaixo de 16px e a tela fica deslocada. Em tela estreita ou
-   ponteiro grosso, todo campo sobe para no mínimo 1rem. */
-@media (width < 40rem), (pointer: coarse) {
-  .sv-field {
-    font-size: max(1rem, var(--sv-text-base));
-  }
-}
-
-/* sv-gap: field-date-time-width
-   O campo nativo de data e hora tem largura mínima própria. No Safari do iOS ela
-   passa de 100px e ignora o `width: 100%` do `.sv-field`: o campo invade o
-   vizinho na grade da Nova consulta e passa da tela na data de nascimento
-   (#969, #970). `min-width: 0` deixa o campo encolher até o contêiner; no iOS
-   (único com `-webkit-touch-callout`) a aparência nativa sai e o valor alinha
-   à esquerda como nos outros campos. */
-.sv-field:is(
-  [type="date"],
-  [type="time"],
-  [type="datetime-local"],
-  [type="month"]
-) {
-  min-width: 0;
-  max-width: 100%;
-}
-@supports (-webkit-touch-callout: none) {
-  .sv-field:is(
-    [type="date"],
-    [type="time"],
-    [type="datetime-local"],
-    [type="month"]
-  ) {
-    -webkit-appearance: none;
-    appearance: none;
-  }
-  .sv-field::-webkit-date-and-time-value {
-    text-align: start;
-  }
 }
 
 /* Antes da hidratação (marca em components/hydration-mark.tsx) os botões ainda
