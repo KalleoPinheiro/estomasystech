@@ -30,6 +30,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: e2e/sessao-expirada.spec.ts:48 (#1149, DEV-234, DEV-239) (e2e)
 - last seen: 2026-12-18T20:04:15Z
 
+### L-041 - Agente não devolve o resumo enquanto o gate ainda roda: espere o comando terminar e confira o exit code antes de reportar; 3 de 4 workers pararam no meio dizendo que iam aguardar o teste.
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `processo,agentes` · harmful: 0
+- features: handoff-2026
+- evidence: .specs/archive/handoff-2026.md:104 (processo,agentes)
+- last seen: 2026-12-29T17:10:06Z
+
+### L-042 - Comando em primeiro plano morre aos 10 min no shell do agente: rode em segundo plano o gate que passa disso e só reporte com o exit code conferido.
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `processo,agentes` · harmful: 0
+- features: estado-v0.4.0
+- evidence: docs/agents/estado-v0.4.0.md:113 (processo,agentes)
+- last seen: 2026-12-29T17:10:06Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
