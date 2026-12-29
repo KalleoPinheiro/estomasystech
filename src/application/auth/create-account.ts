@@ -31,6 +31,40 @@ export interface CreateAccountInput {
   guardianId?: string | null;
 }
 
+interface PortalLinkRule {
+  /** `null` quando o cadastro dono da conta não foi informado. */
+  link: Parameters<UserAccountRepository['findByPortalLink']>[0] | null;
+  missing: string;
+  taken: string;
+}
+
+/** Vínculo exigido pelo papel de portal; `null` nos papéis da equipe. */
+function portalLinkRule(input: CreateAccountInput): PortalLinkRule | null {
+  const { patientId, partnerId, guardianId } = input;
+  switch (input.role) {
+    case 'patient':
+      return {
+        link: patientId ? { patientId } : null,
+        missing: 'patientId é obrigatório para o papel paciente',
+        taken: 'Este paciente já tem acesso ao portal',
+      };
+    case 'partner':
+      return {
+        link: partnerId ? { partnerId } : null,
+        missing: 'partnerId é obrigatório para o papel parceiro',
+        taken: 'Este parceiro já tem acesso ao portal',
+      };
+    case 'guardian':
+      return {
+        link: guardianId ? { guardianId } : null,
+        missing: 'guardianId é obrigatório para o papel responsável',
+        taken: 'Este responsável já tem acesso ao portal',
+      };
+    default:
+      return null;
+  }
+}
+
 /**
  * Cadastro de conta respeitando a hierarquia de provisionamento (RBAC-07..14,
  * ADR-003): valida quem pode criar quem, e que o alvo pertence à própria
@@ -90,41 +124,11 @@ export class CreateAccount {
    * repositórios de paciente e parceiro.
    */
   private async assertPortalLink(input: CreateAccountInput): Promise<void> {
-    if (input.role === 'patient') {
-      if (!input.patientId) {
-        throw new ValidationError(
-          'patientId é obrigatório para o papel paciente',
-        );
-      }
-      if (
-        await this.accounts.findByPortalLink({ patientId: input.patientId })
-      ) {
-        throw new ValidationError('Este paciente já tem acesso ao portal');
-      }
-    }
-    if (input.role === 'partner') {
-      if (!input.partnerId) {
-        throw new ValidationError(
-          'partnerId é obrigatório para o papel parceiro',
-        );
-      }
-      if (
-        await this.accounts.findByPortalLink({ partnerId: input.partnerId })
-      ) {
-        throw new ValidationError('Este parceiro já tem acesso ao portal');
-      }
-    }
-    if (input.role === 'guardian') {
-      if (!input.guardianId) {
-        throw new ValidationError(
-          'guardianId é obrigatório para o papel responsável',
-        );
-      }
-      if (
-        await this.accounts.findByPortalLink({ guardianId: input.guardianId })
-      ) {
-        throw new ValidationError('Este responsável já tem acesso ao portal');
-      }
+    const rule = portalLinkRule(input);
+    if (!rule) return;
+    if (!rule.link) throw new ValidationError(rule.missing);
+    if (await this.accounts.findByPortalLink(rule.link)) {
+      throw new ValidationError(rule.taken);
     }
   }
 }

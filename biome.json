@@ -99,9 +99,6 @@
     },
     {
       "includes": [
-        "src/app/(staff)/auditoria/page.tsx",
-        "src/app/(staff)/configuracoes/accounts-section.tsx",
-        "src/app/(staff)/configuracoes/calendar-integration-section.tsx",
         "src/app/(staff)/majority-review-card.tsx",
         "src/app/(staff)/pacientes/\\[id\\]/care-plans-section.tsx",
         "src/app/(staff)/pacientes/\\[id\\]/condition-photos.tsx",
@@ -111,18 +108,13 @@
         "src/app/(staff)/pacientes/\\[id\\]/patient-record-client.tsx",
         "src/app/(staff)/pacientes/patient-form.tsx",
         "src/app/(staff)/pacientes/patients-client.tsx",
-        "src/app/api/accounts/route.ts",
         "src/app/api/patients/\\[id\\]/route.ts",
         "src/app/api/patients/route.ts",
         "src/app/documentos/consentimento/\\[patientId\\]/page.tsx",
         "src/app/documentos/plano-cuidados/\\[carePlanId\\]/page.tsx",
         "src/app/documentos/relatorio/\\[conditionId\\]/page.tsx",
-        "src/app/plataforma/clinicas/\\[id\\]/clinic-admins-section.tsx",
-        "src/application/auth/create-account.ts",
         "src/application/guardians/majority-review.ts",
-        "src/infrastructure/persistence/drizzle/recover-super-admin.ts",
-        "src/lib/auth/session.ts",
-        "src/lib/redact.ts"
+        "src/lib/auth/session.ts"
       ],
       "linter": {
         "rules": {

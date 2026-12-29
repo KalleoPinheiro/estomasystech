@@ -49,6 +49,23 @@ interface ManualLink {
   url: string;
 }
 
+const manualLinkFor = (
+  email: string,
+  inviteUrl: string | null | undefined,
+): ManualLink | null => (inviteUrl ? { email, url: inviteUrl } : null);
+
+/** Com link para copiar, o e-mail não saiu: o aviso troca de texto e de tom. */
+const linkToast = (
+  link: ManualLink | null,
+  text: { sent: string; notSent: string },
+) => ({
+  description: link ? text.notSent : text.sent,
+  variant: link ? ('warning' as const) : ('success' as const),
+});
+
+const errorMessageOf = (err: unknown, fallback: string): string =>
+  err instanceof Error ? err.message : fallback;
+
 const adminSituation = (admin: ClinicAdminDto) => {
   if (!admin.active) return { status: 'cancelled', label: 'Desativado' };
   return admin.passwordSet
@@ -77,17 +94,17 @@ export function ClinicAdminsSection({ clinic }: { clinic: PlatformClinicDto }) {
         method: 'PATCH',
         body: JSON.stringify({ action }),
       });
-      const link = result.inviteUrl ?? null;
-      setManualLink(link ? { email: admin.email, url: link } : null);
-      toast({
-        description: link
-          ? `O e-mail para ${admin.email} não saiu. Copie o link e envie manualmente.`
-          : ACTION_DONE[action],
-        variant: link ? 'warning' : 'success',
-      });
+      const link = manualLinkFor(admin.email, result.inviteUrl);
+      setManualLink(link);
+      toast(
+        linkToast(link, {
+          sent: ACTION_DONE[action],
+          notSent: `O e-mail para ${admin.email} não saiu. Copie o link e envie manualmente.`,
+        }),
+      );
       refresh();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Erro na ação');
+      setActionError(errorMessageOf(err, 'Erro na ação'));
     }
   };
 
@@ -316,17 +333,17 @@ function InviteAdminForm({
         method: 'POST',
         body: JSON.stringify({ email }),
       });
-      const link = created.inviteUrl ?? null;
-      toast({
-        description: link
-          ? `Admin criado. O e-mail para ${created.email} não saiu: copie o link e envie manualmente.`
-          : `Convite enviado para ${created.email}`,
-        variant: link ? 'warning' : 'success',
-      });
+      const link = manualLinkFor(created.email, created.inviteUrl);
+      toast(
+        linkToast(link, {
+          sent: `Convite enviado para ${created.email}`,
+          notSent: `Admin criado. O e-mail para ${created.email} não saiu: copie o link e envie manualmente.`,
+        }),
+      );
       setEmail('');
-      onInvited(link ? { email: created.email, url: link } : null);
+      onInvited(link);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao convidar admin');
+      setError(errorMessageOf(err, 'Erro ao convidar admin'));
     } finally {
       setSaving(false);
     }

@@ -39,6 +39,65 @@ const createSchema = z
     path: ['professionalId'],
   });
 
+type CreateAccountBody = z.infer<typeof createSchema>;
+type Repositories = Awaited<ReturnType<typeof getRepositories>>;
+
+/** Menor não tem conta própria: quem acessa é o representante (#372). */
+async function assertPatientCanHaveAccount(
+  patients: Repositories['patients'],
+  patientId: string,
+): Promise<void> {
+  const patient = await patients.findById(patientId);
+  if (!patient) {
+    throw new ValidationError('Paciente vinculado não encontrado');
+  }
+  if (patient.isMinorOn()) {
+    throw new ValidationError(MINOR_PATIENT_ACCOUNT_MESSAGE);
+  }
+}
+
+/**
+ * Vínculos da conta, nesta ordem: profissional, paciente, parceiro e
+ * responsável. Repositórios escopados à empresa-alvo: cadastro de outra
+ * empresa não é encontrado — mesma resposta de um id inexistente.
+ */
+async function assertLinkedRecords(
+  { professionals, patients, partners, guardians }: Repositories,
+  body: CreateAccountBody,
+): Promise<void> {
+  if (
+    body.professionalId &&
+    !(await professionals.findById(body.professionalId))
+  ) {
+    throw new ValidationError('Profissional vinculado não encontrado');
+  }
+  if (body.role === 'patient' && body.patientId) {
+    await assertPatientCanHaveAccount(patients, body.patientId);
+  }
+  if (
+    body.role === 'partner' &&
+    body.partnerId &&
+    !(await partners.findById(body.partnerId))
+  ) {
+    throw new ValidationError('Parceiro vinculado não encontrado');
+  }
+  if (body.role === 'guardian') {
+    await assertCanGrantGuardianAccess(
+      { guardians, patients },
+      body.guardianId,
+      body.guardianAuthorization === true,
+    );
+  }
+}
+
+/** Vínculo ausente vira `null` na conta. */
+const linkIds = (body: CreateAccountBody) => ({
+  professionalId: body.professionalId ?? null,
+  patientId: body.patientId ?? null,
+  partnerId: body.partnerId ?? null,
+  guardianId: body.guardianId ?? null,
+});
+
 export async function GET(request: NextRequest) {
   const guard = requireStaffSession(request);
   if (!guard.ok) return guard.response;
@@ -65,56 +124,16 @@ export async function POST(request: NextRequest) {
     };
 
     const services = await getRepositories(clinicScope(targetClinicId));
-    const {
-      userAccounts,
-      professionals,
-      patients,
-      partners,
-      guardians,
-      auditEvents,
-    } = services;
+    const { userAccounts, auditEvents } = services;
 
-    if (body.professionalId) {
-      const professional = await professionals.findById(body.professionalId);
-      if (!professional) {
-        throw new ValidationError('Profissional vinculado não encontrado');
-      }
-    }
-    // Repositórios escopados à empresa-alvo: cadastro de outra empresa não é
-    // encontrado — mesma resposta de um id inexistente.
-    if (body.role === 'patient' && body.patientId) {
-      const patient = await patients.findById(body.patientId);
-      if (!patient) {
-        throw new ValidationError('Paciente vinculado não encontrado');
-      }
-      // Menor não tem conta própria: quem acessa é o representante (#372).
-      if (patient.isMinorOn()) {
-        throw new ValidationError(MINOR_PATIENT_ACCOUNT_MESSAGE);
-      }
-    }
-    if (body.role === 'partner' && body.partnerId) {
-      if (!(await partners.findById(body.partnerId))) {
-        throw new ValidationError('Parceiro vinculado não encontrado');
-      }
-    }
-
-    if (body.role === 'guardian') {
-      await assertCanGrantGuardianAccess(
-        { guardians, patients },
-        body.guardianId,
-        body.guardianAuthorization === true,
-      );
-    }
+    await assertLinkedRecords(services, body);
 
     const account = await new CreateAccount(userAccounts).execute(actor, {
       email: body.email,
       passwordHash: UNSET_PASSWORD_HASH,
       role: body.role,
       clinicId: targetClinicId,
-      professionalId: body.professionalId ?? null,
-      patientId: body.patientId ?? null,
-      partnerId: body.partnerId ?? null,
-      guardianId: body.guardianId ?? null,
+      ...linkIds(body),
     });
     const { delivered, inviteUrl } = await sendInvite(services, account);
     const audit = {
