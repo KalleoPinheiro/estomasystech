@@ -153,6 +153,12 @@ const NAME_CHAR = /[A-Za-z0-9_:.-]/;
 const FRAGMENT_REF = /^#[A-Za-z_][\w.:-]*$/;
 const URL_FRAGMENT = /^url\(\s*(['"]?)#[A-Za-z_][\w.:-]*\1\s*\)$/;
 
+/** Declarações de namespace aceitas, cada uma só com o seu valor oficial. */
+const NAMESPACE_ATTRIBUTES = new Map([
+  ['xmlns', SVG_NS],
+  ['xmlns:xlink', XLINK_NS],
+]);
+
 const reject = (reason: string): never => {
   throw new ValidationError(`SVG não aceito: ${reason}`);
 };
@@ -281,6 +287,20 @@ class Cursor {
   }
 }
 
+/** Consome `=` e o valor entre aspas; devolve o texto ainda sem decodificar. */
+function readAttributeValue(cursor: Cursor): string {
+  cursor.skipSpace();
+  if (cursor.text[cursor.position] !== '=') reject('atributo sem valor');
+  cursor.position += 1;
+  cursor.skipSpace();
+  const quote = cursor.text[cursor.position];
+  if (quote !== '"' && quote !== "'") reject('atributo sem aspas');
+  cursor.position += 1;
+  const raw = cursor.skipPast(quote as string, 'valor de atributo');
+  if (raw.includes('<')) reject('"<" dentro de valor de atributo');
+  return raw;
+}
+
 function readAttributes(cursor: Cursor): {
   attributes: [string, string][];
   selfClosing: boolean;
@@ -298,15 +318,7 @@ function readAttributes(cursor: Cursor): {
       return { attributes, selfClosing: false };
     }
     const name = cursor.readName();
-    cursor.skipSpace();
-    if (cursor.text[cursor.position] !== '=') reject('atributo sem valor');
-    cursor.position += 1;
-    cursor.skipSpace();
-    const quote = cursor.text[cursor.position];
-    if (quote !== '"' && quote !== "'") reject('atributo sem aspas');
-    cursor.position += 1;
-    const raw = cursor.skipPast(quote as string, 'valor de atributo');
-    if (raw.includes('<')) reject('"<" dentro de valor de atributo');
+    const raw = readAttributeValue(cursor);
     if (seen.has(name)) reject(`atributo ${name} repetido`);
     seen.add(name);
     attributes.push([name, decodeEntities(raw)]);
@@ -320,6 +332,10 @@ function readText(cursor: Cursor): string {
   cursor.position = stop;
   return decodeEntities(raw);
 }
+
+/** Comentário, CDATA, instrução de processamento ou declaração. */
+const atSpecialMarkup = (cursor: Cursor): boolean =>
+  cursor.startsWith('<!') || cursor.startsWith('<?');
 
 /** Consome marcação que não vira elemento; devolve texto de CDATA ou `null`. */
 function readSpecial(cursor: Cursor): string | null {
@@ -346,6 +362,26 @@ function readSpecial(cursor: Cursor): string | null {
   return null;
 }
 
+function readClosingTag(cursor: Cursor, name: string): void {
+  cursor.position += 2; // "</"
+  const closing = cursor.readName();
+  cursor.skipSpace();
+  if (closing !== name || cursor.text[cursor.position] !== '>') {
+    reject('marcação malformada');
+  }
+  cursor.position += 1;
+}
+
+/** Próximo filho do elemento aberto; `null` para marcação descartada. */
+function readChild(
+  cursor: Cursor,
+  depth: number,
+): ParsedElement | string | null {
+  if (atSpecialMarkup(cursor)) return readSpecial(cursor);
+  if (cursor.startsWith('<')) return parseElement(cursor, depth);
+  return readText(cursor);
+}
+
 function parseElement(cursor: Cursor, depth: number): ParsedElement {
   if (depth > MAX_SVG_DEPTH) reject('aninhamento profundo demais');
   cursor.elements += 1;
@@ -359,37 +395,26 @@ function parseElement(cursor: Cursor, depth: number): ParsedElement {
     if (cursor.position >= cursor.text.length)
       reject('elemento sem fechamento');
     if (cursor.startsWith('</')) {
-      cursor.position += 2;
-      const closing = cursor.readName();
-      cursor.skipSpace();
-      if (closing !== name || cursor.text[cursor.position] !== '>') {
-        reject('marcação malformada');
-      }
-      cursor.position += 1;
+      readClosingTag(cursor, name);
       return element;
     }
-    if (cursor.startsWith('<!') || cursor.startsWith('<?')) {
-      const cdata = readSpecial(cursor);
-      if (cdata !== null) element.children.push(cdata);
-      continue;
-    }
-    if (cursor.startsWith('<')) {
-      element.children.push(parseElement(cursor, depth + 1));
-      continue;
-    }
-    element.children.push(readText(cursor));
+    const child = readChild(cursor, depth + 1);
+    if (child !== null) element.children.push(child);
   }
+}
+
+function sanitizeHref(value: string): string {
+  const reference = value.trim();
+  if (!FRAGMENT_REF.test(reference)) reject('link externo em href');
+  return reference;
 }
 
 function sanitizeAttribute(name: string, value: string): string | null {
   if (/^on/i.test(name)) reject(`atributo ${name} (evento) não é permitido`);
-  if (name === 'xmlns') return value === SVG_NS ? value : null;
-  if (name === 'xmlns:xlink') return value === XLINK_NS ? value : null;
+  const namespace = NAMESPACE_ATTRIBUTES.get(name);
+  if (namespace) return value === namespace ? value : null;
   if (!ALLOWED_ATTRIBUTES.has(name)) return null;
-  if (name === 'href' || name === 'xlink:href') {
-    if (!FRAGMENT_REF.test(value.trim())) reject('link externo em href');
-    return value.trim();
-  }
+  if (name === 'href' || name === 'xlink:href') return sanitizeHref(value);
   if (name === 'style') return sanitizeStyleAttribute(value);
   assertSafeValue(value);
   return value;
@@ -451,7 +476,7 @@ export function sanitizeSvg(raw: string): string {
   while (cursor.position < cursor.text.length) {
     cursor.skipSpace();
     if (cursor.position >= cursor.text.length) break;
-    if (cursor.startsWith('<!') || cursor.startsWith('<?')) {
+    if (atSpecialMarkup(cursor)) {
       readSpecial(cursor);
       continue;
     }
