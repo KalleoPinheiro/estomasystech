@@ -86,7 +86,7 @@ Two penalties quarantine it. Use sparingly and only on real repeats.
 # Writes nothing (`prune` with no flag does the same):
 python3 <skill-dir>/scripts/lessons.py prune --dry-run
 
-# Delete exactly those:
+# Delete the candidates that are stale at this moment, printing each one:
 python3 <skill-dir>/scripts/lessons.py prune --yes
 ```
 
