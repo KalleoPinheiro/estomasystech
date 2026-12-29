@@ -8,6 +8,7 @@ import {
   CONSENT_REPRESENTATIVE_TEXT_VERSION,
 } from '@/lib/consent-representative-text';
 import { CONSENT_TEXT, CONSENT_TEXT_VERSION } from '@/lib/consent-text';
+import type { GuardianDto, PatientDto } from '@/lib/dto';
 import { formatCivilDate } from '@/lib/format';
 import {
   IMAGE_CONSENT_REPRESENTATIVE_TEXT,
@@ -26,6 +27,48 @@ import { loadBlock } from '@/lib/server/data/load-block';
 import { getPatientRecord } from '@/lib/server/data/patient-record';
 import { findDocumentIssuance } from '@/lib/server/document-issuance';
 import { requireStaffPage } from '@/lib/server/session';
+
+const PATIENT_TEXTS = {
+  treatment: CONSENT_TEXT,
+  treatmentVersion: CONSENT_TEXT_VERSION,
+  image: IMAGE_CONSENT_TEXT,
+  imageVersion: IMAGE_CONSENT_TEXT_VERSION,
+};
+
+const REPRESENTATIVE_TEXTS = {
+  treatment: CONSENT_REPRESENTATIVE_TEXT,
+  treatmentVersion: CONSENT_REPRESENTATIVE_TEXT_VERSION,
+  image: IMAGE_CONSENT_REPRESENTATIVE_TEXT,
+  imageVersion: IMAGE_CONSENT_REPRESENTATIVE_TEXT_VERSION,
+};
+
+/** Quem declara: o representante legal (`guardian`) ou o próprio paciente. */
+function ConsentOpening({
+  patient,
+  guardian,
+}: {
+  patient: PatientDto;
+  guardian: GuardianDto | null;
+}) {
+  const born = patient.birthDate
+    ? `, nascido(a) em ${formatCivilDate(patient.birthDate)}`
+    : '';
+  if (guardian) {
+    return (
+      <p className="mb-4">
+        Eu, <strong>{guardian.fullName}</strong>, {guardian.relationshipLabel} e
+        responsável legal de <strong>{patient.fullName}</strong>
+        {born}, li e concordo com o termo abaixo.
+      </p>
+    );
+  }
+  return (
+    <p className="mb-4">
+      Eu, <strong>{patient.fullName}</strong>
+      {born}, li e concordo com o termo abaixo.
+    </p>
+  );
+}
 
 /**
  * Termo de consentimento no servidor (#546, ADR-082): o texto legal sai no HTML;
@@ -68,18 +111,7 @@ export default async function ConsentDocumentPage({
   const byRepresentative =
     guardian !== null &&
     isMinorOn(patientData.birthDate ? new Date(patientData.birthDate) : null);
-  const treatmentText = byRepresentative
-    ? CONSENT_REPRESENTATIVE_TEXT
-    : CONSENT_TEXT;
-  const imageText = byRepresentative
-    ? IMAGE_CONSENT_REPRESENTATIVE_TEXT
-    : IMAGE_CONSENT_TEXT;
-  const treatmentVersion = byRepresentative
-    ? CONSENT_REPRESENTATIVE_TEXT_VERSION
-    : CONSENT_TEXT_VERSION;
-  const imageVersion = byRepresentative
-    ? IMAGE_CONSENT_REPRESENTATIVE_TEXT_VERSION
-    : IMAGE_CONSENT_TEXT_VERSION;
+  const texts = byRepresentative ? REPRESENTATIVE_TEXTS : PATIENT_TEXTS;
 
   return (
     <DocumentFrame
@@ -104,8 +136,8 @@ export default async function ConsentDocumentPage({
       footerNote={
         <>
           <p>
-            Versões dos termos: tratamento {treatmentVersion}, imagem{' '}
-            {imageVersion}.
+            Versões dos termos: tratamento {texts.treatmentVersion}, imagem{' '}
+            {texts.imageVersion}.
           </p>
           <p>
             Documento emitido em duas vias — uma para a clínica, uma para o(a)
@@ -114,33 +146,19 @@ export default async function ConsentDocumentPage({
         </>
       }
     >
-      {byRepresentative && guardian ? (
-        <p className="mb-4">
-          Eu, <strong>{guardian.fullName}</strong>, {guardian.relationshipLabel}{' '}
-          e responsável legal de <strong>{patientData.fullName}</strong>
-          {patientData.birthDate
-            ? `, nascido(a) em ${formatCivilDate(patientData.birthDate)}`
-            : ''}
-          , li e concordo com o termo abaixo.
-        </p>
-      ) : (
-        <p className="mb-4">
-          Eu, <strong>{patientData.fullName}</strong>
-          {patientData.birthDate
-            ? `, nascido(a) em ${formatCivilDate(patientData.birthDate)}`
-            : ''}
-          , li e concordo com o termo abaixo.
-        </p>
-      )}
+      <ConsentOpening
+        patient={patientData}
+        guardian={byRepresentative ? guardian : null}
+      />
       <p className="mb-4 whitespace-pre-wrap">
-        {renderLegalText(treatmentText, controller.data)}
+        {renderLegalText(texts.treatment, controller.data)}
       </p>
 
       {/* #94, DOC-09: autorização de imagem separada do consentimento do
           procedimento acima, com aceite próprio (#216, ADR-030). */}
       <div className="mt-8 border-black/30 border-t pt-4">
         <p className="mb-4 whitespace-pre-wrap">
-          {renderLegalText(imageText, controller.data)}
+          {renderLegalText(texts.image, controller.data)}
         </p>
         <div className="mx-auto w-64 border-black border-t pt-1 text-center text-sm">
           {patientData.fullName}

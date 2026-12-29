@@ -45,6 +45,108 @@ interface PatientsTableProps {
   onToggleActive: (patient: PatientDto) => void;
 }
 
+type PatientRowProps = Pick<PatientsTableProps, 'onEdit' | 'onToggleActive'> & {
+  patient: PatientDto;
+};
+
+function PatientActiveAction({
+  patient,
+  onToggleActive,
+}: Omit<PatientRowProps, 'onEdit'>) {
+  if (patient.active) {
+    return (
+      <ConfirmAction
+        trigger={
+          <Button type="button" variant="ghost" size="sm">
+            Desativar
+          </Button>
+        }
+        title="Desativar paciente?"
+        description="O paciente para de aparecer nos fluxos ativos."
+        confirmLabel="Confirmar"
+        variant="danger"
+        onConfirm={() => onToggleActive(patient)}
+      />
+    );
+  }
+  if (patient.anonymized) {
+    return (
+      <span className="whitespace-normal text-ink-3 text-xs">
+        Anonimizado: para voltar, cadastre a pessoa novamente.
+      </span>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      onClick={() => onToggleActive(patient)}
+      variant="ghost"
+      size="sm"
+    >
+      Reativar
+    </Button>
+  );
+}
+
+function PatientRow({ patient, onEdit, onToggleActive }: PatientRowProps) {
+  return (
+    <TableRow className={patient.active ? '' : 'bg-surface-2/60'}>
+      <TableCell label="Nome" className="px-4 py-3 font-medium">
+        {abbreviatePatientName(patient.fullName)}
+      </TableCell>
+      <TableCell label="Contato" className="px-4 py-3 text-ink-2">
+        {/* O e-mail quebra em qualquer ponto: inteiro, ele alarga a tabela além de 768 px (#1009). */}
+        {patient.email && <div className="break-all">{patient.email}</div>}
+        <div className="text-ink-3 text-xs">
+          <PatientPhone
+            phone={patient.phone}
+            needsCorrection={patient.phoneNeedsCorrection}
+          />
+        </div>
+      </TableCell>
+      <TableCell label="Nascimento" className="px-4 py-3 text-ink-2">
+        {patient.birthDate ? formatCivilDate(patient.birthDate) : '—'}
+      </TableCell>
+      <TableCell label="Situação" className="px-4 py-3">
+        <StatusBadge
+          status={patient.active ? 'confirmed' : 'cancelled'}
+          label={patient.active ? 'Ativo' : 'Inativo'}
+        />
+      </TableCell>
+      <TableCell label="Ações" className="px-4 py-3 text-right">
+        {/* Um só filho: no modo empilhado (< 40rem) a célula põe cada filho numa linha da
+            2ª coluna; agrupadas, as ações ficam lado a lado e alinhadas (#971). A 2ª coluna
+            tem ~180 px no celular, menos que as três ações: o grupo ocupa a linha inteira
+            (col-span-full) e não quebra; na tabela, nowrap dá à coluna a largura das três
+            (#1009). */}
+        <div
+          data-testid="patient-row-actions"
+          className="col-span-full flex flex-nowrap items-center justify-start gap-2 whitespace-nowrap sm:justify-end"
+        >
+          <Link
+            href={`/pacientes/${patient.id}`}
+            className="font-semibold text-accent-ink hover:underline"
+          >
+            Prontuário
+          </Link>
+          <Button
+            type="button"
+            onClick={() => onEdit(patient)}
+            variant="ghost"
+            size="sm"
+          >
+            Editar
+          </Button>
+          <PatientActiveAction
+            patient={patient}
+            onToggleActive={onToggleActive}
+          />
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
 function PatientsTable({
   patients,
   isStale,
@@ -68,93 +170,46 @@ function PatientsTable({
         </TableHeader>
         <TableBody>
           {patients.map((patient) => (
-            <TableRow
+            <PatientRow
               key={patient.id}
-              className={patient.active ? '' : 'bg-surface-2/60'}
-            >
-              <TableCell label="Nome" className="px-4 py-3 font-medium">
-                {abbreviatePatientName(patient.fullName)}
-              </TableCell>
-              <TableCell label="Contato" className="px-4 py-3 text-ink-2">
-                {/* O e-mail quebra em qualquer ponto: inteiro, ele alarga a tabela além de 768 px (#1009). */}
-                {patient.email && (
-                  <div className="break-all">{patient.email}</div>
-                )}
-                <div className="text-ink-3 text-xs">
-                  <PatientPhone
-                    phone={patient.phone}
-                    needsCorrection={patient.phoneNeedsCorrection}
-                  />
-                </div>
-              </TableCell>
-              <TableCell label="Nascimento" className="px-4 py-3 text-ink-2">
-                {patient.birthDate ? formatCivilDate(patient.birthDate) : '—'}
-              </TableCell>
-              <TableCell label="Situação" className="px-4 py-3">
-                <StatusBadge
-                  status={patient.active ? 'confirmed' : 'cancelled'}
-                  label={patient.active ? 'Ativo' : 'Inativo'}
-                />
-              </TableCell>
-              <TableCell label="Ações" className="px-4 py-3 text-right">
-                {/* Um só filho: no modo empilhado (< 40rem) a célula põe cada filho numa linha da
-                    2ª coluna; agrupadas, as ações ficam lado a lado e alinhadas (#971). A 2ª coluna
-                    tem ~180 px no celular, menos que as três ações: o grupo ocupa a linha inteira
-                    (col-span-full) e não quebra; na tabela, nowrap dá à coluna a largura das três
-                    (#1009). */}
-                <div
-                  data-testid="patient-row-actions"
-                  className="col-span-full flex flex-nowrap items-center justify-start gap-2 whitespace-nowrap sm:justify-end"
-                >
-                  <Link
-                    href={`/pacientes/${patient.id}`}
-                    className="font-semibold text-accent-ink hover:underline"
-                  >
-                    Prontuário
-                  </Link>
-                  <Button
-                    type="button"
-                    onClick={() => onEdit(patient)}
-                    variant="ghost"
-                    size="sm"
-                  >
-                    Editar
-                  </Button>
-                  {patient.active ? (
-                    <ConfirmAction
-                      trigger={
-                        <Button type="button" variant="ghost" size="sm">
-                          Desativar
-                        </Button>
-                      }
-                      title="Desativar paciente?"
-                      description="O paciente para de aparecer nos fluxos ativos."
-                      confirmLabel="Confirmar"
-                      variant="danger"
-                      onConfirm={() => onToggleActive(patient)}
-                    />
-                  ) : patient.anonymized ? (
-                    <span className="whitespace-normal text-ink-3 text-xs">
-                      Anonimizado: para voltar, cadastre a pessoa novamente.
-                    </span>
-                  ) : (
-                    <Button
-                      type="button"
-                      onClick={() => onToggleActive(patient)}
-                      variant="ghost"
-                      size="sm"
-                    >
-                      Reativar
-                    </Button>
-                  )}
-                </div>
-              </TableCell>
-            </TableRow>
+              patient={patient}
+              onEdit={onEdit}
+              onToggleActive={onToggleActive}
+            />
           ))}
         </TableBody>
       </Table>
     </div>
   );
+}
+
+const toPatientPayload = (values: PatientFormValues) => ({
+  fullName: values.fullName,
+  email: values.email.trim() || null,
+  phone: values.phone,
+  // Em branco: novo cadastro sem CPF; edição mantém o que está guardado.
+  cpf: values.cpf.trim() || undefined,
+  // Data civil: AAAA-MM-DD, sem hora nem fuso (ADR-073).
+  birthDate: values.birthDate || null,
+  notes: values.notes || null,
+  referredByPartnerId: values.referredByPartnerId || null,
+});
+
+type EditingPatient = PatientDto | 'new' | null;
+
+async function savePatient(
+  editing: EditingPatient,
+  payload: ReturnType<typeof toPatientPayload>,
+): Promise<void> {
+  if (editing === 'new') {
+    const created = await createPatient(payload);
+    if (!created.success) throw new Error(created.error);
+  } else if (editing) {
+    await apiFetch<PatientDto>(`/api/patients/${editing.id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
 }
 
 interface PatientsClientProps {
@@ -168,7 +223,7 @@ export function PatientsClient({ initialPage, partners }: PatientsClientProps) {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<PatientDto | 'new' | null>(null);
+  const [editing, setEditing] = useState<EditingPatient>(null);
 
   // Retorno da assinatura sem fluxo (vencido ou de outra sessão) cai aqui (#958).
   // biome-ignore lint/correctness/useExhaustiveDependencies: roda só ao montar; o resultado vem uma vez, na URL.
@@ -208,27 +263,8 @@ export function PatientsClient({ initialPage, partners }: PatientsClientProps) {
     : 'Nenhum paciente cadastrado.';
 
   const handleSubmit = async (values: PatientFormValues) => {
-    const payload = {
-      fullName: values.fullName,
-      email: values.email.trim() || null,
-      phone: values.phone,
-      // Em branco: novo cadastro sem CPF; edição mantém o que está guardado.
-      cpf: values.cpf.trim() || undefined,
-      // Data civil: AAAA-MM-DD, sem hora nem fuso (ADR-073).
-      birthDate: values.birthDate || null,
-      notes: values.notes || null,
-      referredByPartnerId: values.referredByPartnerId || null,
-    };
     try {
-      if (editing === 'new') {
-        const created = await createPatient(payload);
-        if (!created.success) throw new Error(created.error);
-      } else if (editing) {
-        await apiFetch<PatientDto>(`/api/patients/${editing.id}`, {
-          method: 'PUT',
-          body: JSON.stringify(payload),
-        });
-      }
+      await savePatient(editing, toPatientPayload(values));
       toast({
         description:
           editing === 'new' ? 'Paciente criado' : 'Paciente atualizado',

@@ -4,6 +4,7 @@ import type {
   ConsentSigner,
 } from '@/domain/consent/consent-record';
 import type { PartnerShareConsentRepository } from '@/domain/consent/partner-share-consent';
+import type { Guardian } from '@/domain/guardian/guardian';
 import type { GuardianRepository } from '@/domain/guardian/guardian-repository';
 import {
   isRepresentativeConsentExpired,
@@ -124,33 +125,58 @@ export async function listMajorityReviews(
   );
 
   const awaitingIds = new Set(awaiting.map((patient) => patient.id));
-  const items = candidates.flatMap((patient, index): MajorityReviewItem[] => {
-    const signer = signers[index];
-    const isAwaiting = awaitingIds.has(patient.id);
-    if (!isAwaiting && !signer) return [];
-    const guardian =
-      guardians.get(signer?.guardianId ?? '') ??
-      guardians.get(patient.guardianId ?? '');
-    const expiresOn =
-      signer && patient.birthDate
-        ? representativeConsentExpiresOn(patient.birthDate)
-        : null;
-    return [
-      {
-        patient,
-        guardianName: guardian?.fullName ?? '',
-        guardianRelationship:
-          guardian?.relationship ?? signer?.relationship ?? '',
-        awaitingTransfer: isAwaiting,
-        representativeConsentExpiresOn: expiresOn,
-        representativeConsentExpired:
-          !!signer && isRepresentativeConsentExpired(patient.birthDate, now),
-      },
-    ];
-  });
+  const items = candidates.flatMap((patient, index) =>
+    toReviewItems(
+      patient,
+      signers[index],
+      awaitingIds.has(patient.id),
+      guardians,
+      now,
+    ),
+  );
   return items.sort((a, b) =>
     a.patient.fullName.localeCompare(b.patient.fullName),
   );
+}
+
+/** Quem assinou o aceite; sem ele, o responsável atual do paciente. */
+function findReviewGuardian(
+  guardians: ReadonlyMap<string, Guardian>,
+  patient: Patient,
+  signer: ConsentSigner | null,
+): Guardian | undefined {
+  return (
+    guardians.get(signer?.guardianId ?? '') ??
+    guardians.get(patient.guardianId ?? '')
+  );
+}
+
+/** Item do aviso, ou lista vazia quando não há nada a decidir sobre o paciente. */
+function toReviewItems(
+  patient: Patient,
+  signer: ConsentSigner | null,
+  isAwaiting: boolean,
+  guardians: ReadonlyMap<string, Guardian>,
+  now: Date,
+): MajorityReviewItem[] {
+  if (!isAwaiting && !signer) return [];
+  const guardian = findReviewGuardian(guardians, patient, signer);
+  const expiresOn =
+    signer && patient.birthDate
+      ? representativeConsentExpiresOn(patient.birthDate)
+      : null;
+  return [
+    {
+      patient,
+      guardianName: guardian?.fullName ?? '',
+      guardianRelationship:
+        guardian?.relationship ?? signer?.relationship ?? '',
+      awaitingTransfer: isAwaiting,
+      representativeConsentExpiresOn: expiresOn,
+      representativeConsentExpired:
+        !!signer && isRepresentativeConsentExpired(patient.birthDate, now),
+    },
+  ];
 }
 
 /** Já maiores, ainda no portal só pelo responsável e sem decisão da clínica. */

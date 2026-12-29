@@ -1,11 +1,13 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { CreatePatient } from '@/application/patients/create-patient';
+import type { ProfessionalPatientLinkRepository } from '@/domain/clinical/professional-patient-link';
 import { getRepositories } from '@/infrastructure/container';
 import { handleRequest } from '@/lib/api-response';
 import { recordAudit } from '@/lib/audit';
 import { assertCanManageGuardians } from '@/lib/auth/guardian-access';
 import { requireStaffSession } from '@/lib/auth/require-session';
+import type { Session } from '@/lib/auth/session';
 import { writeScope } from '@/lib/auth/tenant-scope';
 import { toPatientDto } from '@/lib/dto';
 import { createPatientSchema } from '@/lib/patient-input';
@@ -44,6 +46,34 @@ export async function GET(request: NextRequest) {
   );
 }
 
+function toCreateInput(body: z.infer<typeof createPatientSchema>) {
+  return {
+    fullName: body.fullName,
+    email: body.email,
+    phone: body.phone,
+    cpf: body.cpf ?? null,
+    birthDate: body.birthDate ? new Date(body.birthDate) : null,
+    notes: body.notes ?? null,
+    referredByPartnerId: body.referredByPartnerId ?? null,
+    guardianId: body.guardianId ?? null,
+    quickRegistration: body.quickRegistration,
+  };
+}
+
+/**
+ * Profissional que cadastra um paciente ganha acesso imediato a ele, mesmo
+ * antes de qualquer agendamento (RBAC-17/18).
+ */
+async function linkToCreator(
+  session: Session,
+  links: ProfessionalPatientLinkRepository,
+  patientId: string,
+) {
+  if (session.role === 'profissional' && session.professionalId) {
+    await ensureLinkBestEffort(links, session.professionalId, patientId);
+  }
+}
+
 export async function POST(request: NextRequest) {
   const guard = requireStaffSession(request);
   if (!guard.ok) return guard.response;
@@ -62,26 +92,8 @@ export async function POST(request: NextRequest) {
       patients,
       partners,
       guardians,
-    ).execute({
-      fullName: body.fullName,
-      email: body.email,
-      phone: body.phone,
-      cpf: body.cpf ?? null,
-      birthDate: body.birthDate ? new Date(body.birthDate) : null,
-      notes: body.notes ?? null,
-      referredByPartnerId: body.referredByPartnerId ?? null,
-      guardianId: body.guardianId ?? null,
-      quickRegistration: body.quickRegistration,
-    });
-    // Profissional que cadastra um paciente ganha acesso imediato a ele,
-    // mesmo antes de qualquer agendamento (RBAC-17/18).
-    if (guard.session.role === 'profissional' && guard.session.professionalId) {
-      await ensureLinkBestEffort(
-        professionalPatientLinks,
-        guard.session.professionalId,
-        patient.id,
-      );
-    }
+    ).execute(toCreateInput(body));
+    await linkToCreator(guard.session, professionalPatientLinks, patient.id);
     recordAudit(auditEvents, guard.session, {
       action: 'create',
       resourceType: 'patient',
