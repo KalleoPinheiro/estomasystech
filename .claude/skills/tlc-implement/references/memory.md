@@ -56,7 +56,7 @@ Where the files put you - the first row that holds:
 
 You supply the judgement - read the failure, phrase the lesson, cite its grounding - and
 `scripts/lessons.py` does the bookkeeping: IDs, recurrence across distinct features,
-candidate→confirmed promotion, pruning, demotion, rendering.
+candidate→confirmed promotion, listing stale candidates, demotion, rendering.
 
 | File | Owner |
 | --- | --- |
@@ -101,6 +101,12 @@ python3 <skill-dir>/scripts/lessons.py --root <project> list --status confirmed 
 ```
 
 Load `confirmed` only, filtered to the area this feature touches.
+
+### Prune - only on request
+
+`add` and `list` never delete a lesson. `lessons.py prune --dry-run` (or `prune` with no flag) lists
+the stale candidates and writes nothing; `lessons.py prune --yes` deletes them. Run `--yes` only when
+the user asked for the cleanup, after showing them the list.
 
 ### Demotion and turning it off
 
