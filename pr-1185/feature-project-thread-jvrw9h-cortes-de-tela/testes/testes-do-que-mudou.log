@@ -1,0 +1,13 @@
+$ npx vitest run --changed origin/main
+
+
+ RUN  v4.1.12 /home/user/estomasystech
+
+
+ Test Files  35 passed (35)
+      Tests  388 passed (388)
+   Start at  17:37:14
+   Duration  42.56s (transform 7.08s, setup 4.69s, import 31.91s, tests 45.28s, environment 26.24s)
+
+
+exit 0

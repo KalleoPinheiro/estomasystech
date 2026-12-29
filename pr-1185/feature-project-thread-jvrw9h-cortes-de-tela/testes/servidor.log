@@ -1,0 +1,24 @@
+▲ Next.js 16.5.2
+- Local:         http://localhost:3000
+- Network:       http://192.0.2.2:3000
+✓ Ready in 234ms
+✓ Running next.config.ts took 75ms
+⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+{"time":"2026-12-29T17:41:48.380Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 2125f080-c79a-4681-93fb-fe41dea93860)","requestId":"6bcef501-07fa-422b-90e8-7eb0a1976660","error":{"name":"TypeError","message":"fetch failed","cause":{"name":"Error","message":"getaddrinfo ENOTFOUND api.resend.com","stack":"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)","code":"ENOTFOUND"}}}
+{"time":"2026-12-29T17:41:51.766Z","level":"info","msg":"web-vital","requestId":"b3614e37-9290-485c-abc5-80812dd30313","metric":"FCP","value":348,"rating":"good","route":"/","width":750,"role":"company_admin"}
+{"time":"2026-12-29T17:41:51.767Z","level":"info","msg":"web-vital","requestId":"b3614e37-9290-485c-abc5-80812dd30313","metric":"TTFB","value":236.6,"rating":"good","route":"/","width":750,"role":"company_admin"}
+{"time":"2026-12-29T17:41:51.767Z","level":"info","msg":"web-vital","requestId":"b3614e37-9290-485c-abc5-80812dd30313","metric":"LCP","value":348,"rating":"good","route":"/","width":750,"role":"company_admin"}
+{"time":"2026-12-29T17:41:51.773Z","level":"info","msg":"web-vital","requestId":"1de2562d-db8d-4773-9106-a459bbd4a7f8","metric":"INP","value":40,"rating":"good","route":"/","width":750,"role":"company_admin"}
+{"time":"2026-12-29T17:41:51.774Z","level":"info","msg":"web-vital","requestId":"1de2562d-db8d-4773-9106-a459bbd4a7f8","metric":"CLS","value":0,"rating":"good","route":"/","width":750,"role":"company_admin"}
+{"time":"2026-12-29T17:41:52.326Z","level":"info","msg":"web-vital","requestId":"d3085d38-2ea6-49db-9802-730d569b4564","metric":"FCP","value":220,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2026-12-29T17:41:52.326Z","level":"info","msg":"web-vital","requestId":"d3085d38-2ea6-49db-9802-730d569b4564","metric":"TTFB","value":65.5,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2026-12-29T17:41:52.332Z","level":"info","msg":"web-vital","requestId":"c3b5415a-d3e2-4cbf-8d81-d9414459e083","metric":"CLS","value":0,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2026-12-29T17:41:52.333Z","level":"info","msg":"web-vital","requestId":"c3b5415a-d3e2-4cbf-8d81-d9414459e083","metric":"LCP","value":220,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2026-12-29T17:41:54.784Z","level":"info","msg":"web-vital","requestId":"6d3437d9-8776-4d7b-a34d-572fe08cb924","metric":"FCP","value":160,"rating":"good","route":"/","width":1300,"role":"company_admin"}
+{"time":"2026-12-29T17:41:54.785Z","level":"info","msg":"web-vital","requestId":"6d3437d9-8776-4d7b-a34d-572fe08cb924","metric":"TTFB","value":40.2,"rating":"good","route":"/","width":1300,"role":"company_admin"}
+{"time":"2026-12-29T17:41:54.795Z","level":"info","msg":"web-vital","requestId":"f0a157b6-7d25-4654-a9e8-0e9c9226f99f","metric":"CLS","value":0,"rating":"good","route":"/","width":1300,"role":"company_admin"}
+{"time":"2026-12-29T17:41:54.795Z","level":"info","msg":"web-vital","requestId":"f0a157b6-7d25-4654-a9e8-0e9c9226f99f","metric":"LCP","value":160,"rating":"good","route":"/","width":1300,"role":"company_admin"}
+{"time":"2026-12-29T17:41:55.257Z","level":"info","msg":"web-vital","requestId":"d43ac245-c288-4603-94bf-414bd223c9e1","metric":"FCP","value":160,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2026-12-29T17:41:55.257Z","level":"info","msg":"web-vital","requestId":"d43ac245-c288-4603-94bf-414bd223c9e1","metric":"TTFB","value":57.5,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2026-12-29T17:41:55.263Z","level":"info","msg":"web-vital","requestId":"e24a4827-34c7-4c3e-879f-0e83b2a756fe","metric":"CLS","value":0,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2026-12-29T17:41:55.263Z","level":"info","msg":"web-vital","requestId":"e24a4827-34c7-4c3e-879f-0e83b2a756fe","metric":"LCP","value":160,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}

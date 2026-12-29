@@ -1,0 +1,77 @@
+{
+  "titulo": "Ver nome, horário, menu e foco sem corte em tela estreita",
+  "branch": "feature/project-thread-jvrw9h",
+  "commit": "7299df6bbcea765ecd66bf764cc5341473f85261",
+  "quando": "29/12/2026, 14:41:57",
+  "testes": [
+    {
+      "nome": "Tipos",
+      "comando": "npm run typecheck",
+      "ok": true,
+      "segundos": 12.753,
+      "log": "testes/tipos.log",
+      "cauda": ""
+    },
+    {
+      "nome": "Lint",
+      "comando": "npm run lint",
+      "ok": true,
+      "segundos": 3.215,
+      "log": "testes/lint.log",
+      "cauda": "    76 │       expect(script).toContain('APP_ENV=development');\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n  > 78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n       │                                                     ^^^^^^^^^^^^^^^^^^^^^\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:79:46 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n  > 79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n       │                                              ^^^^^^^^^^^^^^\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:80:56 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n  > 80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n       │                                                        ^^^^^^^^^^^^^^^^\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n    82 │       expect(script).toContain('node scripts/validacao-logada/run.mjs');\n  i Turn the string into a template string."
+    },
+    {
+      "nome": "Testes do que mudou",
+      "comando": "npx vitest run --changed origin/main",
+      "ok": true,
+      "segundos": 52.53,
+      "log": "testes/testes-do-que-mudou.log",
+      "cauda": " RUN  v4.1.12 /home/user/estomasystech\n Test Files  35 passed (35)\n      Tests  388 passed (388)\n   Start at  17:37:14\n   Duration  42.56s (transform 7.08s, setup 4.69s, import 31.91s, tests 45.28s, environment 26.24s)"
+    },
+    {
+      "nome": "Integridade dos testes (regra 8)",
+      "comando": "npm run check:testes",
+      "ok": true,
+      "segundos": 2.103,
+      "log": "testes/integridade-dos-testes-regra-8.log",
+      "cauda": "✓ integridade dos testes: nenhum teste enfraquecido."
+    },
+    {
+      "nome": "E2E",
+      "comando": "npx playwright test -c playwright.prod.config.ts telas-estreitas-sem-corte.spec.ts alvos-de-toque-tablet.spec.ts sidebar-responsive.spec.ts sidebar-identidade.spec.ts sidebar-janela-baixa.spec.ts shell-mobile.spec.ts server-first-hoje.spec.ts server-first-agenda.spec.ts agenda.spec.ts agenda-filtro-status.spec.ts layout-mobile-first.spec.ts mobile-prontuario-portal.spec.ts modal-dismissao.spec.ts configuracoes-indice-e-marca-gaveta.spec.ts",
+      "ok": true,
+      "segundos": 222.276,
+      "log": "testes/e2e.log",
+      "cauda": "  ✓  164 [chromium] › e2e/sidebar-janela-baixa.spec.ts:42:9 › gaveta do menu em celular baixo (#524) › 360x568: rodapé fixo, lista rola e nada se sobrepõe (625ms)\n  ✓  165 [chromium] › e2e/sidebar-janela-baixa.spec.ts:42:9 › gaveta do menu em celular baixo (#524) › 360x640: rodapé fixo, lista rola e nada se sobrepõe (603ms)\n  ✓  166 [chromium] › e2e/sidebar-janela-baixa.spec.ts:42:9 › gaveta do menu em celular baixo (#524) › 360x740: rodapé fixo, lista rola e nada se sobrepõe (602ms)\n  ✓  167 [chromium] › e2e/sidebar-janela-baixa.spec.ts:60:7 › gaveta do menu em celular baixo (#524) › 360x568: a lista avisa com fade que há itens abaixo (487ms)\n  ✓  168 [chromium] › e2e/sidebar-responsive.spec.ts:4:7 › sidebar responsivo › mobile (390x844): sidebar não visível por padrão, trigger abre drawer e navegação funciona (702ms)\n  ✓  169 [chromium] › e2e/sidebar-responsive.spec.ts:62:7 › sidebar responsivo › mobile (390x844): sem amputação de conteúdo (sem scroll horizontal) (357ms)\n  ✓  170 [chromium] › e2e/sidebar-responsive.spec.ts:76:7 › sidebar responsivo › desktop (1280x800): sidebar visível como rail fixo, sem trigger relevante (455ms)\n  ✓  171 [chromium] › e2e/sidebar-responsive.spec.ts:102:7 › sidebar responsivo › mobile a desktop: cruzar breakpoint com drawer aberto libera scroll-lock (P1-5) (789ms)\n  ✓  172 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:68:9 › consultas de hoje em tela estreita › agenda do mês em 768px: horário inteiro, reticências só no nome (DEV-248) (473ms)\n  ✓  173 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:68:9 › consultas de hoje em tela estreita › agenda do mês em 1280px: horário inteiro, reticências só no nome (DEV-248) (498ms)\n  ✓  174 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:93:9 › consultas de hoje em tela estreita › Hoje em 360px: primeiro e último nome legíveis, em até duas linhas (DEV-250) (553ms)\n  ✓  175 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:93:9 › consultas de hoje em tela estreita › Hoje em 390px: primeiro e último nome legíveis, em até duas linhas (DEV-250) (596ms)\n  ✓  176 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:93:9 › consultas de hoje em tela estreita › Hoje em 768px: primeiro e último nome legíveis, em até duas linhas (DEV-250) (553ms)\n  ✓  177 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:93:9 › consultas de hoje em tela estreita › Hoje em 1280px: primeiro e último nome legíveis, em até duas linhas (DEV-250) (694ms)\n  ✓  178 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:133:7 › menu em 360px: cada link com 44px de toque (DEV-249) (572ms)\n  ✓  179 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:133:7 › menu em 390px: cada link com 44px de toque (DEV-249) (614ms)\n  ✓  180 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:133:7 › menu em 768px: cada link com 44px de toque (DEV-249) (566ms)\n  ✓  181 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:141:5 › menu em 1280px com mouse: links continuam com 24px (DEV-249) (555ms)\n  ✓  182 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:149:7 › avaliação de ferida em 360px: anel de foco inteiro (DEV-251) (707ms)\n  ✓  183 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:149:7 › avaliação de ferida em 390px: anel de foco inteiro (DEV-251) (704ms)\n  ✓  184 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:149:7 › avaliação de ferida em 768px: anel de foco inteiro (DEV-251) (690ms)\n  ✓  185 [chromium] › e2e/telas-estreitas-sem-corte.spec.ts:149:7 › avaliação de ferida em 1280px: anel de foco inteiro (DEV-251) (786ms)\n  185 passed (3.7m)\n[WebServer] ⚠ \"next start\" does not work with \"output: standalone\" configuration. Use \"node .next/standalone/server.js\" instead.\n[WebServer] {\"time\":\"2026-12-29T17:38:05.606Z\",\"level\":\"error\",\"msg\":\"Convite: falha ao enviar e-mail (conta 4d07b657-9027-47d6-b8fe-f48fe699310b)\",\"requestId\":\"1837483b-06ad-477a-98ad-330d03f42ec2\",\"error\":{\"name\":\"TypeError\",\"message\":\"fetch failed\",\"cause\":{\"name\":\"Error\",\"message\":\"getaddrinfo ENOTFOUND api.resend.com\",\"stack\":\"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)\",\"code\":\"ENOTFOUND\"}}}"
+    }
+  ],
+  "larguras": [
+    {
+      "largura": 360,
+      "prints": [
+        "prints/360-01-hoje.png",
+        "prints/360-02-menu-aberto.png",
+        "prints/360-03-agenda-mes-768.png",
+        "prints/360-04-avaliacao-anel-de-foco.png"
+      ],
+      "achados": [],
+      "transbordo": 0,
+      "erroDoFluxo": null,
+      "video": "video/fluxo-360.mp4",
+      "gif": "video/fluxo-360.gif"
+    },
+    {
+      "largura": 1280,
+      "prints": [
+        "prints/1280-01-hoje.png",
+        "prints/1280-02-agenda-mes-1280.png",
+        "prints/1280-03-avaliacao-anel-de-foco.png"
+      ],
+      "achados": [],
+      "transbordo": 0,
+      "erroDoFluxo": null,
+      "video": "video/fluxo-1280.mp4",
+      "gif": "video/fluxo-1280.gif"
+    }
+  ]
+}
