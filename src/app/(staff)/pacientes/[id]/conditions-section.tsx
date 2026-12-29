@@ -191,119 +191,18 @@ export function ConditionsSection({
         <EmptyState message="Nenhuma condição clínica cadastrada." />
       ) : (
         <ul className="flex flex-col gap-3">
-          {conditions.map((condition) => {
-            const woundNumber = numbers.get(condition.id);
-            const conditionAssessments = assessments[condition.id] ?? [];
-            const isOpen = expanded === condition.id;
-            return (
-              <Card as="li" key={condition.id} className="p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    {woundNumber && (
-                      <span className="mr-2 font-semibold text-accent-ink text-xs uppercase">
-                        Ferida {woundNumber}
-                      </span>
-                    )}
-                    <span className="mr-2 font-medium">{condition.title}</span>
-                    <span className="mr-2 text-ink-3 text-xs">
-                      {CONDITION_KIND_LABELS[condition.kind]}
-                      {condition.stomaType
-                        ? ` · ${STOMA_TYPE_LABELS[condition.stomaType]}`
-                        : ''}
-                      {condition.startedAt
-                        ? ` · desde ${formatCivilDate(condition.startedAt)}`
-                        : ''}
-                      {[
-                        ...woundProfileSummary(condition),
-                        ...stomaProfileSummary(condition),
-                      ]
-                        .map((part) => ` · ${part}`)
-                        .join('')}
-                    </span>
-                    <StatusBadge
-                      status={
-                        condition.status === 'active'
-                          ? 'confirmed'
-                          : 'completed'
-                      }
-                      label={
-                        condition.status === 'active'
-                          ? 'Em acompanhamento'
-                          : 'Resolvida'
-                      }
-                    />
-                  </div>
-                  {/* As ações quebram linha dentro do card em 360 e 390 px (#1042). */}
-                  <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                    <Button
-                      type="button"
-                      onClick={() => toggleExpanded(condition.id)}
-                      variant="link"
-                      className="h-auto p-0 text-accent-ink"
-                    >
-                      {isOpen ? 'Ocultar avaliações' : 'Ver avaliações'}
-                    </Button>
-                    {condition.status === 'active' && (
-                      <>
-                        <Button
-                          type="button"
-                          onClick={() => setAssessing(condition)}
-                          variant="link"
-                          className="h-auto p-0 text-accent-ink"
-                        >
-                          + Avaliação
-                        </Button>
-                        <ConfirmAction
-                          trigger={
-                            <Button
-                              type="button"
-                              variant="link"
-                              className="h-auto p-0 text-ink-3"
-                            >
-                              Marcar resolvida
-                            </Button>
-                          }
-                          title="Resolver esta condição clínica?"
-                          description="A condição é travada permanentemente. Não existe ação de reabrir depois."
-                          confirmLabel="Confirmar"
-                          variant="danger"
-                          onConfirm={() => resolveCondition(condition)}
-                        />
-                      </>
-                    )}
-                    <a
-                      href={`/documentos/relatorio/${condition.id}`}
-                      className="font-medium text-accent-ink hover:underline"
-                    >
-                      Relatório p/ parceiro
-                    </a>
-                  </div>
-                </div>
-
-                {isOpen && (
-                  <div className="mt-3 border-border border-t pt-3">
-                    <ConditionPhotos
-                      conditionId={condition.id}
-                      canUpload={condition.status === 'active'}
-                      assessments={conditionAssessments}
-                    />
-                    {conditionAssessments.length === 0 ? (
-                      <EmptyState message="Nenhuma avaliação registrada." />
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <div className="mb-3">
-                          <HealingChart assessments={conditionAssessments} />
-                        </div>
-                        <AssessmentSeriesTable
-                          assessments={conditionAssessments}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </Card>
-            );
-          })}
+          {conditions.map((condition) => (
+            <ConditionCard
+              key={condition.id}
+              condition={condition}
+              woundNumber={numbers.get(condition.id)}
+              assessments={assessments[condition.id] ?? []}
+              isOpen={expanded === condition.id}
+              onToggle={() => toggleExpanded(condition.id)}
+              onAssess={() => setAssessing(condition)}
+              onResolve={() => resolveCondition(condition)}
+            />
+          ))}
         </ul>
       )}
 
@@ -334,6 +233,214 @@ export function ConditionsSection({
   );
 }
 
+/** Dados da condição em linha corrida, depois do tipo; cada parte entra com « · ». */
+function conditionDetails(condition: ConditionDto): string {
+  const stomaType = condition.stomaType
+    ? [STOMA_TYPE_LABELS[condition.stomaType]]
+    : [];
+  const startedAt = condition.startedAt
+    ? [`desde ${formatCivilDate(condition.startedAt)}`]
+    : [];
+  return [
+    ...stomaType,
+    ...startedAt,
+    ...woundProfileSummary(condition),
+    ...stomaProfileSummary(condition),
+  ]
+    .map((part) => ` · ${part}`)
+    .join('');
+}
+
+interface ConditionCardProps {
+  condition: ConditionDto;
+  /** Número da ferida do paciente; estomia não tem. */
+  woundNumber: number | undefined;
+  assessments: AssessmentDto[];
+  isOpen: boolean;
+  onToggle: () => void;
+  onAssess: () => void;
+  onResolve: () => Promise<void>;
+}
+
+function ConditionCard({
+  condition,
+  woundNumber,
+  assessments,
+  isOpen,
+  onToggle,
+  onAssess,
+  onResolve,
+}: ConditionCardProps) {
+  return (
+    <Card as="li" className="p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ConditionSummary condition={condition} woundNumber={woundNumber} />
+        {/* As ações quebram linha dentro do card em 360 e 390 px (#1042). */}
+        <ConditionActions
+          condition={condition}
+          isOpen={isOpen}
+          onToggle={onToggle}
+          onAssess={onAssess}
+          onResolve={onResolve}
+        />
+      </div>
+      {isOpen && (
+        <ConditionHistory condition={condition} assessments={assessments} />
+      )}
+    </Card>
+  );
+}
+
+function ConditionSummary({
+  condition,
+  woundNumber,
+}: Pick<ConditionCardProps, 'condition' | 'woundNumber'>) {
+  const isActive = condition.status === 'active';
+  return (
+    <div>
+      {woundNumber && (
+        <span className="mr-2 font-semibold text-accent-ink text-xs uppercase">
+          Ferida {woundNumber}
+        </span>
+      )}
+      <span className="mr-2 font-medium">{condition.title}</span>
+      <span className="mr-2 text-ink-3 text-xs">
+        {CONDITION_KIND_LABELS[condition.kind]}
+        {conditionDetails(condition)}
+      </span>
+      <StatusBadge
+        status={isActive ? 'confirmed' : 'completed'}
+        label={isActive ? 'Em acompanhamento' : 'Resolvida'}
+      />
+    </div>
+  );
+}
+
+function ConditionActions({
+  condition,
+  isOpen,
+  onToggle,
+  onAssess,
+  onResolve,
+}: Omit<ConditionCardProps, 'woundNumber' | 'assessments'>) {
+  const isActive = condition.status === 'active';
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+      <Button
+        type="button"
+        onClick={onToggle}
+        variant="link"
+        className="h-auto p-0 text-accent-ink"
+      >
+        {isOpen ? 'Ocultar avaliações' : 'Ver avaliações'}
+      </Button>
+      {isActive && (
+        <>
+          <Button
+            type="button"
+            onClick={onAssess}
+            variant="link"
+            className="h-auto p-0 text-accent-ink"
+          >
+            + Avaliação
+          </Button>
+          <ConfirmAction
+            trigger={
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto p-0 text-ink-3"
+              >
+                Marcar resolvida
+              </Button>
+            }
+            title="Resolver esta condição clínica?"
+            description="A condição é travada permanentemente. Não existe ação de reabrir depois."
+            confirmLabel="Confirmar"
+            variant="danger"
+            onConfirm={onResolve}
+          />
+        </>
+      )}
+      <a
+        href={`/documentos/relatorio/${condition.id}`}
+        className="font-medium text-accent-ink hover:underline"
+      >
+        Relatório p/ parceiro
+      </a>
+    </div>
+  );
+}
+
+/** Condição aberta: fotos, gráfico de cicatrização e série de avaliações. */
+function ConditionHistory({
+  condition,
+  assessments,
+}: Pick<ConditionCardProps, 'condition' | 'assessments'>) {
+  return (
+    <div className="mt-3 border-border border-t pt-3">
+      <ConditionPhotos
+        conditionId={condition.id}
+        canUpload={condition.status === 'active'}
+        assessments={assessments}
+      />
+      {assessments.length === 0 ? (
+        <EmptyState message="Nenhuma avaliação registrada." />
+      ) : (
+        <div className="overflow-x-auto">
+          <div className="mb-3">
+            <HealingChart assessments={assessments} />
+          </div>
+          <AssessmentSeriesTable assessments={assessments} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface ConditionFormValues {
+  kind: 'stoma' | 'wound';
+  title: string;
+  stomaType: string;
+  startedAt: string;
+  notes: string;
+  profile: typeof EMPTY_WOUND_PROFILE;
+  stomaProfile: typeof EMPTY_STOMA_PROFILE;
+}
+
+/** Só o perfil do tipo escolhido segue para o servidor. */
+function profilePayload(values: ConditionFormValues) {
+  if (values.kind === 'wound') {
+    return toWoundProfilePayload(values.profile) as Pick<
+      ConditionBody,
+      'etiology' | 'chronicity' | 'recurrent'
+    >;
+  }
+  return toStomaProfilePayload(values.stomaProfile) as Pick<
+    ConditionBody,
+    | 'surgeryUrgency'
+    | 'preopMarking'
+    | 'permanence'
+    | 'construction'
+    | 'quadrant'
+  >;
+}
+
+function toConditionBody(values: ConditionFormValues): ConditionBody {
+  const { kind, title, stomaType, startedAt, notes } = values;
+  return {
+    kind,
+    title,
+    // O estado do formulário é texto livre; o `zod` do servidor valida.
+    stomaType: (kind === 'stoma'
+      ? stomaType
+      : null) as ConditionBody['stomaType'],
+    startedAt: startedAt ? new Date(startedAt).toISOString() : null,
+    notes: notes || null,
+    ...profilePayload(values),
+  };
+}
+
 function ConditionForm({
   patientId,
   onSaved,
@@ -360,29 +467,15 @@ function ConditionForm({
       await unwrapAction(
         createCondition({
           patientId,
-          body: {
+          body: toConditionBody({
             kind,
             title,
-            // O estado do formulário é texto livre; o `zod` do servidor valida.
-            stomaType: (kind === 'stoma'
-              ? stomaType
-              : null) as ConditionBody['stomaType'],
-            startedAt: startedAt ? new Date(startedAt).toISOString() : null,
-            notes: notes || null,
-            ...(kind === 'wound'
-              ? (toWoundProfilePayload(profile) as Pick<
-                  ConditionBody,
-                  'etiology' | 'chronicity' | 'recurrent'
-                >)
-              : (toStomaProfilePayload(stomaProfile) as Pick<
-                  ConditionBody,
-                  | 'surgeryUrgency'
-                  | 'preopMarking'
-                  | 'permanence'
-                  | 'construction'
-                  | 'quadrant'
-                >)),
-          },
+            stomaType,
+            startedAt,
+            notes,
+            profile,
+            stomaProfile,
+          }),
         }),
       );
       toast({ description: 'Condição registrada', variant: 'success' });
@@ -530,69 +623,69 @@ function AssessmentSeriesTable({
       </TableHeader>
       <TableBody>
         {conditionAssessments.flatMap((a) => [
-          <TableRow
-            key={a.id}
-            className={
-              stomaAssessmentSummary(a.stoma) ? 'border-b-0' : undefined
-            }
-          >
-            <TableCell label="Data" className="py-1.5 pr-3">
-              {formatDateTime(a.createdAt)}
-            </TableCell>
-            <TableCell label="C×L×P (mm)" className="py-1.5 pr-3">
-              {a.lengthMm != null
-                ? `${a.lengthMm}×${a.widthMm ?? '—'}×${a.depthMm ?? '—'}`
-                : '—'}
-            </TableCell>
-            <TableCell label="Área (mm²)" className="py-1.5 pr-3">
-              {a.areaMm2 ?? '—'}
-            </TableCell>
-            <TableCell label="Tecido" className="py-1.5 pr-3">
-              {a.tissueType ? tissueTypeLabel(a.tissueType) : '—'}
-              {tissueProfile(a) && (
-                <span className="block text-ink-3">{tissueProfile(a)}</span>
-              )}
-            </TableCell>
-            <TableCell label="Exsudato" className="py-1.5 pr-3">
-              {a.exudate ? EXUDATE_LABELS[a.exudate] : '—'}
-              {a.exudateType && (
-                <span className="block text-ink-3">
-                  {EXUDATE_TYPE_LABELS[a.exudateType] ?? a.exudateType}
-                </span>
-              )}
-            </TableCell>
-            <TableCell
-              label="Infecção / Bordas"
-              className={infectionCellClass(a)}
-            >
-              {timeSummary(a)}
-              {woundExtrasSummary(a) && (
-                <span className="block text-ink-3">
-                  {woundExtrasSummary(a)}
-                </span>
-              )}
-            </TableCell>
-            <TableCell label="Dor" className={painCellClass(a.painScale)}>
-              {a.painScale != null ? `${a.painScale}/10` : '—'}
-            </TableCell>
-            <TableCell label="PUSH/DET" className="py-1.5 pr-3 font-medium">
-              {scoreLabel(a)}
-              <ScalesLine assessment={a} />
-            </TableCell>
-            <TableCell label="Pele periestomal" className="py-1.5 pr-3">
-              {a.skinCondition ?? '—'}
-            </TableCell>
-            <TableCell
-              label="Complicações"
-              className={complicationsCellClass(a)}
-            >
-              {complicationsCellText(a)}
-            </TableCell>
-          </TableRow>,
+          <AssessmentRow key={a.id} assessment={a} />,
           <StomaSummaryRow key={`${a.id}-estomia`} assessment={a} />,
         ])}
       </TableBody>
     </Table>
+  );
+}
+
+function dimensionsLabel(a: AssessmentDto): string {
+  if (a.lengthMm == null) return '—';
+  return `${a.lengthMm}×${a.widthMm ?? '—'}×${a.depthMm ?? '—'}`;
+}
+
+function exudateTypeLabel(type: AssessmentDto['exudateType']): string | null {
+  return type ? (EXUDATE_TYPE_LABELS[type] ?? type) : null;
+}
+
+/** Segunda linha da célula; sem texto, não aparece. */
+function CellDetail({ text }: { text: string | null }) {
+  if (!text) return null;
+  return <span className="block text-ink-3">{text}</span>;
+}
+
+function AssessmentRow({ assessment: a }: { assessment: AssessmentDto }) {
+  return (
+    <TableRow
+      className={stomaAssessmentSummary(a.stoma) ? 'border-b-0' : undefined}
+    >
+      <TableCell label="Data" className="py-1.5 pr-3">
+        {formatDateTime(a.createdAt)}
+      </TableCell>
+      <TableCell label="C×L×P (mm)" className="py-1.5 pr-3">
+        {dimensionsLabel(a)}
+      </TableCell>
+      <TableCell label="Área (mm²)" className="py-1.5 pr-3">
+        {a.areaMm2 ?? '—'}
+      </TableCell>
+      <TableCell label="Tecido" className="py-1.5 pr-3">
+        {a.tissueType ? tissueTypeLabel(a.tissueType) : '—'}
+        <CellDetail text={tissueProfile(a)} />
+      </TableCell>
+      <TableCell label="Exsudato" className="py-1.5 pr-3">
+        {a.exudate ? EXUDATE_LABELS[a.exudate] : '—'}
+        <CellDetail text={exudateTypeLabel(a.exudateType)} />
+      </TableCell>
+      <TableCell label="Infecção / Bordas" className={infectionCellClass(a)}>
+        {timeSummary(a)}
+        <CellDetail text={woundExtrasSummary(a)} />
+      </TableCell>
+      <TableCell label="Dor" className={painCellClass(a.painScale)}>
+        {a.painScale != null ? `${a.painScale}/10` : '—'}
+      </TableCell>
+      <TableCell label="PUSH/DET" className="py-1.5 pr-3 font-medium">
+        {scoreLabel(a)}
+        <ScalesLine assessment={a} />
+      </TableCell>
+      <TableCell label="Pele periestomal" className="py-1.5 pr-3">
+        {a.skinCondition ?? '—'}
+      </TableCell>
+      <TableCell label="Complicações" className={complicationsCellClass(a)}>
+        {complicationsCellText(a)}
+      </TableCell>
+    </TableRow>
   );
 }
 
