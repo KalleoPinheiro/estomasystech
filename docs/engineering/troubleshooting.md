@@ -3,7 +3,7 @@ title: "Troubleshooting"
 status: living
 audience: [dev, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-29
 ---
 
 
@@ -26,6 +26,7 @@ algo que não está aqui? Adicione a linha no mesmo PR.
 | Sintoma | Causa provável | Ação |
 | --- | --- | --- |
 | porta `5432`/`3000` ocupada | outro serviço na porta | `POSTGRES_PORT=`/`APP_PORT=` no compose, ou ajuste `DATABASE_URL` na Via B |
+| `next dev`: a página recarrega sozinha a cada ~30 s e o formulário não responde (não hidrata); no log, `Blocked cross-origin request to Next.js dev resource /_next/hmr from "<host>"` | o dev do Next só aceita o host `localhost`. Aberto por outro host, o websocket do HMR é recusado; a hidratação em dev depende dele, e o cliente recarrega a página depois de 12 reconexões. Acontece igual com Turbopack e com `--webpack` | resolvido para `127.0.0.1` (DEV-245): `allowedDevOrigins` no `next.config.ts`, que só vale no `next dev`. Outro host (túnel, IP da rede): abra por `localhost` ou acrescente o host ali. Não use `--webpack` como contorno: ele não muda o sintoma e [sai no Next 17](https://nextjs.org/blog/deprecating-webpack-support-as-nextjs-moves-to-turbopack) |
 | build morre com `Ineffective mark-compacts near heap limit` | heap padrão do V8 | já mitigado por `--max-old-space-size=4096`; se persistir, suba o valor em `package.json` — nunca remova |
 | `SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'` | uma `DATABASE_URL` gerenciada traz `sslmode=require`, que o `pg` hoje trata como `verify-full` e na v9 passa a não verificar o certificado | resolvido (EST-20, #688): `enforceVerifyFull` (`src/lib/database-url.ts`) reescreve esses modos para `sslmode=verify-full` no pool do app e no `drizzle.config.ts`. URL sem `sslmode` (banco interno do Coolify/compose, Postgres local) segue sem SSL, de propósito |
 | `npm warn ERESOLVE overriding peer dependency` (`msw@3.0.3` x `@vitest/mocker` `peerOptional msw@^2.4.9`) | o `@vitest/mocker` só usa o `msw` no modo browser do Vitest, que o projeto não usa; o `msw` 3 é o do MSW de mocks | resolvido: `overrides` em `package.json` aponta o peer opcional do `@vitest/mocker` para o `msw` da raiz (`$msw`). Revise ao subir o Vitest ou o `msw` |

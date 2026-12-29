@@ -104,7 +104,7 @@ RM-14 WhatsApp com template da Meta, RM-05 pagamento online e RM-17 TISS esperam
 
 - Node **24** (`>=24.11 <25`), npm **11.21.1** (o `release:prepare` exige). Na nuvem o `node` do PATH pode ser 22: prefixe o 24.
 - Next.js 16 tem quebras em relação ao que o modelo conhece: leia `node_modules/next/dist/docs/` antes de usar API nova.
-  Dev com `next dev --webpack` (Turbopack entra em reload infinito em nuvem).
+  Dev com `npm run dev` (Turbopack), em `localhost` ou `127.0.0.1` (o reload infinito da nuvem foi resolvido na DEV-245).
 - Não crie `.env` na raiz: o Vitest carrega e quebra testes de falha fechada. Segredos de dev em `.env.development.local`.
 - Não remova `--max-old-space-size=4096` do build nem o `NODE_OPTIONS` do `Dockerfile`. Build local pode precisar de 6144.
 - `import()` com template literal (`${}`) é proibido; use caminho literal ou mapa `as const`.

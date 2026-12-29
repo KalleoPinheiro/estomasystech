@@ -47,3 +47,9 @@ describe('Feature: noindex em homologação (ADR-041)', () => {
     vi.resetModules();
   });
 });
+
+describe('Feature: next dev aberto por 127.0.0.1 (DEV-245)', () => {
+  it('Dado o next.config, Então libera só o loopback nos recursos de desenvolvimento', () => {
+    expect(nextConfig.allowedDevOrigins).toEqual(['127.0.0.1']);
+  });
+});
