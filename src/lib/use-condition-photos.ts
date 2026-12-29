@@ -19,6 +19,22 @@ export interface UseConditionPhotosResult {
   remove: (photo: ConditionPhotoDto) => Promise<void>;
 }
 
+/** Envia a foto; lança com a mensagem do servidor se ele recusar. */
+async function postPhoto(conditionId: string, file: File): Promise<void> {
+  const body = new FormData();
+  body.append('file', file);
+  const response = await fetch(`/api/conditions/${conditionId}/photos`, {
+    method: 'POST',
+    body,
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    throw new Error(payload?.error ?? 'Erro ao enviar foto');
+  }
+}
+
 /**
  * Fotos de evolução de uma Condition (galeria da ficha do paciente) — seam
  * de `useApiQuery` + `apiFetch` (domínio Condition Photo). Upload usa `fetch` cru: `apiFetch` fixa
@@ -45,18 +61,7 @@ export function useConditionPhotos(
     }
     setUploading(true);
     try {
-      const body = new FormData();
-      body.append('file', file);
-      const response = await fetch(`/api/conditions/${conditionId}/photos`, {
-        method: 'POST',
-        body,
-      });
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        throw new Error(payload?.error ?? 'Erro ao enviar foto');
-      }
+      await postPhoto(conditionId, file);
       toast({ description: 'Foto enviada', variant: 'success' });
       setActionError(null);
       refresh();

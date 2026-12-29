@@ -23,6 +23,26 @@ interface SettledQuery<T> {
   errorStatus: number | null;
 }
 
+/**
+ * A falha de outra URL descarta o dado anterior: a tela não pode seguir
+ * desenhando um recorte que não é mais o pedido. Falha ao refazer a mesma URL
+ * mantém o último dado dela (o chamador decide o que mostrar).
+ */
+function failedQuery<T>(
+  previous: SettledQuery<T> | null,
+  url: string,
+  key: string,
+  err: unknown,
+): SettledQuery<T> {
+  return {
+    url,
+    key,
+    data: previous?.url === url ? previous.data : null,
+    error: err instanceof Error ? err.message : 'Erro ao carregar dados',
+    errorStatus: err instanceof ApiError ? err.status : null,
+  };
+}
+
 export function useApiQuery<T>(url: string | null): ApiQueryResult<T> {
   const prefetched = usePrefetched<T>(url);
   const [settled, setSettled] = useState<SettledQuery<T> | null>(() =>
@@ -71,17 +91,7 @@ export function useApiQuery<T>(url: string | null): ApiQueryResult<T> {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          // A falha de outra URL descarta o dado anterior: a tela não pode seguir
-          // desenhando um recorte que não é mais o pedido. Falha ao refazer a
-          // mesma URL mantém o último dado dela (o chamador decide o que mostrar).
-          setSettled((previous) => ({
-            url,
-            key: requestKey,
-            data: previous?.url === url ? previous.data : null,
-            error:
-              err instanceof Error ? err.message : 'Erro ao carregar dados',
-            errorStatus: err instanceof ApiError ? err.status : null,
-          }));
+          setSettled((previous) => failedQuery(previous, url, requestKey, err));
         }
       });
     return () => {

@@ -79,6 +79,31 @@ function SummaryCardHeader({
   );
 }
 
+/** Corpo da seção fixa: erro → loading → vazio → dado, sempre dentro do `<Card>`. */
+function SummaryCardBody({
+  error,
+  isLoading,
+  onRetry,
+  isEmpty,
+  emptyMessage = '',
+  emptyIcon,
+  children,
+}: Pick<
+  SummaryCardProps,
+  | 'error'
+  | 'isLoading'
+  | 'onRetry'
+  | 'isEmpty'
+  | 'emptyMessage'
+  | 'emptyIcon'
+  | 'children'
+>) {
+  if (error) return <SummaryError message={error} onRetry={onRetry} />;
+  if (isLoading) return <LoadingIndicator />;
+  if (isEmpty) return <EmptyState message={emptyMessage} icon={emptyIcon} />;
+  return children;
+}
+
 /**
  * Máquina de estados erro → loading → vazio → dado dos cartões do dashboard
  * staff (issue #140) — antes reimplementada 3x (`FollowUpsCard`,
@@ -127,15 +152,16 @@ export function SummaryCard({
         titleClassName={titleClassName}
         href={href}
       />
-      {error ? (
-        <SummaryError message={error} onRetry={onRetry} />
-      ) : isLoading ? (
-        <LoadingIndicator />
-      ) : isEmpty ? (
-        <EmptyState message={emptyMessage ?? ''} icon={emptyIcon} />
-      ) : (
-        children
-      )}
+      <SummaryCardBody
+        error={error}
+        isLoading={isLoading}
+        onRetry={onRetry}
+        isEmpty={isEmpty}
+        emptyMessage={emptyMessage}
+        emptyIcon={emptyIcon}
+      >
+        {children}
+      </SummaryCardBody>
     </Card>
   );
 }
