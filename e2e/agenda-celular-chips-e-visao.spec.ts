@@ -57,7 +57,8 @@ test.describe("agenda no celular: chips de status e seletor Mês/Dia (#582)", ()
 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/agenda");
-    await page.getByLabel("Filtrar por profissional").selectOption(professional.id);
+    // Escopo no <main>: no streaming, uma cópia oculta do filtro existe por um instante fora dele.
+    await page.locator("#conteudo-principal").getByLabel("Filtrar por profissional").selectOption(professional.id);
     await goToMonth(page, day);
     await expect(page.locator("[data-mobile-month]")).toBeVisible();
 
