@@ -65,13 +65,17 @@ export async function TodayAppointmentsCard({ session }: { session: Session }) {
       <DayHighlights today={today ?? []} />
       <ul className="divide-y divide-border">
         {(today ?? []).map((appointment) => (
-          <li key={appointment.id} className="flex items-center gap-4 py-3">
+          // Celular: horário e selo na 1ª linha e o nome na 2ª, com a largura toda (DEV-250).
+          <li
+            key={appointment.id}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 sm:flex-nowrap"
+          >
             <span className="w-24 shrink-0 font-mono text-ink-2 text-sm">
               {formatTime(appointment.startsAt)}–
               {formatTime(appointment.endsAt)}
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">
+            <div className="order-last min-w-0 basis-full sm:order-none sm:flex-1">
+              <p className="wrap-anywhere line-clamp-2 font-medium">
                 {listPatientName(appointment, homonyms)}
               </p>
               <p className="truncate text-ink-3 text-sm">

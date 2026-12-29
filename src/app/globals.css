@@ -112,11 +112,12 @@
 /* sv-gap: touch-target-size
    A lib só dimensiona `.sv-link` (`TextLink`); os links do app não usam essa classe,
    que também muda cor e sublinhado. Em tela estreita ou ponteiro grosso, todo
-   `a[href]` do conteúdo (`main`) e do portal ganha 44px (a mesma conta que a lib usa
+   `a[href]` do conteúdo (`main`), do portal e do menu da equipe (`.sv-header__link`, que
+   na lib tem 24px fora do cabeçalho, DEV-249) ganha 44px (a mesma conta que a lib usa
    em `.sv-btn`). `inline-flex` porque `min-height` não se aplica a elemento inline.
    Desktop com mouse fica como está. */
 @media (width < 64rem), (pointer: coarse) {
-  :is(main, .portal-shell) a[href] {
+  :is(main, .portal-shell, .sv-app-sidebar nav) a[href] {
     display: inline-flex;
     align-items: center;
     min-height: calc(var(--sv-space-10) + var(--sv-space-1));

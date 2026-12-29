@@ -81,7 +81,9 @@ function dayCellState(
 }
 
 function appointmentChipClass(appointment: AppointmentDto, now: Date): string {
-  return `h-auto w-full truncate rounded border-0 px-1.5 py-0.5 text-left font-normal text-xs ${
+  // justify-start: o `.sv-btn` centraliza, e o texto que não cabe sobraria para os
+  // dois lados, comendo o começo do horário (DEV-248).
+  return `h-auto w-full justify-start rounded border-0 px-1.5 py-0.5 text-left font-normal text-xs ${
     STATUS_COLORS[appointment.status] ?? 'bg-surface-2'
   } ${isPendingClosure(appointment, now) ? PENDING_CLOSURE_CLASS : ''}`;
 }
@@ -218,8 +220,10 @@ function CalendarDesktop(props: {
                         variant="outline"
                         className={appointmentChipClass(appointment, now)}
                       >
-                        {formatTime(appointment.startsAt)}{' '}
-                        {listPatientName(appointment, homonyms)}
+                        <span className="min-w-0 truncate">
+                          {formatTime(appointment.startsAt)}{' '}
+                          {listPatientName(appointment, homonyms)}
+                        </span>
                       </Button>
                     ))}
                     {hiddenCount > 0 && (

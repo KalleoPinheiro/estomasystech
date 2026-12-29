@@ -844,7 +844,8 @@ function AssessmentForm({
       onSubmit={handleSubmit}
       className="flex min-h-0 flex-1 flex-col gap-3"
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+      {/* -m-1/p-1: folga para o anel de foco (4 px) não ser cortado pela rolagem (DEV-251). */}
+      <div className="-m-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-1">
         {error && !isStaleTissueSumError(error, tissuePercents(values)) && (
           <ErrorAlert message={error} />
         )}

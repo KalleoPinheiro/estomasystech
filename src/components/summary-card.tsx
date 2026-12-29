@@ -55,7 +55,7 @@ function SummaryCardHeader({
   title,
   titleClassName = 'font-semibold text-lg',
   titleTag: TitleTag = 'h2',
-  headerClassName = 'mb-4 flex items-center justify-between',
+  headerClassName = 'mb-4 flex flex-wrap items-center justify-between gap-x-4',
   href,
 }: Pick<
   SummaryCardProps,
