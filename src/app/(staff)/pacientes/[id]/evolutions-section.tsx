@@ -116,8 +116,6 @@ export function EvolutionsSection({
       setShowForm(true);
     },
   );
-  const professionalName = (id: string | null) =>
-    professionals.find((p) => p.id === id)?.fullName ?? null;
 
   const isDirty = Object.values(values).some((value) => value.trim() !== '');
   useEffect(() => {
@@ -211,61 +209,105 @@ export function EvolutionsSection({
         </SafeForm>
       )}
 
-      {isLoading ? (
-        <LoadingIndicator />
-      ) : error ? (
-        <ErrorAlert message={error} onRetry={onRetry} />
-      ) : evolutions.length === 0 ? (
-        <EmptyState message="Nenhuma evolução registrada." />
-      ) : (
-        <>
-          <ul className="flex flex-col gap-3">
-            {visibleEvolutions(evolutions, showAll).map((note) => (
-              <Card as="li" key={note.id} className="p-4">
-                <p className="mb-2 font-medium text-ink-3 text-xs">
-                  {formatDateTime(note.createdAt)}
-                  {professionalName(note.professionalId) && (
-                    <span> · {professionalName(note.professionalId)}</span>
-                  )}
-                </p>
-                <dl className="grid gap-2 text-sm">
-                  {SOAP_FIELDS.map((field) => (
-                    <div key={field.key}>
-                      <dt className="font-semibold text-accent-ink">
-                        {field.label}
-                      </dt>
-                      <dd className="whitespace-pre-wrap">
-                        {note[field.key] || (
-                          <span className="text-ink-3 italic">
-                            — não preenchido —
-                          </span>
-                        )}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <DressingSummaries
-                  summaries={dressingSummariesFor(
-                    dressings ?? [],
-                    note.appointmentId,
-                  )}
-                />
-              </Card>
-            ))}
-          </ul>
-          {!showAll && evolutions.length > EVOLUTIONS_VISIBLE_DEFAULT && (
-            <Button
-              type="button"
-              onClick={() => setShowAll(true)}
-              variant="link"
-              className="h-auto self-start p-0"
-            >
-              Ver mais ({evolutions.length - EVOLUTIONS_VISIBLE_DEFAULT})
-            </Button>
-          )}
-        </>
-      )}
+      <EvolutionList
+        evolutions={evolutions}
+        professionals={professionals}
+        dressings={dressings ?? []}
+        error={error}
+        isLoading={isLoading}
+        showAll={showAll}
+        onShowAll={() => setShowAll(true)}
+        onRetry={onRetry}
+      />
     </div>
+  );
+}
+
+interface EvolutionListProps
+  extends Pick<
+    EvolutionsSectionProps,
+    'evolutions' | 'professionals' | 'error' | 'isLoading' | 'onRetry'
+  > {
+  dressings: DressingRecordDto[];
+  showAll: boolean;
+  onShowAll: () => void;
+}
+
+function EvolutionList({
+  evolutions,
+  professionals,
+  dressings,
+  error,
+  isLoading,
+  showAll,
+  onShowAll,
+  onRetry,
+}: EvolutionListProps) {
+  if (isLoading) return <LoadingIndicator />;
+  if (error) return <ErrorAlert message={error} onRetry={onRetry} />;
+  if (evolutions.length === 0) {
+    return <EmptyState message="Nenhuma evolução registrada." />;
+  }
+  return (
+    <>
+      <ul className="flex flex-col gap-3">
+        {visibleEvolutions(evolutions, showAll).map((note) => (
+          <EvolutionCard
+            key={note.id}
+            note={note}
+            professionalName={
+              professionals.find((p) => p.id === note.professionalId)
+                ?.fullName ?? null
+            }
+            dressings={dressings}
+          />
+        ))}
+      </ul>
+      {!showAll && evolutions.length > EVOLUTIONS_VISIBLE_DEFAULT && (
+        <Button
+          type="button"
+          onClick={onShowAll}
+          variant="link"
+          className="h-auto self-start p-0"
+        >
+          Ver mais ({evolutions.length - EVOLUTIONS_VISIBLE_DEFAULT})
+        </Button>
+      )}
+    </>
+  );
+}
+
+function EvolutionCard({
+  note,
+  professionalName,
+  dressings,
+}: {
+  note: EvolutionNoteDto;
+  professionalName: string | null;
+  dressings: DressingRecordDto[];
+}) {
+  return (
+    <Card as="li" className="p-4">
+      <p className="mb-2 font-medium text-ink-3 text-xs">
+        {formatDateTime(note.createdAt)}
+        {professionalName && <span> · {professionalName}</span>}
+      </p>
+      <dl className="grid gap-2 text-sm">
+        {SOAP_FIELDS.map((field) => (
+          <div key={field.key}>
+            <dt className="font-semibold text-accent-ink">{field.label}</dt>
+            <dd className="whitespace-pre-wrap">
+              {note[field.key] || (
+                <span className="text-ink-3 italic">— não preenchido —</span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <DressingSummaries
+        summaries={dressingSummariesFor(dressings, note.appointmentId)}
+      />
+    </Card>
   );
 }
 

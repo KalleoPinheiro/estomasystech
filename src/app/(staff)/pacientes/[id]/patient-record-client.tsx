@@ -113,19 +113,24 @@ export function resolveInitialTab(param: string | null | undefined): TabKey {
   return TAB_KEYS.includes(param as TabKey) ? (param as TabKey) : 'anamnese';
 }
 
-function tabLabel(
-  tab: Tab,
-  conditions: ConditionDto[],
-  evolutions: EvolutionNoteDto[],
-  carePlans: CarePlanDto[],
-): string {
-  // Contador só de itens ativos pra condições/planos — evolução não tem
-  // estado ativo/resolvido, conta o total (PRONT-01).
-  const counts: Partial<Record<TabKey, number>> = {
-    condicoes: conditions.filter((c) => c.status === 'active').length,
-    evolucoes: evolutions.length,
-    planoCuidados: carePlans.filter((p) => p.status === 'active').length,
+type TabCounts = Partial<Record<TabKey, number>>;
+
+const countActive = (items: readonly { status: string }[]) =>
+  items.filter((item) => item.status === 'active').length;
+
+/**
+ * Contador só de itens ativos pra condições/planos — evolução não tem
+ * estado ativo/resolvido, conta o total (PRONT-01).
+ */
+function tabCounts(blocks: PatientRecordClientProps): TabCounts {
+  return {
+    condicoes: countActive(blocks.conditions?.data ?? []),
+    evolucoes: blocks.evolutions?.data?.length ?? 0,
+    planoCuidados: countActive(blocks.carePlans?.data ?? []),
   };
+}
+
+function tabLabel(tab: Tab, counts: TabCounts): string {
   const count = counts[tab.key] ?? 0;
   return count > 0 ? `${tab.label} (${count})` : tab.label;
 }
@@ -373,17 +378,6 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
   const activeTab: TabKey | undefined = visibleTabs.some((t) => t.key === tab)
     ? tab
     : visibleTabs[0]?.key;
-  // Estado, não `ref`: os efeitos precisam rodar quando a lista aparece.
-  const [tabListEl, setTabListEl] = useState<HTMLDivElement | null>(null);
-  // No celular a lista de abas rola na horizontal (#198): a aba ativa sempre
-  // entra na área visível, inclusive quando vem de `?aba=` na URL.
-  useEffect(() => {
-    tabListEl
-      ?.querySelector<HTMLElement>(`[data-tab-key="${activeTab}"]`)
-      ?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  }, [activeTab, tabListEl]);
-  const tabEdges = useScrollEdges(tabListEl);
-  const tabMask = scrollFadeMask(tabEdges);
   const {
     pendingTab,
     setEvolutionsDirty,
@@ -396,9 +390,6 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
   } = useDirtyTabGuard(activeTab ?? tab);
 
   const anamnesis = props.anamnesis?.data ?? null;
-  const conditions = props.conditions?.data ?? [];
-  const evolutions = props.evolutions?.data ?? [];
-  const carePlans = props.carePlans?.data ?? [];
 
   return (
     <div>
@@ -421,36 +412,11 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
           value={activeTab}
           onValueChange={(next) => requestTabChange(next as TabKey, setTab)}
         >
-          <TabsList
-            ref={setTabListEl}
-            aria-label="Seções do prontuário"
-            // Indício de rolagem (#525): borda esmaecida onde há mais abas
-            // escondidas e `scroll-snap` para a rolagem parar numa aba inteira.
-            className="snap-x snap-proximity"
-            style={
-              tabMask
-                ? { maskImage: tabMask, WebkitMaskImage: tabMask }
-                : undefined
-            }
-          >
-            {visibleTabs.map((item) => (
-              <TabsTrigger
-                key={item.key}
-                value={item.key}
-                data-tab-key={item.key}
-                // shrink-0 (#198): o gatilho da lib é flex-shrink 1 com
-                // nowrap — em 390px os rótulos encolhiam e se sobrepunham em
-                // vez de a lista rolar.
-                className={
-                  item.key === 'pacotes'
-                    ? 'ml-auto shrink-0 snap-start'
-                    : 'shrink-0 snap-start'
-                }
-              >
-                {tabLabel(item, conditions, evolutions, carePlans)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <RecordTabsList
+            tabs={visibleTabs}
+            activeTab={activeTab}
+            blocks={props}
+          />
 
           <TabsContent value={activeTab}>
             <Card className="p-5">
@@ -493,6 +459,60 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
   );
 }
 
+/** Abas da ficha: rolagem horizontal no celular, com a aba ativa sempre visível. */
+function RecordTabsList({
+  tabs,
+  activeTab,
+  blocks,
+}: {
+  tabs: readonly Tab[];
+  activeTab: TabKey;
+  blocks: PatientRecordClientProps;
+}) {
+  // Estado, não `ref`: os efeitos precisam rodar quando a lista aparece.
+  const [tabListEl, setTabListEl] = useState<HTMLDivElement | null>(null);
+  // No celular a lista de abas rola na horizontal (#198): a aba ativa sempre
+  // entra na área visível, inclusive quando vem de `?aba=` na URL.
+  useEffect(() => {
+    tabListEl
+      ?.querySelector<HTMLElement>(`[data-tab-key="${activeTab}"]`)
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [activeTab, tabListEl]);
+  const tabEdges = useScrollEdges(tabListEl);
+  const tabMask = scrollFadeMask(tabEdges);
+  const counts = tabCounts(blocks);
+  return (
+    <TabsList
+      ref={setTabListEl}
+      aria-label="Seções do prontuário"
+      // Indício de rolagem (#525): borda esmaecida onde há mais abas
+      // escondidas e `scroll-snap` para a rolagem parar numa aba inteira.
+      className="snap-x snap-proximity"
+      style={
+        tabMask ? { maskImage: tabMask, WebkitMaskImage: tabMask } : undefined
+      }
+    >
+      {tabs.map((item) => (
+        <TabsTrigger
+          key={item.key}
+          value={item.key}
+          data-tab-key={item.key}
+          // shrink-0 (#198): o gatilho da lib é flex-shrink 1 com
+          // nowrap — em 390px os rótulos encolhiam e se sobrepunham em
+          // vez de a lista rolar.
+          className={
+            item.key === 'pacotes'
+              ? 'ml-auto shrink-0 snap-start'
+              : 'shrink-0 snap-start'
+          }
+        >
+          {tabLabel(item, counts)}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  );
+}
+
 interface RecordTabPanelProps {
   tab: TabKey;
   patientId: string;
@@ -504,52 +524,10 @@ interface RecordTabPanelProps {
   onDressingsDirtyChange: (dirty: boolean) => void;
 }
 
-function RecordTabPanel({
-  tab,
-  patientId,
-  blocks,
-  onChanged,
-  onAnamnesisDirtyChange,
-  onLabExamsDirtyChange,
-  onEvolutionsDirtyChange,
-  onDressingsDirtyChange,
-}: RecordTabPanelProps) {
-  if (tab === 'condicoes') {
-    return (
-      <ConditionsSection
-        patientId={patientId}
-        conditions={blocks.conditions?.data ?? []}
-        error={blocks.conditions?.error ?? null}
-        isLoading={false}
-        onChanged={onChanged}
-        onRetry={onChanged}
-      />
-    );
-  }
-  if (tab === 'evolucoes') {
-    return (
-      <>
-        <EvolutionsSection
-          patientId={patientId}
-          evolutions={blocks.evolutions?.data ?? []}
-          professionals={blocks.professionals?.data ?? []}
-          error={blocks.evolutions?.error ?? null}
-          isLoading={false}
-          onSaved={onChanged}
-          onRetry={onChanged}
-          onDirtyChange={onEvolutionsDirtyChange}
-          dressings={blocks.dressings?.data?.records}
-          appointments={blocks.dressings?.data?.appointments}
-        />
-        <DressingsPanel
-          patientId={patientId}
-          blocks={blocks}
-          onChanged={onChanged}
-          onDirtyChange={onDressingsDirtyChange}
-        />
-      </>
-    );
-  }
+function RecordTabPanel(props: RecordTabPanelProps) {
+  const { tab, patientId, blocks } = props;
+  if (tab === 'condicoes') return <ConditionsPanel {...props} />;
+  if (tab === 'evolucoes') return <EvolutionsPanel {...props} />;
   if (tab === 'pacotes') {
     return (
       <PackagesSection
@@ -559,19 +537,79 @@ function RecordTabPanel({
       />
     );
   }
-  if (tab === 'planoCuidados') {
-    return (
-      <CarePlansSection
+  if (tab === 'planoCuidados') return <CarePlansPanel {...props} />;
+  return <AnamnesisPanel {...props} />;
+}
+
+function ConditionsPanel({
+  patientId,
+  blocks,
+  onChanged,
+}: RecordTabPanelProps) {
+  return (
+    <ConditionsSection
+      patientId={patientId}
+      conditions={blocks.conditions?.data ?? []}
+      error={blocks.conditions?.error ?? null}
+      isLoading={false}
+      onChanged={onChanged}
+      onRetry={onChanged}
+    />
+  );
+}
+
+function EvolutionsPanel({
+  patientId,
+  blocks,
+  onChanged,
+  onEvolutionsDirtyChange,
+  onDressingsDirtyChange,
+}: RecordTabPanelProps) {
+  return (
+    <>
+      <EvolutionsSection
         patientId={patientId}
-        conditions={blocks.conditions?.data ?? []}
-        plans={blocks.carePlans?.data ?? []}
-        error={blocks.carePlans?.error ?? null}
+        evolutions={blocks.evolutions?.data ?? []}
+        professionals={blocks.professionals?.data ?? []}
+        error={blocks.evolutions?.error ?? null}
         isLoading={false}
-        onChanged={onChanged}
+        onSaved={onChanged}
         onRetry={onChanged}
+        onDirtyChange={onEvolutionsDirtyChange}
+        dressings={blocks.dressings?.data?.records}
+        appointments={blocks.dressings?.data?.appointments}
       />
-    );
-  }
+      <DressingsPanel
+        patientId={patientId}
+        blocks={blocks}
+        onChanged={onChanged}
+        onDirtyChange={onDressingsDirtyChange}
+      />
+    </>
+  );
+}
+
+function CarePlansPanel({ patientId, blocks, onChanged }: RecordTabPanelProps) {
+  return (
+    <CarePlansSection
+      patientId={patientId}
+      conditions={blocks.conditions?.data ?? []}
+      plans={blocks.carePlans?.data ?? []}
+      error={blocks.carePlans?.error ?? null}
+      isLoading={false}
+      onChanged={onChanged}
+      onRetry={onChanged}
+    />
+  );
+}
+
+function AnamnesisPanel({
+  patientId,
+  blocks,
+  onChanged,
+  onAnamnesisDirtyChange,
+  onLabExamsDirtyChange,
+}: RecordTabPanelProps) {
   const anamnesis = blocks.anamnesis?.data ?? null;
   return (
     <>
