@@ -1,0 +1,36 @@
+{
+  "titulo": "Abrir o menu da equipe e os campos de data e hora",
+  "branch": "feature/project-thread-2sw8v6",
+  "commit": "8ae88c98485a694344fbf6f9ede551dcb5254623",
+  "quando": "29/12/2026, 13:59:17",
+  "testes": [],
+  "larguras": [
+    {
+      "largura": 360,
+      "prints": [
+        "prints/360-01-hoje.png",
+        "prints/360-02-menu-aberto.png",
+        "prints/360-03-nova-consulta.png",
+        "prints/360-04-novo-paciente.png"
+      ],
+      "achados": [],
+      "transbordo": 0,
+      "erroDoFluxo": null,
+      "video": "video/fluxo-360.mp4",
+      "gif": "video/fluxo-360.gif"
+    },
+    {
+      "largura": 1280,
+      "prints": [
+        "prints/1280-01-hoje.png",
+        "prints/1280-02-nova-consulta.png",
+        "prints/1280-03-novo-paciente.png"
+      ],
+      "achados": [],
+      "transbordo": 0,
+      "erroDoFluxo": null,
+      "video": "video/fluxo-1280.mp4",
+      "gif": "video/fluxo-1280.gif"
+    }
+  ]
+}
