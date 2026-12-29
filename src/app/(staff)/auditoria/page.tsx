@@ -89,6 +89,54 @@ const hrefFor = (filters: Partial<AuditUrlFilters>) => {
   return search ? `/auditoria?${search}` : '/auditoria';
 };
 
+function EventsCount({
+  count,
+  hasNextPage,
+}: {
+  count: number;
+  hasNextPage: boolean;
+}) {
+  if (count === 0) return null;
+  return (
+    <p className="mt-3 text-center text-ink-3 text-sm">
+      {count} {count === 1 ? 'evento' : 'eventos'}{' '}
+      {hasNextPage ? 'nesta página' : 'no fim da trilha'}
+    </p>
+  );
+}
+
+function TrailPages({
+  filters,
+  onFirstPage,
+  nextCursor,
+}: {
+  /** Filtros sem o cursor da página atual. */
+  filters: Partial<AuditUrlFilters>;
+  onFirstPage: boolean;
+  nextCursor: string | null;
+}) {
+  return (
+    <nav
+      aria-label="Páginas da trilha"
+      className="mt-4 flex flex-wrap justify-center gap-3"
+    >
+      {!onFirstPage && (
+        <Link href={hrefFor(filters)} className={LINK_CLASS}>
+          Voltar ao início
+        </Link>
+      )}
+      {nextCursor && (
+        <Link
+          href={hrefFor({ ...filters, cursor: nextCursor })}
+          className={LINK_CLASS}
+        >
+          Próxima página
+        </Link>
+      )}
+    </nav>
+  );
+}
+
 /**
  * Auditoria no servidor (#555, ADR-069/074): a página do cursor e os filtros
  * vêm de `searchParams` (`?paciente=&de=&ate=&cursor=`) e chegam no HTML, sem
@@ -147,31 +195,13 @@ export default async function AuditPage(props?: {
         )}
       </Card>
 
-      {events.length > 0 && (
-        <p className="mt-3 text-center text-ink-3 text-sm">
-          {events.length} {events.length === 1 ? 'evento' : 'eventos'}{' '}
-          {nextCursor ? 'nesta página' : 'no fim da trilha'}
-        </p>
-      )}
+      <EventsCount count={events.length} hasNextPage={!!nextCursor} />
 
-      <nav
-        aria-label="Páginas da trilha"
-        className="mt-4 flex flex-wrap justify-center gap-3"
-      >
-        {filters.cursor && (
-          <Link href={hrefFor(filterOnly)} className={LINK_CLASS}>
-            Voltar ao início
-          </Link>
-        )}
-        {nextCursor && (
-          <Link
-            href={hrefFor({ ...filterOnly, cursor: nextCursor })}
-            className={LINK_CLASS}
-          >
-            Próxima página
-          </Link>
-        )}
-      </nav>
+      <TrailPages
+        filters={filterOnly}
+        onFirstPage={!filters.cursor}
+        nextCursor={nextCursor}
+      />
     </div>
   );
 }

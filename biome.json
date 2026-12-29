@@ -99,20 +99,12 @@
     },
     {
       "includes": [
-        "src/app/(staff)/auditoria/page.tsx",
-        "src/app/(staff)/configuracoes/accounts-section.tsx",
-        "src/app/(staff)/configuracoes/calendar-integration-section.tsx",
         "src/app/(staff)/pacientes/\\[id\\]/care-plans-section.tsx",
         "src/app/(staff)/pacientes/\\[id\\]/condition-photos.tsx",
         "src/app/(staff)/pacientes/\\[id\\]/conditions-section.tsx",
         "src/app/(staff)/pacientes/\\[id\\]/evolutions-section.tsx",
         "src/app/(staff)/pacientes/\\[id\\]/patient-record-client.tsx",
-        "src/app/api/accounts/route.ts",
-        "src/app/plataforma/clinicas/\\[id\\]/clinic-admins-section.tsx",
-        "src/application/auth/create-account.ts",
-        "src/infrastructure/persistence/drizzle/recover-super-admin.ts",
-        "src/lib/auth/session.ts",
-        "src/lib/redact.ts"
+        "src/lib/auth/session.ts"
       ],
       "linter": {
         "rules": {
