@@ -37,7 +37,7 @@ export function AccessLinkField({
           readOnly
           value={url}
           onFocus={(event) => event.currentTarget.select()}
-          className="mt-1 font-mono text-xs"
+          className="mt-1 font-mono sm:pointer-fine:text-xs"
         />
       </label>
       <Button type="button" variant="accent" onClick={() => void copy()}>

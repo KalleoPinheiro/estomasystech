@@ -67,4 +67,21 @@ test.describe("Shell mobile (#428)", () => {
     expect(fontSize).toBeGreaterThanOrEqual(16);
     await context.close();
   });
+
+  test("Dado o tablet com toque, Então o filtro da agenda tem 16px ou mais, mesmo compacto no desktop", async ({ browser }) => {
+    // O campo pede fonte menor no desktop; no toque, abaixo de 16px o Safari do iOS dá zoom ao focar.
+    const context = await browser.newContext({
+      viewport: { width: 1180, height: 820 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    await page.goto("/agenda");
+
+    const fontSize = await page
+      .locator("[data-professional-filter]")
+      .evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+    expect(fontSize).toBeGreaterThanOrEqual(16);
+    await context.close();
+  });
 });
