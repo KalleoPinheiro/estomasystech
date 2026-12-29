@@ -41,7 +41,7 @@ CLI não enxerga). Não repete o que já está em [`AGENTS.md`](../../AGENTS.md)
   mesmo tempo e nunca duas no mesmo domínio**; tarefa simples e bem definida vai para modelo mais leve.
 - **Skills sempre na última versão** e recarregadas do zero a cada brief (não usar cópia em cache):
   `harness-eval`, `tlc-discover`, `tlc-plan`, `tlc-implement`, `the-judge`, `tlc-prd`,
-  `tlc-spec-driven`, `tlc-spec-lean`. `triage` e `to-tickets`: se não estiverem instaladas, ler o
+  `tlc-spec-driven`. `triage` e `to-tickets`: se não estiverem instaladas, ler o
   `SKILL.md` em `github.com/mattpocock/skills` e aplicar as convenções.
 
 As skills de agente moram no repositório, em [`.claude/skills/`](../../.claude/skills/README.md). O Cursor

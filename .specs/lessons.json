@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 41,
+  "next_id": 43,
   "lessons": [
     {
       "id": "L-011",
@@ -60,6 +60,42 @@
       ],
       "created": "2026-12-18T20:04:15Z",
       "last_seen": "2026-12-18T20:04:15Z"
+    },
+    {
+      "id": "L-041",
+      "key": "gate_fail::agente nao devolve o resumo enquanto o gate ainda roda espere o comando terminar e confira o exit code antes de reportar 3 de 4 workers pararam no meio dizendo que iam aguardar o teste",
+      "text": "Agente não devolve o resumo enquanto o gate ainda roda: espere o comando terminar e confira o exit code antes de reportar; 3 de 4 workers pararam no meio dizendo que iam aguardar o teste.",
+      "signal": "gate_fail",
+      "scope": "processo,agentes",
+      "status": "candidate",
+      "features": [
+        "handoff-2026"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        ".specs/archive/handoff-2026.md:104 (processo,agentes)"
+      ],
+      "created": "2026-12-29T17:10:06Z",
+      "last_seen": "2026-12-29T17:10:06Z"
+    },
+    {
+      "id": "L-042",
+      "key": "gate_fail::comando em primeiro plano morre aos 10 min no shell do agente rode em segundo plano o gate que passa disso e so reporte com o exit code conferido",
+      "text": "Comando em primeiro plano morre aos 10 min no shell do agente: rode em segundo plano o gate que passa disso e só reporte com o exit code conferido.",
+      "signal": "gate_fail",
+      "scope": "processo,agentes",
+      "status": "candidate",
+      "features": [
+        "estado-v0.4.0"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "docs/agents/estado-v0.4.0.md:113 (processo,agentes)"
+      ],
+      "created": "2026-12-29T17:10:06Z",
+      "last_seen": "2026-12-29T17:10:06Z"
     }
   ]
 }
