@@ -96,19 +96,6 @@
           }
         }
       }
-    },
-    {
-      "includes": ["src/lib/auth/session.ts"],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveCognitiveComplexity": {
-              "level": "warn",
-              "options": { "maxAllowedComplexity": 10 }
-            }
-          }
-        }
-      }
     }
   ]
 }

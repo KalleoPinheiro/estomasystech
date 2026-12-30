@@ -88,6 +88,13 @@ function isNullableString(value: unknown): value is string | null | undefined {
   return value === null || value === undefined || typeof value === 'string';
 }
 
+const isUserRole = (value: unknown): value is UserRole =>
+  USER_ROLES.includes(value as UserRole);
+
+/** Inteiro seguro a partir de 0; texto, fração e negativo invalidam o token. */
+const isSessionVersion = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 0;
+
 function parsePayload(payload: string): Session | null {
   try {
     const parsed = JSON.parse(
@@ -103,7 +110,7 @@ function parsePayload(payload: string): Session | null {
     if (typeof parsed.exp !== 'number' || typeof parsed.sub !== 'string') {
       return null;
     }
-    if (!USER_ROLES.includes(parsed.role as UserRole)) {
+    if (!isUserRole(parsed.role)) {
       return null;
     }
     if (
@@ -114,20 +121,16 @@ function parsePayload(payload: string): Session | null {
     }
     // Token anterior ao #194 não tem `sv`: vale como versão 0.
     const sessionVersion = parsed.sv ?? 0;
-    if (
-      !Number.isSafeInteger(sessionVersion) ||
-      (sessionVersion as number) < 0
-    ) {
+    if (!isSessionVersion(sessionVersion)) {
       return null;
     }
     return {
       expiresAtMs: parsed.exp,
       subject: parsed.sub,
-      role: parsed.role as UserRole,
+      role: parsed.role,
       clinicId: parsed.clinicId ?? null,
-      professionalId:
-        (parsed.professionalId as string | null | undefined) ?? null,
-      sessionVersion: sessionVersion as number,
+      professionalId: parsed.professionalId ?? null,
+      sessionVersion,
     };
   } catch {
     return null;
