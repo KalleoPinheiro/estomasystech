@@ -1,5 +1,13 @@
 # estomasystech
 
+## 0.18.2
+
+### Patch Changes
+
+- e6c42e1: Atualização da biblioteca visual (Still Void 3.6.1): os botões de ação destrutiva e os selos ficam mais legíveis no tema claro e os campos mantêm a letra de 16 px em todo celular e tablet, sem o zoom automático do iPhone e do iPad. O menu lateral já chega pronto do servidor, sem a página saltar ao abrir.
+- b45d995: Telas estreitas sem corte: a agenda do mês mostra sempre o horário inteiro da consulta, a tela Hoje mostra o nome do paciente em até duas linhas no celular, os links do menu ficam mais fáceis de tocar no celular e no tablet, e o contorno de foco aparece inteiro nos campos da avaliação.
+- 47a053a: Agenda do mês no tablet: o dia com quatro ou mais consultas sempre mostra o botão "+N mais". Nos formulários, o contorno do campo em foco aparece inteiro também quando o teclado faz a tela rolar.
+
 ## 0.18.1
 
 ### Patch Changes
