@@ -1,7 +1,7 @@
 # Próximos passos (estado do projeto para a passagem de bastão, ADR-109)
 
 Atualizada em 2026-12-30. É o **único** arquivo de estado do projeto: quem chega lê, quem sai atualiza no mesmo PR.
-A **fila das tasks está no Linear** (time EST), com prioridade e estado; aqui fica o que não é task: produção, `main`,
+A **fila das tasks está no Linear** (time Dev), com prioridade e estado; aqui fica o que não é task: produção, `main`,
 staging, migração e o que espera o dono ([`processo.md`](../../../docs/agents/processo.md) § 2). Curto, em lista,
 sem nome de fornecedor. O remoto, o Linear e as issues valem se divergirem; quem notar corrige aqui.
 Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
@@ -9,8 +9,9 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 
 ## Estado
 
-- **Produção:** v0.18.1, publicada em 2026-12-19 (`b781cfd8`, tag `v0.18.1`) pelo *Release deploy* #32, verde, com validação logada efêmera e fumaça de produção verdes dentro do release; é o primeiro release sem staging (ADR-124). Labels `v0.18.1` aplicadas e ESTs do lote em "Em produção". Antes: v0.18.0 (2026-12-06, `54e6357d`), v0.17.0 (2026-12-04), v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30) e v0.13.0 (2026-11-29).
-- **Na `main`, fora da produção (lote da v0.18.2, preparada em 2026-12-30 e à espera do *Release deploy* do dono; sem migração, rollback `redeploy` para `b781cfd8`):** `@still-void/ui` 3.6.1 sem os remendos locais que ela cobre (DEV-222, `#1145`), sem migração, rollback `redeploy`; refatoração sem efeito para a clínica em 33 arquivos do passivo de complexidade, que zerou (DEV-103, `#815`): 9 compartilhados, 10 de cadastro e documentos, 8 de acesso (`#1188`), 5 da ficha do paciente (`#1189`) e `session.ts` (classe 3), sem migração, rollback `redeploy`; quatro cortes de tela em celular e tablet: horário na agenda do mês, toque no menu, nome na Hoje e anel de foco na avaliação (DEV-248 a DEV-251, `#1180` a `#1183`), sem migração, rollback `redeploy`; anel de foco inteiro também quando a avaliação de ferida rola com o teclado (DEV-251, `#1183`) e botão "+N mais" sempre visível na agenda do mês em toque (DEV-252, `#1187`), ambos no PR `#1190`, sem migração, rollback `redeploy`; e, só no repositório, o E2E de cadastro antes da busca num servidor recém-iniciado (DEV-128, `#862`) e as skills dos agentes reduzidas de 71 para 21 (DEV-219, `#1178`).
+- **Produção:** v0.18.2, publicada em 2026-12-30 (`ae18084c`, tag `v0.18.2`) pelo *Release deploy* #33, verde, com validação logada efêmera e fumaça de produção verdes, sem rollback. Label `v0.18.2` aplicada e as 12 DEVs do lote em "Em produção". Antes: v0.18.1 (2026-12-19, `b781cfd8`, primeiro release sem staging, ADR-124), v0.18.0 (2026-12-06, `54e6357d`), v0.17.0 (2026-12-04), v0.16.0 (2026-12-02), v0.15.0 (2026-12-01), v0.14.1 (2026-11-30) e v0.13.0 (2026-11-29).
+- **Na `main`, fora da produção:** nada que mude o sistema.
+- **O que entrou na v0.18.2** (sem migração, rollback `redeploy` para `b781cfd8`): `@still-void/ui` 3.6.1 sem os remendos locais que ela cobre (DEV-222, `#1145`); refatoração sem efeito para a clínica em 33 arquivos do passivo de complexidade, que zerou (DEV-103, `#815`): 9 compartilhados, 10 de cadastro e documentos, 8 de acesso (`#1188`), 5 da ficha do paciente (`#1189`) e `session.ts` (classe 3); quatro cortes de tela em celular e tablet: horário na agenda do mês, toque no menu, nome na Hoje e anel de foco na avaliação (DEV-248 a DEV-251, `#1180` a `#1183`); anel de foco inteiro também quando a avaliação de ferida rola com o teclado (DEV-251, `#1183`) e botão "+N mais" sempre visível na agenda do mês em toque (DEV-252, `#1187`), ambos no PR `#1190`; e, só no repositório, o E2E de cadastro antes da busca num servidor recém-iniciado (DEV-128, `#862`) e as skills dos agentes reduzidas de 71 para 21 (DEV-219, `#1178`); `next dev` hidrata em 127.0.0.1 (DEV-245, `#1176`), poda de lições só por comando explícito (DEV-246, `#1174`) e E2E do filtro da agenda (DEV-48, `#1179`).
 - **O que entrou na v0.18.1** (rollback `redeploy` para `54e6357`):
   - Produção: Next 16.5.2 + sharp 0.35.6 + semver 7.8.6 (`#1132`, DEV-214), agenda/Google Agenda/série semanal (`#1143`, DEV-217), trava otimista de versão da agenda + retenção com migração aditiva `0110` (`#1168`, DEV-238).
   - CI/processo: regras `deny` do Claude Code (`#1125`), skill `verify` (`#1127`), classe 3 pelo conteúdo (`#1126`, ADR-121), classe 3 na release (`#1133`, ADR-122), patrulha noturna (`#1135`, ADR-123; resumo em `patrulha/relatorios` `#1151`, DEV-232), eliminação do staging e validação logada efêmera (`#1169`, DEV-240, ADR-124), ajustes de E2E (`#1156`, `#1164`, `#1171`).
@@ -41,7 +42,7 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 
 ## Fila
 
-A fila está no Linear: time EST, estados "Planejada/Brief" (pronta para pegar) e "Backlog", em ordem de prioridade.
+A fila está no Linear: time Dev, estados "Planejada/Brief" (pronta para pegar) e "Backlog", em ordem de prioridade.
 P0 vem antes de tudo; depois, P1 sem dependência passa na frente de P2 e P3. A condição de cada item (o que falta, quem destrava) fica na EST.
 
 Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que o CI (incluindo a validação logada efêmera) está verde no HEAD.
@@ -50,7 +51,7 @@ Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main
 
 - **Patrulha noturna** ([ADR-123](../../../docs/adr/123-patrulha-noturna.md)): depois do merge, as issues com o rótulo `patrulha` são a lista de manhã do que quebrou ou ficou instável na `main`. Ela só relata; corrigir é PR normal com `Fixes EST-N` e `Refs #N`.
 - **EST-217** testes de propriedade com `fast-check` (`tests/propriedades/`): acharam e consertaram a corrida do Google Agenda (cancelar ou remarcar enquanto o evento é criado, AGE-RN-29) e a série semanal no horário de verão (AGE-RN-28). A gravação condicional por versão da consulta foi entregue depois em `DEV-238` (`#1168`, migração `0110`).
-- **#651** e **#650**: P3 de teste e desempenho sem falha nova; voltam se repetirem.
+- **#651**: P3 sem falha nova; volta se repetir (a `#650` fechou na v0.18.2).
 - **RM-14** WhatsApp com template oficial, **RM-05** pagamento online e **RM-17** TISS: esperam decisão do dono (regra 5).
 
 ## Espera o dono
