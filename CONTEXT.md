@@ -256,7 +256,7 @@ Fixed catalog of seven; a Clinic's Admin de Empresa cannot invent new roles or p
 - **Default is the clinic's risk:** an invoice still pending 60 days after its due date (or issue date, when there is none) releases the commission anyway.
 - **Package session** is worth package price ÷ sessions (never the full procedure price — that double-counted revenue); release follows the package-sale invoice (`invoices.session_package_id`). Package invoices sold before that link existed release immediately.
 - **Courtesy package** (price zero): zero revenue, but commission on the session's normal price, already released — courtesy is the clinic's marketing cost.
-- **Commission rule per professional** (set only by Admin de Empresa): `percentage` of the session value, or `fixed` amount per session performed.
+- **Commission rule per professional** (set only by Admin de Empresa): `percentage` of the session value, or `fixed` amount per session performed. A zero-price appointment (pro bono) never generates the `fixed` amount, even when a plan covers it (owner's decision, 2026-12-31).
 - Monthly report shows per professional: accrued (`commissionCents`), released and pending — computed session by session with the same rule the payout ledger uses.
 
 **Commission payout** (repasse — `src/domain/billing/commission-payout.ts`, screen `/repasses`)

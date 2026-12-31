@@ -25,7 +25,7 @@ em centavos inteiros.
 | FIN-RN-02 | Vários pagamentos imutáveis; fica `pending` até somar o valor líquido | `invoice_payments` |
 | FIN-RN-03 | Desconto só com motivo e enquanto pendente; não pode ficar abaixo do já recebido nem zerar | `src/domain/billing/invoice.ts` |
 | FIN-RN-04 | Fatura com qualquer pagamento não pode ser cancelada | idem |
-| FIN-RN-05 | Comissão apurada na sessão concluída, liberada quando a fatura é paga; 60 dias após o vencimento, libera mesmo sem pagamento | `src/domain/billing/commission.ts` |
+| FIN-RN-05 | Comissão apurada na sessão concluída, liberada quando a fatura é paga; 60 dias após o vencimento, libera mesmo sem pagamento. Sessão pro bono (valor zero) não tem fatura: conta como sessão com receita zero e **não gera repasse de valor fixo**, nem quando um plano de acompanhamento a cobre (decisão do dono, 2026-12-31, DEV-257) | `src/domain/billing/commission.ts` |
 | FIN-RN-06 | Sessão de pacote vale preço do pacote ÷ sessões; pacote cortesia paga comissão sobre o preço normal | idem |
 | FIN-RN-07 | Regra de comissão por profissional (`percentage` ou `fixed`), definida só pelo Admin | idem |
 | FIN-RN-08 | Fechamento mensal por profissional, só de mês encerrado; cada sessão paga no máximo uma vez, valor congelado | `src/domain/billing/commission-payout.ts` |
