@@ -10,6 +10,7 @@ export const FLUXOS = {
   'cortes-de-tela': () => import('./cortes-de-tela'),
   'ficha-do-paciente': () => import('./ficha-do-paciente'),
   'menu-e-campos': () => import('./menu-e-campos'),
+  'nova-consulta': () => import('./nova-consulta'),
 } as const satisfies Record<string, () => Promise<{ default: Fluxo }>>;
 
 export type NomeDoFluxo = keyof typeof FLUXOS;
