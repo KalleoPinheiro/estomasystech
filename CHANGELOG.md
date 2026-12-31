@@ -1,5 +1,14 @@
 # estomasystech
 
+## 0.19.0
+
+### Minor Changes
+
+- f7276d7: Quem administra a clínica e também atende pode ligar a própria conta ao seu cadastro profissional, em Minha conta. Dali em diante, as evoluções, os curativos e os planos de cuidados que escrever saem em nome desse cadastro. Os registros antigos não mudam, e a ligação não se desfaz pela tela.
+- 5a9a984: A profissional autônoma já nasce pronta para atender: ao criar o acesso dela, o sistema cria também o cadastro profissional, com o nome e o COREN informados, e liga à conta. As evoluções, os curativos e os planos de cuidados dela saem com o nome de quem atendeu, sem cadastro repetido.
+- d24258a: Na nova consulta, quando a clínica tem uma única profissional ativa, ela já vem selecionada. Assim a ausência e o horário semanal dela são respeitados e a sessão sai no nome dela no relatório. O campo continua editável.
+- 4f25103: Consulta de valor zero (atendimento pro bono) agora pode ser concluída: ela não gera fatura, programa o retorno normalmente e aparece nos relatórios como atendimento realizado com receita zero, sem gerar repasse de valor fixo ao profissional. Antes, a conclusão era recusada com "Valor da fatura deve ser maior que zero".
+
 ## 0.18.2
 
 ### Patch Changes
