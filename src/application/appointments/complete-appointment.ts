@@ -28,6 +28,9 @@ export class CompleteAppointment {
    * uma falha parcial poderia deixar a consulta concluída sem fatura, sem caminho
    * de recuperação (re-concluir daria erro de transição). Por isso, re-executar
    * sobre consulta já concluída não é erro: apenas garante que a fatura exista.
+   *
+   * Consulta de valor zero (pro bono) conclui sem fatura: não há o que cobrar, e
+   * fatura de zero é inválida no domínio (AGE-RN-05, FIN-RN-02).
    */
   async execute(input: CompleteAppointmentInput): Promise<Appointment> {
     const { completed, isRepairRun } = await rereadOnChange(() =>
@@ -42,7 +45,8 @@ export class CompleteAppointment {
     const existingInvoice = await this.invoices.findByAppointmentId(
       completed.id,
     );
-    if (!existingInvoice && !coveredByPackage) {
+    const isProBono = completed.price.isZero();
+    if (!existingInvoice && !coveredByPackage && !isProBono) {
       const invoice = Invoice.create({
         patientId: completed.patientId,
         appointmentId: completed.id,

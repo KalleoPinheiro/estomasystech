@@ -84,6 +84,14 @@ const ACTION_BUTTONS: Array<{
   },
 ];
 
+/** Consulta de valor zero (pro bono) conclui sem fatura: o botão não promete uma. */
+function actionLabel(
+  button: (typeof ACTION_BUTTONS)[number],
+  isProBono: boolean,
+): string {
+  return button.action === 'complete' && isProBono ? 'Concluir' : button.label;
+}
+
 const VISIBLE_ACTIONS: Record<string, AppointmentAction[]> = {
   scheduled: ['confirm', 'complete', 'no_show', 'cancel'],
   confirmed: ['complete', 'no_show', 'cancel'],
@@ -217,6 +225,7 @@ function AppointmentActionButtons({
   visibleActions,
   busy,
   hasFee,
+  isProBono,
   followUpInDays,
   onToggleAbsencePanel,
   onToggleRescheduling,
@@ -225,6 +234,7 @@ function AppointmentActionButtons({
   visibleActions: AppointmentAction[];
   busy: boolean;
   hasFee: boolean;
+  isProBono: boolean;
   followUpInDays: number;
   onToggleAbsencePanel: (panel: 'cancel' | 'no_show') => void;
   onToggleRescheduling: () => void;
@@ -257,7 +267,7 @@ function AppointmentActionButtons({
           variant="ghost"
           className={button.className}
         >
-          {button.label}
+          {actionLabel(button, isProBono)}
         </Button>
       ))}
       <Button
@@ -420,6 +430,7 @@ export function AppointmentDetail({
         visibleActions={visibleActions}
         busy={busy}
         hasFee={hasFee}
+        isProBono={appointment.priceCents === 0}
         followUpInDays={followUpInDays}
         onToggleAbsencePanel={(panel) =>
           setAbsencePanel((prev) => (prev === panel ? null : panel))

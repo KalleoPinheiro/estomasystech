@@ -7,6 +7,7 @@ import type { Fluxo } from './tipos';
  */
 export const FLUXOS = {
   'cadastro-de-paciente': () => import('./cadastro-de-paciente'),
+  'concluir-pro-bono': () => import('./concluir-pro-bono'),
   'cortes-de-tela': () => import('./cortes-de-tela'),
   'ficha-do-paciente': () => import('./ficha-do-paciente'),
   'menu-e-campos': () => import('./menu-e-campos'),
