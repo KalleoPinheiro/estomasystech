@@ -65,8 +65,8 @@ Depois: **7 moderadas, nenhuma alta ou crítica; `npm audit --omit=dev` = 0**.
 
 **Risco renovado pelo dono em 2026-12-31** (DEV-53, #654), medido na `main` depois do PR #1194: as mesmas 7 moderadas,
 que vêm de três alertas só de desenvolvimento; produção com 0 avisos. A correção depende de major dos pacotes pais
-(Stryker e `drizzle-kit`). Sem `overrides` no `package.json`: forçar versão que o pacote pai não declara suportar troca
-risco teórico por risco de quebrar gates.
+(Stryker e `drizzle-kit`). Sem `overrides` para `minimatch` e `esbuild`: forçar versão que o pacote pai não declara
+suportar troca risco teórico por risco de quebrar gates.
 
 | Pacote | Caminho | Entra na imagem? | Situação |
 | --- | --- | --- | --- |
