@@ -54,8 +54,8 @@ describe('docker.yml: apt travado não prende o job (DEV-259)', () => {
   });
   afterEach(() => rmSync(bin, { recursive: true, force: true }));
 
-  /** Roda o passo com `sudo` transparente e um `apt-get` que trava nas primeiras `travas` chamadas. */
-  function instalar(travas: number) {
+  /** Roda o passo com `sudo` transparente e um `apt-get` que trava nas chamadas de número `travas`. */
+  function instalar(travas: number[]) {
     const chamadas = path.join(bin, 'chamadas.log');
     writeFileSync(chamadas, '');
     writeFileSync(path.join(bin, 'sudo'), '#!/bin/sh\nexec env "$@"\n');
@@ -63,7 +63,7 @@ describe('docker.yml: apt travado não prende o job (DEV-259)', () => {
       path.join(bin, 'apt-get'),
       `#!/bin/sh
 echo "$DEBIAN_FRONTEND|$*" >> "${chamadas}"
-[ "$(wc -l < "${chamadas}")" -gt ${travas} ] || exec sleep 3
+case " ${travas.join(' ')} " in *" $(($(wc -l < "${chamadas}"))) "*) exec sleep 3 ;; esac
 `,
     );
     for (const nome of ['sudo', 'apt-get'])
@@ -85,7 +85,7 @@ echo "$DEBIAN_FRONTEND|$*" >> "${chamadas}"
   }
 
   it('Dado o apt sempre travado, Então o passo desiste depois de 3 tentativas e reprova com erro', () => {
-    const { status, stdout, chamadas } = instalar(99);
+    const { status, stdout, chamadas } = instalar([1, 2, 3]);
 
     expect(status).toBe(1);
     expect(chamadas).toHaveLength(3);
@@ -93,11 +93,23 @@ echo "$DEBIAN_FRONTEND|$*" >> "${chamadas}"
   });
 
   it('Dado o apt travado só na primeira vez, Então a tentativa seguinte instala sem pergunta interativa', () => {
-    const { status, chamadas } = instalar(1);
+    const { status, chamadas } = instalar([1]);
 
     expect(status).toBe(0);
     expect(chamadas).toEqual([
       '|update',
+      '|update',
+      'noninteractive|install -y -qq age',
+    ]);
+  });
+
+  it('Dado o apt travado na instalação, Então o limite corta e a tentativa seguinte instala', () => {
+    const { status, chamadas } = instalar([2]);
+
+    expect(status).toBe(0);
+    expect(chamadas).toEqual([
+      '|update',
+      'noninteractive|install -y -qq age',
       '|update',
       'noninteractive|install -y -qq age',
     ]);
