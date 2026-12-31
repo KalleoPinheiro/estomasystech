@@ -10,6 +10,7 @@ import { requireStaffSession } from '@/lib/auth/require-session';
 import { clinicScope, systemScope } from '@/lib/auth/tenant-scope';
 import { toPlatformClinicDto, toUserAccountDto } from '@/lib/dto';
 import { listPlatformClinics } from '@/lib/server/data/platform';
+import { createdAudit } from '@/lib/server/team-audit';
 
 const createSchema = z.object({
   name: z.string().max(200),
@@ -38,8 +39,8 @@ export async function GET(request: NextRequest) {
 
 /**
  * Cria a clínica, o primeiro `company_admin` e os eventos de auditoria da
- * criação numa única transação (#243) — falha na auditoria desfaz clínica e
- * admin junto — e só então emite o convite do admin. A clínica nova ainda não
+ * criação numa única transação (#243) — falha na auditoria desfaz tudo junto,
+ * inclusive o cadastro profissional da autônoma (DEV-255) — e só então emite o convite do admin. A clínica nova ainda não
  * tem canal de e-mail (ADR-011), então o convite nunca é enviado: o link volta
  * na resposta para o super admin repassar à mão (C2, #265).
  */
@@ -57,19 +58,25 @@ export async function POST(request: NextRequest) {
       clinicProvisioning,
     ).execute(
       { ...body, createdBy: guard.session.subject },
-      async (auditEvents, createdClinic, createdAdmin) => {
+      async (auditEvents, created) => {
         await recordAuditNow(auditEvents, guard.session, {
           action: 'create',
           resourceType: 'clinic',
-          resourceId: createdClinic.id,
-          clinicId: createdClinic.id,
+          resourceId: created.clinic.id,
+          clinicId: created.clinic.id,
         });
         await recordAuditNow(auditEvents, guard.session, {
           action: 'create',
           resourceType: 'account',
-          resourceId: createdAdmin.id,
-          clinicId: createdClinic.id,
+          resourceId: created.admin.id,
+          clinicId: created.clinic.id,
         });
+        if (created.professional) {
+          await recordAuditNow(auditEvents, guard.session, {
+            ...createdAudit('professional', created.professional.id),
+            clinicId: created.clinic.id,
+          });
+        }
       },
     );
 
