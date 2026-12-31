@@ -1,0 +1,21 @@
+
+> estomasystech@0.18.2 start
+> next start
+
+▲ Next.js 16.5.2
+- Local:         http://localhost:3000
+- Network:       http://192.168.24.17:3000
+✓ Ready in 104ms
+✓ Running next.config.ts took 39ms
+⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+{"time":"2026-12-31T15:42:56.554Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 6cd1b1c3-aef2-4e43-a720-f5f47f99fa9d)","requestId":"dde98a89-9666-4c12-acf5-b7539d38243c","error":{"name":"Error","message":"Resend API 401: {\"message\":\"API key is invalid\",\"name\":\"validation_error\",\"statusCode\":401}","stack":"    at d.send (/home/kalleo/Projects/estomasystech/.next/server/chunks/_1a5uzlqw2pyw0._.js:4:131)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async Object.deliver (/home/kalleo/Projects/estomasystech/.next/server/chunks/src_application_auth_auth-token-flow_ts_01xzbo_bgts6u._.js:1:1958)\n    at async Object.issueAndTryDeliver (/home/kalleo/Projects/estomasystech/.next/server/chunks/src_application_auth_auth-token-flow_ts_01xzbo_bgts6u._.js:1:1394)\n    at async /home/kalleo/Projects/estomasystech/.next/server/chunks/_101fh19bu51qa._.js:1:7536\n    at async /home/kalleo/Projects/estomasystech/.next/server/chunks/_0-2mif3rncu77._.js:55:29383\n    at async r5.renderToResponse (/home/kalleo/Projects/estomasystech/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/home/kalleo/Projects/estomasystech/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:20226)\n    at async _ (/home/kalleo/Projects/estomasystech/.next/server/chunks/_101fh19bu51qa._.js:1:3156)\n    at async r5.handleResponse (/home/kalleo/Projects/estomasystech/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:1:130476)"}}
+{"time":"2026-12-31T15:42:58.935Z","level":"info","msg":"web-vital","requestId":"ecfa023c-7a4c-4878-b2da-9ce3a4cc7b9c","metric":"FCP","value":208,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2026-12-31T15:42:58.936Z","level":"info","msg":"web-vital","requestId":"ecfa023c-7a4c-4878-b2da-9ce3a4cc7b9c","metric":"TTFB","value":153.2,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2026-12-31T15:42:58.936Z","level":"info","msg":"web-vital","requestId":"ecfa023c-7a4c-4878-b2da-9ce3a4cc7b9c","metric":"LCP","value":208,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2026-12-31T15:42:58.940Z","level":"info","msg":"web-vital","requestId":"998d7d8f-af53-4b28-b861-965478309141","metric":"INP","value":16,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2026-12-31T15:42:58.940Z","level":"info","msg":"web-vital","requestId":"998d7d8f-af53-4b28-b861-965478309141","metric":"CLS","value":0,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2026-12-31T15:43:00.403Z","level":"info","msg":"web-vital","requestId":"c544dd0d-bb29-4ec1-a9da-09f14b7174c1","metric":"FCP","value":100,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2026-12-31T15:43:00.403Z","level":"info","msg":"web-vital","requestId":"c544dd0d-bb29-4ec1-a9da-09f14b7174c1","metric":"TTFB","value":22.3,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2026-12-31T15:43:00.403Z","level":"info","msg":"web-vital","requestId":"c544dd0d-bb29-4ec1-a9da-09f14b7174c1","metric":"LCP","value":100,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2026-12-31T15:43:00.407Z","level":"info","msg":"web-vital","requestId":"23263480-0d3e-424f-a6eb-dbeccd80fe59","metric":"INP","value":32,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2026-12-31T15:43:00.407Z","level":"info","msg":"web-vital","requestId":"23263480-0d3e-424f-a6eb-dbeccd80fe59","metric":"CLS","value":0,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
