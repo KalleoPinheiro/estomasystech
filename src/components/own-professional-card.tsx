@@ -92,7 +92,7 @@ function LinkForm({ onLinked }: { onLinked: () => void }) {
     <SafeForm onSubmit={handleSubmit}>
       <p className="mt-1 mb-3 text-ink-3 text-sm">
         Você também atende? Ligue a sua conta ao seu cadastro. As evoluções, os
-        curativos e os planos de cuidados que você escrever dali em diante saem
+        curativos e os planos de cuidados que você escrever daqui em diante saem
         em nome dessa pessoa; os registros antigos não mudam. A ligação não se
         desfaz pela tela: confira o nome antes de confirmar.
       </p>

@@ -1,15 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { type APIRequestContext, expect } from '@playwright/test';
-import { apiGet, createPatient } from '../../../e2e/support/api';
-import { ROLE_ACCOUNTS } from '../../../e2e/support/constants';
+import { expect } from '@playwright/test';
+import { apiGet, apiPost, createPatient } from '../../../e2e/support/api';
+import { sessionCookie } from '../../../e2e/support/session-token';
 import type { Fluxo } from './tipos';
-
-async function criar<T>(request: APIRequestContext, url: string, data: unknown): Promise<T> {
-  const resposta = await request.post(url, { data });
-  expect(resposta.ok()).toBe(true);
-  return ((await resposta.json()) as { data: T }).data;
-}
 
 /**
  * DEV-254: a dona da clínica liga a própria conta ao cadastro profissional dela em Minha conta. A evolução
@@ -18,25 +11,25 @@ async function criar<T>(request: APIRequestContext, url: string, data: unknown):
 const fluxo: Fluxo = {
   titulo: 'Ligar a conta da administradora ao cadastro profissional',
   async passos({ page, print, largura }) {
-    if (largura >= 768) {
-      // As duas passadas dividem o banco e a ligação vale uma vez: a segunda entra com a outra admin da semente.
-      const { cookies } = JSON.parse(readFileSync(ROLE_ACCOUNTS.company_admin.storageState, 'utf8'));
-      await page.context().clearCookies();
-      await page.context().addCookies(cookies);
-    }
     const sufixo = randomBytes(3).toString('hex');
+    // A sessão padrão da evidência não tem conta gravada, e a ligação vale uma vez: cada largura usa uma admin própria.
+    const email = `admin-que-atende-${sufixo}@estomasystech.test`;
+    await apiPost(page.request, '/api/accounts', { email, role: 'company_admin', professionalId: null });
+    await page.context().clearCookies();
+    await page.context().addCookies([sessionCookie(email, 'company_admin')]);
+
     const nome = `Enfermeira Sintética ${sufixo}`;
     const registro = `COREN-SP ${largura}`;
-    const profissional = await criar<{ id: string }>(page.request, '/api/professionals', {
+    const profissional = await apiPost<{ id: string }>(page.request, '/api/professionals', {
       fullName: nome,
       registry: registro,
     });
     const paciente = await createPatient(page.request, { fullName: `Paciente Sintético ${sufixo}` });
     const evolucoes = `/api/patients/${paciente.id}/evolutions`;
-    await criar(page.request, evolucoes, { subjective: 'Escrita antes da ligação.' });
+    await apiPost(page.request, evolucoes, { subjective: 'Escrita antes da ligação.' });
 
     await page.goto('/minha-conta');
-    const escolha = page.getByLabel('Profissional', { exact: true });
+    const escolha = page.locator('#conteudo-principal').getByRole('combobox');
     await expect(escolha).toBeVisible();
     await print('sem-vinculo');
 
@@ -46,7 +39,7 @@ const fluxo: Fluxo = {
     await expect(escolha).toHaveCount(0);
     await print('conta-ligada');
 
-    await criar(page.request, evolucoes, { subjective: 'Escrita depois da ligação.' });
+    await apiPost(page.request, evolucoes, { subjective: 'Escrita depois da ligação.' });
     const notas = await apiGet<Array<{ subjective: string; professionalId: string | null }>>(page.request, evolucoes);
     expect(Object.fromEntries(notas.map((nota) => [nota.subjective, nota.professionalId]))).toEqual({
       'Escrita antes da ligação.': null,
