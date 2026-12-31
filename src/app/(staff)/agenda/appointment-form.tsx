@@ -62,6 +62,18 @@ function resolveScheduleConfig(
   return data?.config ?? DEFAULT_SCHEDULE_CONFIG;
 }
 
+/**
+ * Com uma só profissional ativa, a consulta é dela (DEV-256): sem atribuição, a
+ * ausência e o horário semanal seriam ignorados. Com nenhuma ou várias, quem
+ * agenda escolhe.
+ */
+function onlyActiveProfessionalId(
+  professionals: ProfessionalOptionDto[],
+): string {
+  const active = professionals.filter((p) => p.active);
+  return active.length === 1 ? active[0].id : '';
+}
+
 export function AppointmentForm({
   professionals = [],
   professionalsError = null,
@@ -79,7 +91,7 @@ export function AppointmentForm({
     procedure: defaultProcedure ?? '',
     price: '',
     notes: '',
-    professionalId: '',
+    professionalId: onlyActiveProfessionalId(professionals),
     procedureId: '',
     occurrences: 1,
   });
