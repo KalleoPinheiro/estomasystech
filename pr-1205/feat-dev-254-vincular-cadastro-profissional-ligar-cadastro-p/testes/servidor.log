@@ -1,0 +1,13 @@
+
+> estomasystech@0.18.2 start
+> next start
+
+▲ Next.js 16.5.2
+- Local:         http://localhost:3000
+- Network:       http://192.168.24.17:3000
+✓ Ready in 99ms
+✓ Running next.config.ts took 36ms
+⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+{"time":"2026-12-31T16:22:55.181Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 128177f2-2bf9-4b1b-87eb-242d9dc77ac4)","requestId":"d35f740b-7c23-442d-bb30-2276a7a6fd4c","error":{"name":"Error","message":"Resend API 401: {\"message\":\"API key is invalid\",\"name\":\"validation_error\",\"statusCode\":401}","stack":"    at d.send (/home/kalleo/Projects/estomasystech/.next/server/chunks/_1a5uzlqw2pyw0._.js:4:131)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async Object.deliver (/home/kalleo/Projects/estomasystech/.next/server/chunks/src_application_auth_auth-token-flow_ts_01xzbo_bgts6u._.js:1:1958)\n    at async Object.issueAndTryDeliver (/home/kalleo/Projects/estomasystech/.next/server/chunks/src_application_auth_auth-token-flow_ts_01xzbo_bgts6u._.js:1:1394)\n    at async /home/kalleo/Projects/estomasystech/.next/server/chunks/_101fh19bu51qa._.js:1:7536\n    at async /home/kalleo/Projects/estomasystech/.next/server/chunks/_0-2mif3rncu77._.js:55:29383\n    at async r5.renderToResponse (/home/kalleo/Projects/estomasystech/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/home/kalleo/Projects/estomasystech/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:20226)\n    at async _ (/home/kalleo/Projects/estomasystech/.next/server/chunks/_101fh19bu51qa._.js:1:3156)\n    at async r5.handleResponse (/home/kalleo/Projects/estomasystech/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:1:130476)"}}
+{"time":"2026-12-31T16:22:56.532Z","level":"info","msg":"[e-mail desativado] Para ad***@estomasystech.test — EstomaSysTech — defina sua senha de acesso","requestId":"34fc0ca7-bc7c-4ae2-8c3e-c32363953218"}
+{"time":"2026-12-31T16:22:57.578Z","level":"info","msg":"[e-mail desativado] Para ad***@estomasystech.test — EstomaSysTech — defina sua senha de acesso","requestId":"a46196e8-2966-4d64-b407-c727bdafa0b1"}
