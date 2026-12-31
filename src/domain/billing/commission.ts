@@ -123,17 +123,24 @@ export type CommissionRule =
   | { kind: 'percentage'; pct: number }
   | { kind: 'fixed'; centsPerSession: number };
 
-/** Repasse de uma sessão pela regra; sessão anulada (fatura cancelada) = 0. */
+/**
+ * Repasse de uma sessão pela regra; sessão anulada (fatura cancelada) = 0.
+ * Consulta de valor zero (pro bono) não gera repasse de valor fixo, nem quando
+ * um plano a cobre: cortesia não vira prejuízo silencioso (decisão do dono,
+ * 2026-12-31, DEV-257).
+ */
 export function sessionCommission(
   rule: CommissionRule,
+  session: ProducedSession,
   valuation: SessionValuation,
 ): number {
   if (valuation.release === 'void') {
     return 0;
   }
-  return rule.kind === 'fixed'
-    ? rule.centsPerSession
-    : commissionCents(valuation.commissionBaseCents, rule.pct);
+  if (rule.kind === 'percentage') {
+    return commissionCents(valuation.commissionBaseCents, rule.pct);
+  }
+  return session.listPriceCents === 0 ? 0 : rule.centsPerSession;
 }
 
 /** Leitura das sessões concluídas no período, com faturas e pacote resolvidos. */

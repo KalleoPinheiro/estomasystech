@@ -122,7 +122,7 @@ function classifySession(
     }
     return null;
   }
-  const commission = sessionCommission(rule, valuation);
+  const commission = sessionCommission(rule, session, valuation);
   const item = toItem(
     session,
     'session',

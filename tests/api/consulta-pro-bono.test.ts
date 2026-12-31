@@ -186,16 +186,16 @@ describe('Feature: consulta pro bono conclui sem fatura (DEV-257)', () => {
       (percentage?.releasedCommissionCents ?? 0) +
         (percentage?.pendingCommissionCents ?? 0),
     ).toBe(6000);
-    // Valor fixo por sessão realizada: regra FIN-RN-07, sem mudança.
+    // Valor fixo: a sessão conta, mas a cortesia não gera repasse (FIN-RN-05).
     expect(rowOf(fixedId)).toMatchObject({
       count: 1,
       totalCents: 0,
-      releasedCommissionCents: 5000,
+      releasedCommissionCents: 0,
       pendingCommissionCents: 0,
     });
   });
 
-  it('Dado sessão pro bono no mês, Quando abrir os repasses e o resumo de faturas, Então respondem sem erro', async () => {
+  it('Dado sessão pro bono no mês, Quando abrir os repasses e o resumo de faturas, Então o valor fixo não tem nada a receber', async () => {
     const payouts = await import('@/app/api/commission-payouts/route');
     const summary = await import('@/app/api/invoices/summary/route');
 
@@ -217,8 +217,53 @@ describe('Feature: consulta pro bono conclui sem fatura (DEV-257)', () => {
     expect(payoutsResponse.status).toBe(200);
     expect(
       data.rows.find((r) => r.professionalId === fixedId)?.payableCents,
-    ).toBe(5000);
+    ).toBe(0);
     expect(summaryResponse.status).toBe(200);
+  });
+
+  // Decisão do dono (2026-12-31): o plano consome a sessão também na pro bono.
+  it('Dado plano de acompanhamento com saldo, Quando concluir consulta de valor zero do procedimento, Então consome uma sessão do plano e não gera fatura da consulta', async () => {
+    const patient = await post<{ id: string }>('/patients', {
+      fullName: 'Paciente do Plano',
+      email: 'plano-pro-bono@example.com',
+      phone: '11999990000',
+    });
+    const procedure = await post<{ id: string }>('/procedures', {
+      name: 'Curativo do plano pro bono',
+      priceCents: 15000,
+      durationMinutes: 60,
+    });
+    await post('/packages', {
+      patientId: patient.id,
+      procedureId: procedure.id,
+      totalSessions: 5,
+      priceCents: 50000,
+    });
+    const invoicesBefore = await invoicesOf(patient.id);
+    const appointment = await post<{ id: string }>('/appointments', {
+      patientId: patient.id,
+      professionalId: fixedId,
+      procedureId: procedure.id,
+      procedure: 'Curativo do plano pro bono',
+      priceCents: 0,
+      // Outro mês: não entra na contagem do relatório deste arquivo.
+      startsAt: '2023-09-12T12:00:00.000Z',
+      endsAt: '2023-09-12T13:00:00.000Z',
+    });
+
+    expect((await complete(appointment.id)).status).toBe(200);
+    // Repetir a conclusão não consome outra sessão.
+    expect((await complete(appointment.id)).status).toBe(200);
+
+    const packages = await import('@/app/api/packages/route');
+    const response = await packages.GET(
+      jsonRequest(`/api/packages?patientId=${patient.id}`, 'GET'),
+    );
+    const { data } = (await response.json()) as Envelope<
+      Array<{ totalSessions: number; usedSessions: number }>
+    >;
+    expect(data).toMatchObject([{ totalSessions: 5, usedSessions: 1 }]);
+    expect(await invoicesOf(patient.id)).toEqual(invoicesBefore);
   });
 
   it('Dado paciente só com consultas pro bono, Quando abrir o portal, Então vê as consultas e nenhuma fatura', async () => {

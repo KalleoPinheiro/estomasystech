@@ -150,7 +150,7 @@ export function ProfessionalForm({
           />
           <span className="mt-1 block font-normal text-ink-3 text-xs">
             Valor fixo repassado por sessão realizada, qualquer que seja o
-            preço.
+            preço. Consulta de valor zero não gera repasse.
           </span>
         </label>
       )}

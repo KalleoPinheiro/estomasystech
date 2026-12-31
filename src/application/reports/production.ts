@@ -51,7 +51,7 @@ function addSession(
   if (!rule) return;
   // Mesmo cálculo por sessão do livro de repasses — relatório e fechamento
   // nunca divergem por arredondamento.
-  const commission = sessionCommission(rule, valuation);
+  const commission = sessionCommission(rule, session, valuation);
   if (valuation.release === 'released') {
     totals.releasedCommissionCents =
       (totals.releasedCommissionCents ?? 0) + commission;
