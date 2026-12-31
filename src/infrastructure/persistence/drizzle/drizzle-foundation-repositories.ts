@@ -289,6 +289,42 @@ export class DrizzleUserAccountRepository implements UserAccountRepository {
       .where(withTenant(userAccounts, this.clinicId, eq(userAccounts.id, id)));
   }
 
+  async saveProfessionalLink(
+    id: string,
+    professionalId: string,
+  ): Promise<boolean> {
+    const rows = await this.db
+      .update(userAccounts)
+      .set({ professionalId })
+      .where(
+        withTenant(
+          userAccounts,
+          this.clinicId,
+          and(eq(userAccounts.id, id), isNull(userAccounts.professionalId)),
+        ),
+      )
+      .returning({ id: userAccounts.id });
+    return rows.length > 0;
+  }
+
+  async hasActiveAccountFor(professionalId: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: userAccounts.id })
+      .from(userAccounts)
+      .where(
+        withTenant(
+          userAccounts,
+          this.clinicId,
+          and(
+            eq(userAccounts.professionalId, professionalId),
+            eq(userAccounts.active, true),
+          ),
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
+
   async upgradePasswordHash(
     id: string,
     currentHash: string,

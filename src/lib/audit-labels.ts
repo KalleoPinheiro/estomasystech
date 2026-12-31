@@ -98,6 +98,9 @@ const DETAIL_LABELS: Record<string, string> = {
   'reset-link': 'Link de redefinição gerado',
 };
 
+/** Prefixo do detalhe da ligação da conta ao cadastro (DEV-254); depois dele vem o id do profissional. */
+export const PROFESSIONAL_LINK_DETAIL = 'professional-link: ';
+
 const RETENTION_COUNT_LABELS: Array<[string, string]> = [
   ['clinicalRecords', 'prontuários anonimizados'],
   ['photos', 'fotos apagadas'],
@@ -144,6 +147,9 @@ export function formatAuditDetail(
   if (!detail) return '—';
   if (resourceType === 'retention') return retentionSummary(detail);
   if (resourceType === 'consent') return consentSummary(detail);
+  if (detail.startsWith(PROFESSIONAL_LINK_DETAIL)) {
+    return `Conta ligada ao cadastro profissional ${detail.slice(PROFESSIONAL_LINK_DETAIL.length)}`;
+  }
   return DETAIL_LABELS[detail] ?? detail;
 }
 

@@ -122,6 +122,25 @@ export class InMemoryUserAccountRepository implements UserAccountRepository {
     if (existing) this.items.set(id, existing.withAvatarKey(avatarKey));
   }
 
+  async saveProfessionalLink(
+    id: string,
+    professionalId: string,
+  ): Promise<boolean> {
+    const existing = this.items.get(id);
+    if (!existing || existing.professionalId !== null) return false;
+    this.items.set(
+      id,
+      UserAccount.restore({ ...snapshot(existing), professionalId }),
+    );
+    return true;
+  }
+
+  async hasActiveAccountFor(professionalId: string): Promise<boolean> {
+    return [...this.items.values()].some(
+      (a) => a.isActive && a.professionalId === professionalId,
+    );
+  }
+
   async upgradePasswordHash(
     id: string,
     currentHash: string,
