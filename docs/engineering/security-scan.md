@@ -3,7 +3,7 @@ title: "Varredura de segurança"
 status: living
 audience: [dev, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-11-18
+last_reviewed: 2026-12-31
 related:
   - .specs/features/auditoria-seguranca-dependencias/spec.md
   - .specs/features/ruido-scanners-seguranca/spec.md
@@ -63,13 +63,18 @@ Medido na `release/v0.7.0` com npm 11.21.1 (o `packageManager`; o npm 10 falha c
 `Unable to resolve reference $msw` por causa do override do `@vitest/mocker`). Antes: 16 moderadas.
 Depois: **7 moderadas, nenhuma alta ou crítica; `npm audit --omit=dev` = 0**.
 
+**Risco renovado pelo dono em 2026-12-31** (DEV-53, #654), medido na `main` depois do PR #1194: as mesmas 7 moderadas,
+que vêm de três alertas só de desenvolvimento; produção com 0 avisos. A correção depende de major dos pacotes pais
+(Stryker e `drizzle-kit`). Sem `overrides` no `package.json`: forçar versão que o pacote pai não declara suportar troca
+risco teórico por risco de quebrar gates.
+
 | Pacote | Caminho | Entra na imagem? | Situação |
 | --- | --- | --- | --- |
 | `gaxios`, `googleapis-common`, `rimraf`, `glob` | `googleapis` (Google Agenda) | **sim** (runtime) | Corrigido: `googleapis-common@8.0.1` usa o `gaxios@7.3.1` e dispensa `rimraf`/`glob`/`minimatch` do runtime. Saltar para `googleapis@189` (gaxios 8, google-auth-library 11) foi descartado: major em dependência de produção, sem exploração aqui |
 | `vitest`, `@vitest/coverage-v8`, `@vitest/mocker` | dev | não | Corrigido: `4.1.12` |
 | `qs`, `typed-rest-client` | `@stryker-mutator/core` | não | Corrigido: `@stryker-mutator/*@10.1.1` |
-| `minimatch` (>=6.4.2), `@stryker-mutator/core`, `@stryker-mutator/vitest-runner` | mutação | não | **Sem correção publicada** (minimatch 7 a 11). DoS por amplificação de globparts, só com padrão de glob controlado por atacante; o Stryker roda localmente e no job mensal, com padrões do próprio repositório. Risco aceito. **Revisar em 2026-12-08** ou quando sair `minimatch` corrigido |
-| `esbuild` (<=0.24.2), `@esbuild-kit/core-utils`, `@esbuild-kit/esm-loader`, `drizzle-kit` | `drizzle-kit migrate` | não (o estágio `runner` copia só o `standalone`) | **Sem correção sem rebaixar**: `npm audit fix --force` propõe `drizzle-kit@0.18.1`, **não rode**. A falha é do servidor de desenvolvimento do esbuild 0.18, que o `drizzle-kit` não sobe. Risco aceito. **Revisar em 2026-12-08** (ou quando o `drizzle-kit` abandonar o `@esbuild-kit`, já fundido no `tsx`) |
+| `minimatch` 10.2.6, `@stryker-mutator/core`, `@stryker-mutator/vitest-runner` | mutação | não | **Sem correção no semver atual**: CVE-2026-140006 (corrigido em 11.0.8) e CVE-2026-118764 (corrigido em 11.0.1), moderados; todo o Stryker 10.x pede `~10.2.4`. O primeiro é do `minimatch.escape()`, que o Stryker não chama; o segundo é DoS por amplificação de globparts, só com padrão de glob controlado por atacante, e o Stryker roda localmente e no CI com padrões do próprio repositório. Risco aceito. **Revisar em 2027-01-31** ou quando sair o Stryker 11, o que vier primeiro |
+| `esbuild` 0.18.20, `@esbuild-kit/core-utils`, `@esbuild-kit/esm-loader`, `drizzle-kit` | `drizzle-kit migrate` | não (o estágio `runner` copia só o `standalone`) | **Sem correção sem rebaixar**: GHSA-67mh-4wv8-2f99 (corrigido em 0.25.0), moderado; o `drizzle-kit` estável (0.31.11) ainda puxa o `@esbuild-kit`, que pede `~0.18.20`. `npm audit fix --force` propõe `drizzle-kit@0.18.1`, **não rode**. A falha é do servidor de desenvolvimento do esbuild 0.18, que o `drizzle-kit` não sobe. Risco aceito. **Revisar em 2027-01-31** ou quando sair `drizzle-kit` estável sem o `@esbuild-kit` (já fundido no `tsx`), o que vier primeiro |
 
 Trava no CI (`ci.yml`, job `estatico` e `fora-do-selo`): `npm audit --omit=dev --audit-level=high`.
 Só dependência de produção e só alta/crítica, para um aviso novo em ferramenta de desenvolvimento ou
