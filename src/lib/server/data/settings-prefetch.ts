@@ -56,7 +56,7 @@ export const SECTION_QUERIES: Record<string, readonly string[]> = {
   'google-agenda': ['/api/settings/calendar-integration'],
   email: [EMAIL_CHANNEL],
   contas: ['/api/accounts', PROFESSIONALS, EMAIL_CHANNEL],
-  'minha-conta': ['/api/me'],
+  'minha-conta': ['/api/me', PROFESSIONALS],
 };
 
 /**

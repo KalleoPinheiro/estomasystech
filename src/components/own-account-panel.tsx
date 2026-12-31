@@ -6,6 +6,10 @@ import { DisableOwnMfa, MfaRecommendation } from '@/components/disable-own-mfa';
 import { ErrorAlert, LoadingIndicator } from '@/components/feedback';
 import { IdentityImageField } from '@/components/identity-image-field';
 import { OtpauthQr } from '@/components/otpauth-qr';
+import {
+  type LinkedProfessional,
+  OwnProfessionalCard,
+} from '@/components/own-professional-card';
 import { SafeForm } from '@/components/safe-form';
 import { MIN_PASSWORD_LENGTH } from '@/domain/auth/password-policy';
 import { apiFetch } from '@/lib/client';
@@ -17,6 +21,8 @@ interface OwnAccount {
   avatarUrl?: string | null;
   imageUploadAvailable?: boolean;
   mfa: { policy: 'optional' | 'none'; enrolled: boolean };
+  /** Só vem para o Admin de Empresa (DEV-254). */
+  professional?: LinkedProfessional | null;
 }
 
 interface Enrollment {
@@ -49,6 +55,12 @@ export function OwnAccountPanel() {
         Conectado como <strong>{data.email}</strong>.
       </p>
       <AvatarCard account={data} />
+      {data.professional !== undefined && (
+        <OwnProfessionalCard
+          professional={data.professional}
+          onLinked={refresh}
+        />
+      )}
       <PasswordCard />
       <MfaCard account={data} onChanged={refresh} />
     </div>

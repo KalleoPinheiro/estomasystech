@@ -1,4 +1,8 @@
-import { ConflictError, ValidationError } from '../shared/errors';
+import {
+  ConflictError,
+  ForbiddenError,
+  ValidationError,
+} from '../shared/errors';
 import { newId } from '../shared/id';
 import type { UserRole } from './user-role';
 
@@ -37,6 +41,11 @@ export interface UserAccountState extends UserAccountProps {
 
 export const ANONYMIZED_ACCOUNT_REACTIVATION =
   'Conta anonimizada não pode ser reativada. Convide a pessoa novamente.';
+
+export const LINK_ONLY_ADMIN =
+  'Só o administrador da clínica liga a própria conta a um cadastro profissional.';
+export const ACCOUNT_ALREADY_LINKED =
+  'A sua conta já está ligada a um cadastro profissional.';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -94,6 +103,20 @@ export class UserAccount {
       throw new ConflictError(ANONYMIZED_ACCOUNT_REACTIVATION);
     }
     return new UserAccount({ ...this.state, active: true });
+  }
+
+  /**
+   * Admin que também atende liga a própria conta ao cadastro profissional
+   * (DEV-254). Vale uma vez: trocar ou desfazer mudaria a autoria clínica.
+   */
+  linkProfessional(professionalId: string): UserAccount {
+    if (this.role !== 'company_admin') {
+      throw new ForbiddenError(LINK_ONLY_ADMIN);
+    }
+    if (this.professionalId !== null) {
+      throw new ConflictError(ACCOUNT_ALREADY_LINKED);
+    }
+    return new UserAccount({ ...this.state, professionalId });
   }
 
   get id(): string {
@@ -190,6 +213,13 @@ export interface UserAccountRepository {
   updatePasswordHash(id: string, passwordHash: string): Promise<void>;
   /** Grava só a chave do avatar (#427): `save` não a regrava, então não desfaz uma troca concorrente. */
   saveAvatarKey(id: string, avatarKey: string | null): Promise<void>;
+  /**
+   * Grava só o vínculo com o profissional, e só se a conta ainda não tiver um
+   * (DEV-254). `false` = nada gravado: outra requisição ligou antes.
+   */
+  saveProfessionalLink(id: string, professionalId: string): Promise<boolean>;
+  /** Há conta ativa ligada a este profissional? Sem o teto de `findAll`. */
+  hasActiveAccountFor(professionalId: string): Promise<boolean>;
   /**
    * Re-hash da MESMA senha com custo maior, no login (#208): grava só se o
    * hash ainda for `currentHash` — uma troca de senha concorrente vence — e

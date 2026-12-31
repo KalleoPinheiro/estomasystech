@@ -3,6 +3,7 @@ import { ManageEmailChannel } from '@/application/clinic/manage-email-channel';
 import { visibleAccounts } from '@/domain/auth/account-management';
 import { mfaPolicy } from '@/domain/auth/mfa';
 import type { UserAccount } from '@/domain/auth/user-account';
+import type { Professional } from '@/domain/professional/professional';
 import { DEFAULT_SCHEDULE_CONFIG } from '@/domain/scheduling/schedule-config';
 import { getRepositories } from '@/infrastructure/container';
 import { isPhotoStorageAvailable } from '@/infrastructure/storage/unavailable-photo-storage';
@@ -113,6 +114,22 @@ export async function loadOwnAccountView(session: Session) {
 
 type Services = Awaited<ReturnType<typeof getRepositories>>;
 
+/** O que Minha conta mostra do cadastro ligado: nome e registro. */
+export function ownProfessionalView(professional: Professional) {
+  return { fullName: professional.fullName, registry: professional.registry };
+}
+
+/** Só o Admin de Empresa tem a chave: o cartão da ligação é dele (DEV-254). */
+async function linkedProfessional(account: UserAccount, services: Services) {
+  if (account.role !== 'company_admin') return {};
+  const professional = account.professionalId
+    ? await services.professionals.findById(account.professionalId)
+    : null;
+  return {
+    professional: professional ? ownProfessionalView(professional) : null,
+  };
+}
+
 export async function ownAccountView(account: UserAccount, services: Services) {
   const factor = await services.mfa.findFactor(account.id);
   const avatarUrl = accountAvatarUrl(account.id, account.avatarKey);
@@ -124,5 +141,6 @@ export async function ownAccountView(account: UserAccount, services: Services) {
       ? {}
       : { imageUploadAvailable: false }),
     mfa: { policy: mfaPolicy(account.role), enrolled: factor !== null },
+    ...(await linkedProfessional(account, services)),
   };
 }
