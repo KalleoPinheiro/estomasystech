@@ -13,7 +13,8 @@ domain: equipe-parceiros
 
 Cadastro clínico dos profissionais (registro, comissão, horário semanal, ausências) e dos
 parceiros que indicam pacientes. O cadastro clínico é separado da conta de login: um
-profissional ou parceiro pode ter, opcionalmente, uma conta com o papel correspondente.
+profissional ou parceiro pode ter, opcionalmente, uma conta com o papel correspondente. A exceção é
+a profissional autônoma: o cadastro dela nasce com a clínica, já ligado à conta de admin (ACE-RN-74).
 
 **Termos ([`CONTEXT.md`](../../../CONTEXT.md)):** `Professional`, `Partner`.
 
