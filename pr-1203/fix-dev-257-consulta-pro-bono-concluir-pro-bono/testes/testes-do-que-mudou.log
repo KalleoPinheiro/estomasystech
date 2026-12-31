@@ -3,69 +3,11 @@ $ npx vitest run --changed origin/main
 
  RUN  v4.1.12 /home/kalleo/Projects/estomasystech
 
- ❯ tests/pages/agenda-visao-semana.test.tsx (14 tests | 1 failed) 1933ms
-       × Dada a agenda no mês, Quando escolher Semana, Então busca 7 dias a partir do domingo e navega por semana 1036ms
 
- Test Files  1 failed | 332 passed (333)
-      Tests  1 failed | 3260 passed (3261)
-   Start at  12:50:29
-   Duration  132.32s (transform 22.34s, setup 92.24s, import 673.44s, tests 962.55s, environment 93.86s)
+ Test Files  333 passed (333)
+      Tests  3261 passed (3261)
+   Start at  12:56:29
+   Duration  136.95s (transform 23.75s, setup 93.38s, import 693.81s, tests 1008.93s, environment 91.89s)
 
 
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  tests/pages/agenda-visao-semana.test.tsx > Feature: Agenda por semana com blocos do tamanho da consulta (#471) > Cenário: escolha da visão na página > Dada a agenda no mês, Quando escolher Semana, Então busca 7 dias a partir do domingo e navega por semana
-TestingLibraryElementError: Unable to find an element with the text: Agenda, which matches selector 'h1'. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
-
-Ignored nodes: comments, script, style
-[36m<body[39m
-  [33mstyle[39m=[32m""[39m
-[36m>[39m
-  [36m<div>[39m
-    [36m<div[39m
-      [33maria-label[39m=[32m"Notifications (F8)"[39m
-      [33mrole[39m=[32m"region"[39m
-      [33mstyle[39m=[32m"pointer-events: none;"[39m
-      [33mtabindex[39m=[32m"-1"[39m
-    [36m>[39m
-      [36m<ol[39m
-        [33mclass[39m=[32m"sv-toast__viewport"[39m
-        [33mtabindex[39m=[32m"-1"[39m
-      [36m/>[39m
-    [36m</div>[39m
-  [36m</div>[39m
-[36m</body>[39m
-
-Ignored nodes: comments, script, style
-[36m<body[39m
-  [33mstyle[39m=[32m""[39m
-[36m>[39m
-  [36m<div>[39m
-    [36m<div[39m
-      [33maria-label[39m=[32m"Notifications (F8)"[39m
-      [33mrole[39m=[32m"region"[39m
-      [33mstyle[39m=[32m"pointer-events: none;"[39m
-      [33mtabindex[39m=[32m"-1"[39m
-    [36m>[39m
-      [36m<ol[39m
-        [33mclass[39m=[32m"sv-toast__viewport"[39m
-        [33mtabindex[39m=[32m"-1"[39m
-      [36m/>[39m
-    [36m</div>[39m
-  [36m</div>[39m
-[36m</body>[39m
- ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
- ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
- ❯ Module.renderAgenda tests/support/agenda-app.tsx:279:16
-    277|   // Primeiro flush: a tela só existe depois da primeira leitura.
-    278|   // Por texto, não por papel: o modal do recall abre por cima e escon…
-    279|   await screen.findByText('Agenda', { selector: 'h1' });
-       |                ^
-    280|   return { ...result, url: () => control.url };
-    281| }
- ❯ tests/pages/agenda-visao-semana.test.tsx:296:7
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
-
-
-exit 1
+exit 0

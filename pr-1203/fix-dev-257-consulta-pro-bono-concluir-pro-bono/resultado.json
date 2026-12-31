@@ -2,13 +2,13 @@
   "titulo": "Concluir consulta pro bono sem gerar fatura",
   "branch": "fix/dev-257-consulta-pro-bono",
   "commit": "b5f9354d99ccd49d4469de4c1c6b72dd9dc737c9",
-  "quando": "31/12/2026, 12:52:52",
+  "quando": "31/12/2026, 12:58:56",
   "testes": [
     {
       "nome": "Tipos",
       "comando": "npm run typecheck",
       "ok": true,
-      "segundos": 10.127,
+      "segundos": 10.265,
       "log": "testes/tipos.log",
       "cauda": "> estomasystech@0.18.2 typecheck\n> tsc --noEmit"
     },
@@ -16,23 +16,23 @@
       "nome": "Lint",
       "comando": "npm run lint",
       "ok": true,
-      "segundos": 1.156,
+      "segundos": 1.168,
       "log": "testes/lint.log",
       "cauda": "    76 │       expect(script).toContain('APP_ENV=development');\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n  > 78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n       │                                                     ^^^^^^^^^^^^^^^^^^^^^\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:79:46 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n  > 79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n       │                                              ^^^^^^^^^^^^^^\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:80:56 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n  > 80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n       │                                                        ^^^^^^^^^^^^^^^^\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n    82 │       expect(script).toContain('node scripts/validacao-logada/run.mjs');\n  i Turn the string into a template string."
     },
     {
       "nome": "Testes do que mudou",
       "comando": "npx vitest run --changed origin/main",
-      "ok": false,
-      "segundos": 138.731,
+      "ok": true,
+      "segundos": 143.812,
       "log": "testes/testes-do-que-mudou.log",
-      "cauda": "  <div>\n    <div\n      aria-label=\"Notifications (F8)\"\n      role=\"region\"\n      style=\"pointer-events: none;\"\n      tabindex=\"-1\"\n    >\n      <ol\n        class=\"sv-toast__viewport\"\n        tabindex=\"-1\"\n      />\n    </div>\n  </div>\n</body>\n ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27\n ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33\n ❯ Module.renderAgenda tests/support/agenda-app.tsx:279:16\n    277|   // Primeiro flush: a tela só existe depois da primeira leitura.\n    278|   // Por texto, não por papel: o modal do recall abre por cima e escon…\n    279|   await screen.findByText('Agenda', { selector: 'h1' });\n       |                ^\n    280|   return { ...result, url: () => control.url };\n    281| }\n ❯ tests/pages/agenda-visao-semana.test.tsx:296:7\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯"
+      "cauda": " RUN  v4.1.12 /home/kalleo/Projects/estomasystech\n Test Files  333 passed (333)\n      Tests  3261 passed (3261)\n   Start at  12:56:29\n   Duration  136.95s (transform 23.75s, setup 93.38s, import 693.81s, tests 1008.93s, environment 91.89s)"
     },
     {
       "nome": "Integridade dos testes (regra 8)",
       "comando": "npm run check:testes",
       "ok": true,
-      "segundos": 0.332,
+      "segundos": 0.305,
       "log": "testes/integridade-dos-testes-regra-8.log",
       "cauda": "> estomasystech@0.18.2 check:testes\n> tsx scripts/gate/check-test-integrity.ts\n✓ integridade dos testes: nenhum teste enfraquecido."
     }
