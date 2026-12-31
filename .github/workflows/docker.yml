@@ -38,6 +38,8 @@ jobs:
   docker:
     name: Imagem Docker + smoke do container
     runs-on: ubuntu-24.04
+    # Máximo medido em 123 runs: ~4 min. Sem isto o GitHub espera 6 h (DEV-259).
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -58,8 +60,22 @@ jobs:
         run: bash scripts/docker-smoke.sh
 
       # Backup cifrado + restore contra o compose (#206, runbook § 5).
+      # O apt do runner pode travar sem dar erro (actions/runner-images#14594): cada comando tem limite próprio e o
+      # passo tenta 3 vezes. O `update` vai sem -qq para o log mostrar em qual espelho parou (DEV-259).
       - name: Instalar age
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+        timeout-minutes: 11
+        env:
+          LIMITE_S: "90"
+        run: |
+          for tentativa in 1 2 3; do
+            if sudo timeout -k 10 "$LIMITE_S" apt-get update &&
+              sudo DEBIAN_FRONTEND=noninteractive timeout -k 10 "$LIMITE_S" apt-get install -y -qq age; then
+              exit 0
+            fi
+            echo "::warning title=apt falhou ou travou::Tentativa $tentativa de 3 (limite de ${LIMITE_S}s por comando)."
+          done
+          echo "::error title=age não instalado::O apt falhou ou travou nas 3 tentativas. Rode o job de novo."
+          exit 1
 
       - name: Smoke do backup/restore
         run: bash scripts/backup-smoke.sh
