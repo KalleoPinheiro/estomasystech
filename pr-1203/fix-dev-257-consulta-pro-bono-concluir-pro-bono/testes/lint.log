@@ -6,7 +6,7 @@ $ npm run lint
 
 The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
 Diagnostics not shown: 24.
-Checked 2066 files in 887ms. No fixes applied.
+Checked 2067 files in 893ms. No fixes applied.
 Found 43 warnings.
 Found 1 info.
 tests/support/agenda-app.tsx:327:26 lint/complexity/noUselessFragments  FIXABLE  ━━━━━━━━━━━━━━━━━━━
