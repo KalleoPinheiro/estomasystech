@@ -73,15 +73,23 @@ export function detectIdentityImage(data: Uint8Array): DetectedImage {
   } catch {
     throw invalidFormat();
   }
-  if (SVG_PROLOG.test(text)) {
+  if (startsWithSvg(text)) {
     return { type: 'svg', text };
   }
   throw invalidFormat();
 }
 
-/** Prólogo permitido antes de `<svg`: BOM, espaço, `<?xml?>`, comentário e DOCTYPE. */
-const SVG_PROLOG =
-  /^(?:\uFEFF|\s|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^>]*>)*<svg[\s/>]/i;
+/**
+ * Prólogo permitido antes de `<svg`: BOM, espaço, `<?xml?>`, comentário e
+ * DOCTYPE. Lê um item por vez e nunca volta atrás, então o custo é linear no
+ * tamanho do arquivo.
+ */
+function startsWithSvg(text: string): boolean {
+  const item = /\s+|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^>]*>/iy;
+  let position = 0;
+  while (item.test(text)) position = item.lastIndex;
+  return /^<svg[\s/>]/i.test(text.slice(position, position + 5));
+}
 
 const invalidFormat = () =>
   new ValidationError(

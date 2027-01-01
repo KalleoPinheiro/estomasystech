@@ -222,7 +222,9 @@ function assertSafeValue(value: string): void {
   ) {
     reject('conteúdo ativo em um valor');
   }
-  for (const match of value.matchAll(/url\(([^)]*)\)/gi)) {
+  // `)` opcional: `url(` sem fechamento também é conferido (e recusado), e a
+  // busca nunca relê o mesmo trecho.
+  for (const match of value.matchAll(/url\([^)]*\)?/gi)) {
     if (!URL_FRAGMENT.test(match[0].trim())) {
       reject('referência externa em url()');
     }
@@ -248,7 +250,8 @@ function sanitizeStyleAttribute(value: string): string {
 function sanitizeStyleElement(css: string): string {
   if (/@/.test(css)) reject('<style> com at-rule (@import, @font-face)');
   assertSafeValue(css);
-  return css.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+  // Comentário sem fechamento vai até o fim, como no CSS.
+  return css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, '').trim();
 }
 
 interface ParsedElement {
