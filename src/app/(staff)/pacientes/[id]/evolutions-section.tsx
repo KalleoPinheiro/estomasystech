@@ -2,7 +2,7 @@
 
 import { Button, Card, NativeSelect, Textarea } from '@still-void/ui/react';
 import { useToast } from '@still-void/ui/react/client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DraftRecoveredAlert,
   EmptyState,
@@ -41,6 +41,11 @@ interface EvolutionsSectionProps {
    * uma, com a mais recente já escolhida. Sem consulta, a evolução é avulsa.
    */
   appointments?: DressingAppointmentOptionDto[];
+  /**
+   * Consulta de onde a pessoa veio (DEV-267): abre o formulário já nela. Só vale
+   * se estiver em `appointments`; id inválido ou alheio é ignorado.
+   */
+  openAppointmentId?: string;
 }
 
 const SOAP_FIELDS = [
@@ -85,6 +90,31 @@ function visibleEvolutions(
   return showAll ? evolutions : evolutions.slice(0, EVOLUTIONS_VISIBLE_DEFAULT);
 }
 
+/** Margem do rodapé fixo do celular mais a barra de atalhos, para `keepAboveFooter`. */
+const ABOVE_FOOTER = 'max-md:scroll-mb-36';
+
+/** O navegador não desconta o rodapé fixo ao focar: o campo em uso sobe para cima dele. */
+function keepAboveFooter(event: React.FocusEvent<HTMLElement>) {
+  event.currentTarget.scrollIntoView?.({ block: 'nearest' });
+}
+
+/**
+ * Quem vem da consulta cai no formulário (DEV-267): no celular o cabeçalho da
+ * ficha o empurra para o fim da tela. Onde ele já aparece, a página não se mexe.
+ */
+function useScrollToOpenedForm(opened: boolean) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const openedRef = useRef(opened);
+  useEffect(() => {
+    const form = formRef.current;
+    if (!openedRef.current || !form) return;
+    if (form.getBoundingClientRect().top > window.innerHeight / 2) {
+      form.scrollIntoView({ block: 'start' });
+    }
+  }, []);
+  return formRef;
+}
+
 export function EvolutionsSection({
   patientId,
   evolutions,
@@ -96,17 +126,20 @@ export function EvolutionsSection({
   onDirtyChange,
   dressings,
   appointments = [],
+  openAppointmentId,
 }: EvolutionsSectionProps) {
   const { toast } = useToast();
   const [values, setValues] = useState(EMPTY);
   // `null` = ainda não mexeu: vale a consulta mais recente.
   const [chosenAppointment, setChosenAppointment] = useState<string | null>(
-    null,
+    () => appointments.find((a) => a.id === openAppointmentId)?.id ?? null,
   );
   const appointmentId = chosenAppointment ?? appointments[0]?.id ?? '';
+  // Só nasce escolhida a consulta que veio da URL: o formulário já abre.
+  const [showForm, setShowForm] = useState(chosenAppointment !== null);
+  const formRef = useScrollToOpenedForm(showForm);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [showForm, setShowForm] = useState(false);
   const [showAll, setShowAll] = useState(false);
   // SOAP longo não se perde se a sessão expirar no salvamento (#207).
   const draft = useSessionDraft<Record<SoapKey, string>>(
@@ -171,8 +204,9 @@ export function EvolutionsSection({
 
       {showForm && (
         <SafeForm
+          ref={formRef}
           onSubmit={handleSubmit}
-          className="flex flex-col gap-3 rounded-lg border border-accent bg-accent-soft/40 p-4"
+          className="flex scroll-mt-4 flex-col gap-3 rounded-lg border border-accent bg-accent-soft/40 p-4"
         >
           {draft.recovered && <DraftRecoveredAlert action="registre" />}
           {formError && <ErrorAlert message={formError} />}
@@ -194,18 +228,23 @@ export function EvolutionsSection({
                     [field.key]: e.target.value,
                   }))
                 }
-                className="mt-1 w-full"
+                onFocus={keepAboveFooter}
+                className={`mt-1 w-full ${ABOVE_FOOTER}`}
               />
             </label>
           ))}
-          <Button
-            type="submit"
-            disabled={saving}
-            variant="accent"
-            className="self-start"
-          >
-            {saving ? 'Registrando…' : 'Registrar evolução'}
-          </Button>
+          {/* Celular (DEV-267): rodapé preso acima da barra de atalhos (57 px). É
+              `sticky`, no fim do formulário: não tira lugar de nenhum campo. */}
+          <div className="max-md:sticky max-md:bottom-[calc(57px+env(safe-area-inset-bottom))] max-md:z-10 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-lg max-md:border-border max-md:border-t max-md:bg-bg-elev max-md:px-4 max-md:py-2">
+            <Button
+              type="submit"
+              disabled={saving}
+              variant="accent"
+              className="max-md:w-full"
+            >
+              {saving ? 'Registrando…' : 'Registrar evolução'}
+            </Button>
+          </div>
         </SafeForm>
       )}
 
@@ -343,7 +382,8 @@ function EvolutionAppointmentSelect({
       <NativeSelect
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full"
+        onFocus={keepAboveFooter}
+        className={`mt-1 w-full ${ABOVE_FOOTER}`}
       >
         <option value="">Sem consulta (evolução avulsa)</option>
         {appointments.map((appointment) => (

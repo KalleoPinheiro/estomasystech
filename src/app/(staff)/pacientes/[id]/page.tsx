@@ -36,10 +36,13 @@ export default async function PatientRecordPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ aba?: string | string[] }>;
+  searchParams: Promise<{
+    aba?: string | string[];
+    consulta?: string | string[];
+  }>;
 }) {
   const session = await requireStaffPageFor('/pacientes');
-  const [{ id }, { aba }] = await Promise.all([params, searchParams]);
+  const [{ id }, { aba, consulta }] = await Promise.all([params, searchParams]);
   const allowed = (api: string) => canRoleAccess(api, session.role);
   const onlyIf = <T,>(api: string, load: () => Promise<T>) =>
     allowed(api) ? loadBlock(load) : Promise.resolve(null);
@@ -108,6 +111,7 @@ export default async function PatientRecordPage({
         session.role,
       )}
       initialTab={Array.isArray(aba) ? aba[0] : aba}
+      initialAppointmentId={Array.isArray(consulta) ? consulta[0] : consulta}
       anamnesis={anamnesis}
       conditions={conditions}
       evolutions={evolutions}

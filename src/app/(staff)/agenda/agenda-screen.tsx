@@ -759,6 +759,10 @@ export function AgendaScreen({
       {selected && (
         <AppointmentDetailModal
           appointment={selected}
+          professionalName={
+            professionals.find((p) => p.id === selected.professionalId)
+              ?.fullName
+          }
           cancellationPolicy={scheduleConfig.cancellationPolicy}
           onAction={handleAction}
           onReschedule={handleReschedule}

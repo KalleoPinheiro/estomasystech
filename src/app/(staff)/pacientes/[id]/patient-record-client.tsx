@@ -338,6 +338,8 @@ export interface PatientRecordClientProps {
   canProposePlan?: boolean;
   /** `?aba=` da URL; valor inválido cai em «anamnese» (PRONT-04). */
   initialTab?: string;
+  /** `?consulta=` da URL: abre a nova evolução já nessa consulta (DEV-267). */
+  initialAppointmentId?: string;
   anamnesis: Block<AnamnesisDto | null>;
   conditions: Block<ConditionDto[]>;
   evolutions: Block<EvolutionNoteDto[]>;
@@ -365,8 +367,13 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
   const [tab, setTabState] = useState<TabKey>(() =>
     resolveInitialTab(props.initialTab),
   );
+  // Vale uma vez: trocar de aba ou registrar a evolução encerra o pedido da URL.
+  const [openAppointmentId, setOpenAppointmentId] = useState(
+    props.initialAppointmentId,
+  );
   const setTab = (next: TabKey) => {
     setTabState(next);
+    setOpenAppointmentId(undefined);
     // `history` e não `router.replace`: trocar de aba não pode reler o prontuário
     // no servidor (seriam 6 leituras auditadas por clique). O Next sincroniza a URL.
     window.history.replaceState(null, '', `/pacientes/${id}?aba=${next}`);
@@ -424,7 +431,12 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
                 tab={activeTab}
                 patientId={id}
                 blocks={props}
+                openAppointmentId={openAppointmentId}
                 onChanged={refresh}
+                onEvolutionSaved={() => {
+                  setTab('evolucoes');
+                  refresh();
+                }}
                 onAnamnesisDirtyChange={setAnamnesisDirty}
                 onLabExamsDirtyChange={setLabExamsDirty}
                 onEvolutionsDirtyChange={setEvolutionsDirty}
@@ -517,7 +529,9 @@ interface RecordTabPanelProps {
   tab: TabKey;
   patientId: string;
   blocks: PatientRecordClientProps;
+  openAppointmentId?: string;
   onChanged: () => void;
+  onEvolutionSaved: () => void;
   onAnamnesisDirtyChange: (dirty: boolean) => void;
   onLabExamsDirtyChange: (dirty: boolean) => void;
   onEvolutionsDirtyChange: (dirty: boolean) => void;
@@ -561,7 +575,9 @@ function ConditionsPanel({
 function EvolutionsPanel({
   patientId,
   blocks,
+  openAppointmentId,
   onChanged,
+  onEvolutionSaved,
   onEvolutionsDirtyChange,
   onDressingsDirtyChange,
 }: RecordTabPanelProps) {
@@ -573,11 +589,12 @@ function EvolutionsPanel({
         professionals={blocks.professionals?.data ?? []}
         error={blocks.evolutions?.error ?? null}
         isLoading={false}
-        onSaved={onChanged}
+        onSaved={onEvolutionSaved}
         onRetry={onChanged}
         onDirtyChange={onEvolutionsDirtyChange}
         dressings={blocks.dressings?.data?.records}
         appointments={blocks.dressings?.data?.appointments}
+        openAppointmentId={openAppointmentId}
       />
       <DressingsPanel
         patientId={patientId}

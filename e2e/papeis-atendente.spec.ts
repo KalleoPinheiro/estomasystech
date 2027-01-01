@@ -1,12 +1,13 @@
 import { test, expect } from "@playwright/test";
 import { abbreviatePatientName } from "../src/lib/patient-name";
-import { apiGet, createPatient, unique } from "./support/api";
+import { apiGet, changeAppointmentStatus, createPatient, unique } from "./support/api";
 import { expectToast } from "./support/assertions";
 import { goToMonth } from "./support/calendar";
 import { businessDay, slotForAttempt, ymdToDateInput } from "./support/dates";
-import { roleStorageState, trackApiFailures } from "./support/roles";
+import { adminApi, roleStorageState, trackApiFailures } from "./support/roles";
 import { pickPatient } from "./support/patient-picker";
 import { loadSeedData } from "./support/seed-data";
+import { createTodayAppointment, todayInClinic } from "./support/today-appointment";
 
 /**
  * Fluxos da recepção com a sessão real do Atendente (#188, #204): agenda e
@@ -92,5 +93,31 @@ test.describe("atendente", () => {
     await expect(row).toContainText(CATALOG_PROCEDURE);
     await expect(row).toContainText(SEED_PROFESSIONAL);
     expect(failures.list()).toEqual([]);
+  });
+
+  test("atendente vê a consulta do dia sem o atalho de evolução (DEV-267)", async ({ page }) => {
+    const admin = await adminApi();
+    const fullName = `Paciente Do Dia ${unique()}`;
+    const appointment = await createTodayAppointment(admin, { fullName, procedure: "Curativo especializado" });
+    try {
+      await page.goto("/");
+      const main = page.locator("#conteudo-principal");
+      await expect(main.locator("[data-day-highlights] ~ ul li").filter({ hasText: abbreviatePatientName(fullName) })).toBeVisible();
+      await expect(main.getByRole("link", { name: /Registrar evolução/ })).toHaveCount(0);
+
+      await page.goto(`/agenda?visao=dia&dia=${todayInClinic()}`);
+      await main.getByRole("button", { name: abbreviatePatientName(fullName) }).click();
+      const detail = page.getByRole("dialog", { name: "Detalhes da consulta" });
+      await expect(detail.getByText("Profissional:")).toBeVisible();
+      await expect(detail.getByRole("link", { name: "Registrar evolução" })).toHaveCount(0);
+
+      // Pela URL também não: a ficha não mostra a evolução à recepção.
+      await page.goto(`/pacientes/${appointment.patientId}?aba=evolucoes&consulta=${appointment.id}`);
+      await expect(main.getByRole("heading", { name: fullName })).toBeVisible();
+      await expect(main.getByRole("button", { name: "Registrar evolução" })).toHaveCount(0);
+    } finally {
+      await changeAppointmentStatus(admin, appointment.id, "cancel");
+      await admin.dispose();
+    }
   });
 });

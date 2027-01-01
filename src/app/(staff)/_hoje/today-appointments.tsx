@@ -1,14 +1,17 @@
 import Link from 'next/link';
+import { RecordEvolutionLink } from '@/components/record-evolution-link';
 import { StatusBadge } from '@/components/status-badge';
 import { SummaryCard } from '@/components/summary-card';
 import { startOfZonedDayAfter } from '@/domain/shared/time-zone';
 import type { Session } from '@/lib/auth/session';
 import { dayCounts, nextAppointment } from '@/lib/day-summary';
 import type { AppointmentDto } from '@/lib/dto';
+import { EVOLUTIONS_API } from '@/lib/evolution-link';
 import { APPOINTMENT_STATUS_LABELS, formatTime } from '@/lib/format';
 import { homonymPatientIds, listPatientName } from '@/lib/patient-name';
 import { listAppointmentsFor } from '@/lib/server/data/appointments';
 import { loadBlock } from '@/lib/server/data/load-block';
+import { canRoleAccess } from '@/lib/staff-pages';
 
 /** Próximo atendimento e números do dia, no topo da agenda de hoje (#428). */
 function DayHighlights({ today }: { today: AppointmentDto[] }) {
@@ -52,6 +55,7 @@ export async function TodayAppointmentsCard({ session }: { session: Session }) {
     }),
   );
   const homonyms = homonymPatientIds(today ?? []);
+  const canRecord = canRoleAccess(EVOLUTIONS_API, session.role);
 
   return (
     <SummaryCard
@@ -81,6 +85,11 @@ export async function TodayAppointmentsCard({ session }: { session: Session }) {
               <p className="truncate text-ink-3 text-sm">
                 {appointment.procedure}
               </p>
+              <RecordEvolutionLink
+                appointment={appointment}
+                canRecord={canRecord}
+                label={`Registrar evolução de ${listPatientName(appointment, homonyms)}`}
+              />
             </div>
             <StatusBadge
               status={appointment.status}
