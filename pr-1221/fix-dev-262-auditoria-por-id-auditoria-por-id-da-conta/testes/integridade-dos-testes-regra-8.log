@@ -1,0 +1,17 @@
+$ npm run check:testes
+
+
+> estomasystech@0.19.1 check:testes
+> tsx scripts/gate/check-test-integrity.ts
+
+JUSTIFICADO asserção-removida-ou-alterada: tests/api/accounts-hierarchy.test.ts: expect(event.actorId).toBe('c8-admin@x.com');
+JUSTIFICADO asserção-removida-ou-alterada: tests/api/audit-platform-trail.test.ts: expect(Object.keys(row).sort()).toEqual(
+JUSTIFICADO asserção-removida-ou-alterada: tests/api/guardian-portal.test.ts: expect(event.actorId).toBe(email);
+JUSTIFICADO asserção-removida-ou-alterada: tests/api/guardian-portal.test.ts: expect(choice.actorId).toBe(email);
+JUSTIFICADO asserção-removida-ou-alterada: tests/api/portal-routes.test.ts: expect(event?.actorId).toBe(patientEmail);
+JUSTIFICADO asserção-removida-ou-alterada: tests/lib/audit.test.ts: expect(saved.actorId).toBe('maria@clinica.com');
+JUSTIFICADO asserção-removida-ou-alterada: tests/lib/audit.test.ts: expect(saved.actorId).toBe('maria@clinica.com');
+JUSTIFICADO asserção-removida-ou-alterada: tests/lib/audit.test.ts: expect(saved.actorId).toBe('maria@clinica.com');
+✓ integridade dos testes: nenhum teste enfraquecido.
+
+exit 0
