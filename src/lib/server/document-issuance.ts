@@ -4,6 +4,7 @@ import { ResolveReceipt } from '@/application/billing/resolve-receipt';
 import { AuditEvent } from '@/domain/audit/audit-event';
 import { ValidationError } from '@/domain/shared/errors';
 import { getRepositories } from '@/infrastructure/container';
+import { sessionActor } from '@/lib/audit-actor';
 import type { Session } from '@/lib/auth/session';
 import {
   sessionScope,
@@ -131,8 +132,7 @@ export async function issueDocumentFor(
 
     const created = AuditEvent.create({
       clinicId,
-      actorRole: session.role,
-      actorId: session.subject,
+      ...sessionActor(session),
       action: 'create',
       resourceType: documentType,
       resourceId,

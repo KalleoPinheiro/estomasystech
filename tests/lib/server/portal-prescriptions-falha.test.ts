@@ -36,6 +36,7 @@ describe('Feature: portal sem os receituários (#956, ADR-116)', () => {
     const session: PatientPortalSession = {
       expiresAtMs: Date.now() + 3_600_000,
       subject: patient.email as string,
+      accountId: 'conta-paciente',
       role: 'patient',
       clinicId: CLINIC,
       professionalId: null,

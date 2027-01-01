@@ -14,6 +14,7 @@ import {
 } from '@/domain/shared/errors';
 import { zonedParts } from '@/domain/shared/time-zone';
 import { getRepositories } from '@/infrastructure/container';
+import { sessionActor } from '@/lib/audit-actor';
 import type { Session } from '@/lib/auth/session';
 import { writeClinicId, writeScope } from '@/lib/auth/tenant-scope';
 import { letterheadOf } from '@/lib/documents/letterhead-pdf';
@@ -101,8 +102,7 @@ export async function renderPlanProposalFor(
     await tx.auditEvents.save(
       AuditEvent.create({
         clinicId,
-        actorRole: session.role,
-        actorId: session.subject,
+        ...sessionActor(session),
         action: 'create',
         resourceType: RESOURCE_TYPE,
         resourceId: patient.id,

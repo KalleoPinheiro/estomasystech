@@ -64,7 +64,7 @@ function parseOptions(args: string[]): Options {
 /** Réplica de `createSessionToken` (src/lib/auth/session.ts), como faz o E2E. */
 function mintCookie(secret: string, subject: string, role: string, clinicId: string): string {
   const payload = Buffer.from(
-    JSON.stringify({ exp: Date.now() + 12 * 3_600_000, sub: subject, role, clinicId, professionalId: null, sv: 0 }),
+    JSON.stringify({ exp: Date.now() + 12 * 3_600_000, sub: subject, role, clinicId, professionalId: null, sv: 0, aid: `carga-${role}` }),
   ).toString("base64url");
   const signature = createHmac("sha256", secret).update(payload).digest("hex");
   return `${SESSION_COOKIE}=${payload}.${signature}`;

@@ -19,6 +19,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:portal-orphans": "tsx scripts/report-portal-orphans.ts",
     "data:reencrypt": "tsx scripts/reencrypt-clinical-data.ts",
+    "audit:actor-ids": "tsx scripts/convert-audit-actor-ids.ts",
     "seed:local": "tsx scripts/seed/run.ts",
     "ambiente:local": "tsx scripts/ambiente/local.ts up",
     "ambiente:local:down": "tsx scripts/ambiente/local.ts down",

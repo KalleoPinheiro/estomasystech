@@ -57,6 +57,7 @@ const session = (
 ): Session => ({
   expiresAtMs: Date.now() + 60_000,
   subject: `${role}@x.com`,
+  accountId: `conta-${role}`,
   role,
   clinicId: 'clinic-a',
   professionalId,

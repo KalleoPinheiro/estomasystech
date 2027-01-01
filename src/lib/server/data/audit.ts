@@ -1,5 +1,6 @@
 import 'server-only';
 import { getRepositories } from '@/infrastructure/container';
+import { actorIdsOf } from '@/lib/audit-actor';
 import { nextAuditCursor } from '@/lib/audit-cursor';
 import type { Session } from '@/lib/auth/session';
 import { sessionScope } from '@/lib/auth/tenant-scope';
@@ -34,7 +35,7 @@ export async function listAuditEventsFor(
   query: AuditQuery = {},
 ): Promise<AuditPageResult> {
   const limit = query.limit ?? AUDIT_PAGE_SIZE;
-  const { auditEvents, patients } = await getRepositories(
+  const { auditEvents, patients, userAccounts } = await getRepositories(
     sessionScope(session),
   );
   const events = await auditEvents.findAll(
@@ -51,11 +52,13 @@ export async function listAuditEventsFor(
       p.fullName,
     ]),
   );
+  const emails = await userAccounts.findEmailsByIds(actorIdsOf(events));
   return {
     events: events.map((event) =>
       toAuditEventDto(
         event,
         event.patientId ? (names.get(event.patientId) ?? null) : null,
+        emails.get(event.actorId),
       ),
     ),
     nextCursor: nextAuditCursor(events, limit),

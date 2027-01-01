@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
-import { createSessionToken } from '@/lib/auth/session';
+import { tokenWithAccount as createSessionToken } from './support/session';
 
 vi.mock('@/lib/auth/staff-revocation', () => ({
   isSessionRevoked: vi.fn().mockResolvedValue(false),

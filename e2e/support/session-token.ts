@@ -36,7 +36,14 @@ export function mintSessionToken(
   clinicId: string | null = LEGACY_CLINIC_ID,
 ): string {
   const payload = Buffer.from(
-    JSON.stringify({ exp: Date.now() + ttlMs, sub: subject, role, clinicId }),
+    JSON.stringify({
+      exp: Date.now() + ttlMs,
+      sub: subject,
+      role,
+      clinicId,
+      // Id de conta fictício: a sessão sem ele é recusada (ADR-112).
+      aid: `conta-${subject.replace("@", "-em-")}`,
+    }),
   ).toString("base64url");
   return `${payload}.${sign(secret, payload)}`;
 }

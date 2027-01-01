@@ -19,7 +19,7 @@ import {
   ensureTestClinics,
 } from '../support/clinics';
 import { linkPortalAccount } from '../support/portal-account';
-import { sessionToken } from '../support/session';
+import { accountIdFor, sessionToken } from '../support/session';
 
 process.env.ESTOMASYSTECH_DB_DRIVER = 'pglite';
 
@@ -219,7 +219,7 @@ describe('Feature: aceite e revogação do termo gravam e auditam juntos (LGPD)'
     expect(event).toMatchObject({
       action: 'create',
       resourceId: record.id,
-      actorId: patient.email,
+      actorId: accountIdFor(patient.email as string),
     });
     expect(event.detail).toContain(
       `treatment · hash ${record.textHash.slice(0, 12)}`,

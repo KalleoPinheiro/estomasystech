@@ -21,6 +21,34 @@ const secret = (): string => {
   return value;
 };
 
+/** Id de conta fictício e estável por e-mail: é o ator que a trilha grava (ADR-112). */
+export const accountIdFor = (subject: string): string =>
+  `conta-${subject.replace('@', '-em-')}`;
+
+/**
+ * `createSessionToken` com o id da conta derivado do e-mail. Sem ele todo token nasce
+ * recusado, e um teste de token expirado ou forjado passaria pelo motivo errado.
+ */
+export const tokenWithAccount = (
+  tokenSecret: string,
+  expiresAtMs: number,
+  subject = 'local',
+  role?: UserRole,
+  clinicId?: string | null,
+  professionalId?: string | null,
+  sessionVersion?: number,
+): string =>
+  createSessionToken(
+    tokenSecret,
+    expiresAtMs,
+    subject,
+    role,
+    clinicId,
+    professionalId,
+    sessionVersion,
+    accountIdFor(subject),
+  );
+
 export const sessionToken = (
   role: UserRole = 'company_admin',
   subject = 'equipe@clinica.com',
@@ -35,6 +63,8 @@ export const sessionToken = (
     role,
     clinicId,
     professionalId,
+    0,
+    accountIdFor(subject),
   );
 
 export const cookieHeaderFor = (

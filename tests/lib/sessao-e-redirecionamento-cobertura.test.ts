@@ -24,6 +24,7 @@ const signedToken = (payload: unknown): string => {
 const valid = {
   exp: NOW + 60_000,
   sub: 'ana@clinica.com',
+  aid: 'conta-ana',
   role: 'atendente',
   clinicId: 'c-1',
   professionalId: null,

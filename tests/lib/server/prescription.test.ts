@@ -42,6 +42,7 @@ const sessionOf = (
 ): Session => ({
   expiresAtMs: Date.now() + 3_600_000,
   subject: 'admin@clinica.com',
+  accountId: 'conta-admin',
   role,
   clinicId,
   professionalId: null,
@@ -171,7 +172,7 @@ describe('Feature: receituário emitido e congelado (#956, ADR-116)', () => {
     const [emission, ...others] = await emissionsOf(issued.id);
     expect(others).toHaveLength(0);
     expect(emission).toMatchObject({
-      actorId: 'admin@clinica.com',
+      actorId: 'conta-admin',
       actorRole: 'company_admin',
       patientId,
       detail: 'emissão de documento',

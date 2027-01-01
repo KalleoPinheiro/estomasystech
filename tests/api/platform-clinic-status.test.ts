@@ -207,7 +207,7 @@ describe('Feature: Suspender e reativar clínica pela plataforma (B5, Journey 7 
             resourceId: clinicId,
             detail,
             actorRole: 'super_admin',
-            actorId: OPERATOR,
+            actorId: 'conta-dono-em-estomasystech.app',
             clinicId,
           }),
         ]),

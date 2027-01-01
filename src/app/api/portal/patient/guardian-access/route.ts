@@ -19,7 +19,7 @@ export async function DELETE(request: NextRequest) {
     const services = await getRepositories(writeScope(session));
     const patient = await resolvePortalPatient(services, session);
     await revokeGuardianAccess(services, patient, {
-      subject: session.subject,
+      accountId: session.accountId,
       clinicId: session.clinicId,
     });
     return { revoked: true };

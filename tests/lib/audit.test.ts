@@ -39,6 +39,7 @@ describe('Feature: Registro de auditoria best-effort (após a resposta)', () => 
     const session: Session = {
       expiresAtMs: Date.now() + 60_000,
       subject: 'maria@clinica.com',
+      accountId: 'conta-maria',
       role: 'company_admin',
       clinicId: 'legacy-clinic',
       professionalId: null,
@@ -58,7 +59,7 @@ describe('Feature: Registro de auditoria best-effort (após a resposta)', () => 
     expect(auditEvents.save).toHaveBeenCalledTimes(1);
     const saved = auditEvents.save.mock.calls[0][0];
     expect(saved.actorRole).toBe('company_admin');
-    expect(saved.actorId).toBe('maria@clinica.com');
+    expect(saved.actorId).toBe('conta-maria');
     expect(saved.action).toBe('read');
     expect(saved.resourceType).toBe('anamnesis');
     expect(saved.resourceId).toBe('patient-1');
@@ -72,6 +73,7 @@ describe('Feature: Registro de auditoria best-effort (após a resposta)', () => 
     const session: Session = {
       expiresAtMs: Date.now() + 60_000,
       subject: 'maria@clinica.com',
+      accountId: 'conta-maria',
       role: 'company_admin',
       clinicId: 'clinic-b',
       professionalId: null,
@@ -141,6 +143,7 @@ describe('Feature: Ator explícito pré-sessão (actorOverride, #71)', () => {
     const session: Session = {
       expiresAtMs: Date.now() + 60_000,
       subject: 'sessao@clinica.com',
+      accountId: 'conta-sessao',
       role: 'company_admin',
       clinicId: 'clinic-sessao',
       professionalId: null,
@@ -190,6 +193,7 @@ describe('Feature: Ator explícito pré-sessão (actorOverride, #71)', () => {
     const session: Session = {
       expiresAtMs: Date.now() + 60_000,
       subject: 'maria@clinica.com',
+      accountId: 'conta-maria',
       role: 'company_admin',
       clinicId: 'legacy-clinic',
       professionalId: null,
@@ -205,7 +209,7 @@ describe('Feature: Ator explícito pré-sessão (actorOverride, #71)', () => {
 
     const saved = auditEvents.save.mock.calls[0][0];
     expect(saved.actorRole).toBe('company_admin');
-    expect(saved.actorId).toBe('maria@clinica.com');
+    expect(saved.actorId).toBe('conta-maria');
     expect(saved.clinicId).toBe('legacy-clinic');
   });
 });
@@ -216,6 +220,7 @@ describe('Feature: Auditoria write-ahead em ações críticas (SEC1-20..21)', ()
     const session: Session = {
       expiresAtMs: Date.now() + 60_000,
       subject: 'maria@clinica.com',
+      accountId: 'conta-maria',
       role: 'company_admin',
       clinicId: 'legacy-clinic',
       professionalId: null,
@@ -231,7 +236,7 @@ describe('Feature: Auditoria write-ahead em ações críticas (SEC1-20..21)', ()
 
     expect(auditEvents.save).toHaveBeenCalledTimes(1);
     const saved = auditEvents.save.mock.calls[0][0];
-    expect(saved.actorId).toBe('maria@clinica.com');
+    expect(saved.actorId).toBe('conta-maria');
     expect(saved.resourceType).toBe('export');
   });
 
@@ -241,6 +246,7 @@ describe('Feature: Auditoria write-ahead em ações críticas (SEC1-20..21)', ()
     const session: Session = {
       expiresAtMs: Date.now() + 60_000,
       subject: 'maria@clinica.com',
+      accountId: 'conta-maria',
       role: 'company_admin',
       clinicId: 'legacy-clinic',
       professionalId: null,
@@ -260,6 +266,7 @@ describe('Feature: Evento sem empresa vira evento de plataforma (B6, #210)', () 
   const superAdmin: Session = {
     expiresAtMs: Date.now() + 60_000,
     subject: 'dono@estomasystech.app',
+    accountId: 'conta-dono',
     role: 'super_admin',
     clinicId: null,
     professionalId: null,

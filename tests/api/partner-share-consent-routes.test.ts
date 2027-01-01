@@ -490,7 +490,7 @@ describe('Feature: Consentimento do paciente para o parceiro (#292)', () => {
       const paperEvents = events.filter((e) => e.detail?.includes('em papel'));
       expect(paperEvents).toHaveLength(1);
       expect(paperEvents[0]).toMatchObject({
-        actorId: 'recepcao.310@clinica.com',
+        actorId: 'conta-recepcao.310-em-clinica.com',
         actorRole: 'atendente',
         action: 'create',
         patientId: paperId,

@@ -92,7 +92,7 @@ function resolveActor(
   if (actorOverride) return actorOverride;
   return {
     role: session?.role ?? 'anonymous',
-    id: session?.subject ?? 'anonymous',
+    id: session?.accountId ?? 'anonymous',
     clinicId: session?.clinicId ?? null,
   };
 }

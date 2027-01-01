@@ -391,6 +391,24 @@ export class DrizzleUserAccountRepository implements UserAccountRepository {
     return rows.length > 0;
   }
 
+  async findEmailsByIds(ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.db
+      .select({ id: userAccounts.id, email: userAccounts.email })
+      .from(userAccounts)
+      .where(
+        withTenant(
+          userAccounts,
+          this.clinicId,
+          and(
+            inArray(userAccounts.id, [...ids]),
+            isNull(userAccounts.anonymizedAt),
+          ),
+        ),
+      );
+    return new Map(rows.map((row) => [row.id, this.cipher.decrypt(row.email)]));
+  }
+
   // A ordem por e-mail é em memória: o `email` cifrado não ordena no banco.
   async findByRole(role: UserRole): Promise<UserAccount[]> {
     const rows = await this.db

@@ -5,6 +5,7 @@ import type { Session } from '@/lib/auth/session';
 const session = (role: Session['role'], subject: string): Session => ({
   expiresAtMs: Date.now() + 60_000,
   subject,
+  accountId: 'conta-1',
   role,
   clinicId: 'c1',
   professionalId: null,

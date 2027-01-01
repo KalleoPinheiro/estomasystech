@@ -34,6 +34,7 @@ const session = {
   expiresAtMs: Date.now() + 3_600_000,
   role: 'company_admin',
   subject: 'admin@clinica.com',
+  accountId: 'conta-admin',
   clinicId: CLINIC_A_ID,
   professionalId: null,
 } as Session;

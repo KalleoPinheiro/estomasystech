@@ -30,6 +30,7 @@ vi.mock('next/navigation', () => ({
 const sessionOf = (clinicId: string | null): Session => ({
   expiresAtMs: Date.now() + 60_000,
   subject: 'ana@clinica.com',
+  accountId: 'conta-ana',
   role: clinicId === null ? 'super_admin' : 'company_admin',
   clinicId,
   professionalId: null,

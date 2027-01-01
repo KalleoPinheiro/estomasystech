@@ -4,8 +4,10 @@ import {
   requirePortalSession,
   requireStaffSession,
 } from '@/lib/auth/require-session';
-import { createSessionToken } from '@/lib/auth/session';
-import { cookieHeaderFor } from '../support/session';
+import {
+  cookieHeaderFor,
+  tokenWithAccount as createSessionToken,
+} from '../support/session';
 
 const request = (headers: Record<string, string> = {}): NextRequest =>
   new NextRequest('http://localhost/api/patients', { headers });

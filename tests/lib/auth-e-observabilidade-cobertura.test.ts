@@ -124,6 +124,7 @@ describe('Feature: Revogação de sessão por conta e por clínica (#194, B5)', 
   const session: Session = {
     expiresAtMs: Date.now() + 60_000,
     subject: 'fantasma@clinica.com',
+    accountId: 'conta-fantasma',
     role: 'atendente',
     clinicId: 'legacy-clinic',
     professionalId: null,

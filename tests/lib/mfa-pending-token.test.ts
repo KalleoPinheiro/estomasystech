@@ -4,7 +4,8 @@ import {
   MFA_PENDING_TTL_MS,
   verifyMfaPendingToken,
 } from '@/lib/auth/mfa-pending-token';
-import { createSessionToken, verifySessionToken } from '@/lib/auth/session';
+import { verifySessionToken } from '@/lib/auth/session';
+import { tokenWithAccount as createSessionToken } from '../support/session';
 
 const SECRET = 'segredo-de-teste-do-b2';
 const NOW = 1_800_000_000_000;

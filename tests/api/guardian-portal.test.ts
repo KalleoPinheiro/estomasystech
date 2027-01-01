@@ -201,7 +201,8 @@ describe('Feature: Responsável acessa o portal em nome do paciente (ADR-027)', 
     expect(body.data.guardianAccess).toBeNull();
     const [event] = await trail(patientId, 'guardian-access');
     expect(event.actorRole).toBe('guardian');
-    expect(event.actorId).toBe(email);
+    const { userAccounts } = await getRepositories(clinicScope(CLINIC_A_ID));
+    expect(event.actorId).toBe((await userAccounts.findByEmail(email))?.id);
     expect(event.patientId).toBe(patientId);
     expect(event.action).toBe('read');
   });
@@ -255,7 +256,7 @@ describe('Feature: Responsável acessa o portal em nome do paciente (ADR-027)', 
     expect(chosen.cookies.get(ACTING_PATIENT_COOKIE)?.httpOnly).toBe(true);
     const [choice] = await trail(second, 'guardian-acting-for');
     expect(choice.actorRole).toBe('guardian');
-    expect(choice.actorId).toBe(email);
+    expect(choice.actorId).toBe(`conta-${email.replace('@', '-em-')}`);
 
     const result = await portal(guardianCookie(email, second));
     expect(result.status).toBe(200);
@@ -422,7 +423,7 @@ describe('Feature: Responsável acessa o portal em nome do paciente (ADR-027)', 
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
       actorRole: 'patient',
-      actorId: login,
+      actorId: `conta-${login.replace('@', '-em-')}`,
       action: 'update',
       resourceId: patientId,
     });

@@ -61,7 +61,7 @@ function EventsTable({ events }: { events: AuditEventDto[] }) {
                   {ACTOR_ROLE_LABELS[event.actorRole] ?? event.actorRole}
                 </span>
                 <span className="block text-ink-3 text-xs">
-                  {event.actorId}
+                  {event.actorEmail ?? event.actorId}
                 </span>
               </TableCell>
               <TableCell label="Ação" className="px-4 py-2">

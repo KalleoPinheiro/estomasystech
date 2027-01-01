@@ -4,7 +4,7 @@ import { clinicScope } from '@/lib/auth/tenant-scope';
 import { CLINIC_A_ID, completeClinicRegistration } from '../support/clinics';
 import { linkAllPortalAccounts } from '../support/portal-account';
 import { jsonRequest } from '../support/request';
-import { adminCookieHeader } from '../support/session';
+import { adminCookieHeader, tokenWithAccount } from '../support/session';
 
 process.env.ESTOMASYSTECH_DB_DRIVER = 'pglite';
 process.env.AUTH_SECRET = 'test-secret-audit-lgpd';
@@ -117,9 +117,7 @@ describe('Feature: Rotas de auditoria, export LGPD, fotos (staff) e cron de lemb
     }>;
     patientId = patientBody.data.id;
     await linkAllPortalAccounts();
-    patientCookieToken = (
-      await import('@/lib/auth/session')
-    ).createSessionToken(
+    patientCookieToken = tokenWithAccount(
       process.env.AUTH_SECRET as string,
       Date.now() + 3_600_000,
       patientEmail,

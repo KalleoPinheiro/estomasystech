@@ -464,7 +464,7 @@ export const revokeGuardianAccess = afterCommit(
         },
         patient,
         guardianId,
-        { subject: session.subject, clinicId: session.clinicId },
+        { accountId: session.accountId, clinicId: session.clinicId },
       ),
     );
   },

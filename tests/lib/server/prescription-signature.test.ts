@@ -61,6 +61,7 @@ const sessionOf = (
 ): Session => ({
   expiresAtMs: Date.now() + 3_600_000,
   subject,
+  accountId: `conta-${subject.split('@')[0]}`,
   role,
   clinicId,
   professionalId: null,
@@ -343,7 +344,7 @@ describe('Feature: retorno do PSC e prova da assinatura (#958)', () => {
     expect(more).toHaveLength(0);
     expect(audit).toMatchObject({
       action: 'create',
-      actorId: SIGNER,
+      actorId: `conta-${SIGNER.split('@')[0]}`,
       patientId,
     });
 

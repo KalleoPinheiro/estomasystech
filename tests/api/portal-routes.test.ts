@@ -119,7 +119,9 @@ describe('Feature: Rotas do portal (paciente e parceiro)', () => {
       '@/app/api/conditions/[id]/assessments/route'
     );
 
-    const { createSessionToken } = await import('@/lib/auth/session');
+    const { tokenWithAccount: createSessionToken } = await import(
+      '../support/session'
+    );
 
     // Paciente principal
     patientEmail = 'portal.paciente@example.com';
@@ -892,7 +894,9 @@ describe('Feature: Rotas do portal (paciente e parceiro)', () => {
     it('Dado foto do próprio paciente, Quando GET photos/:id, Então responde no-store e audita a leitura (#209)', async () => {
       // Conta de paciente sempre tem empresa (ADR-007): a sessão real carrega
       // `clinicId`, e é nessa empresa que a leitura fica registrada.
-      const { createSessionToken } = await import('@/lib/auth/session');
+      const { tokenWithAccount: createSessionToken } = await import(
+        '../support/session'
+      );
       const clinicPatientToken = createSessionToken(
         process.env.AUTH_SECRET as string,
         Date.now() + 3_600_000,
@@ -1389,7 +1393,7 @@ describe('Feature: Rotas do portal (paciente e parceiro)', () => {
       expect(event?.action).toBe('create');
       expect(event?.resourceType).toBe('appointment');
       expect(event?.actorRole).toBe('patient');
-      expect(event?.actorId).toBe(patientEmail);
+      expect(event?.actorId).toBe('conta-portal.paciente-em-example.com');
       expect(event?.detail).toBe('agendado pelo portal do paciente');
     });
 

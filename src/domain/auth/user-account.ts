@@ -156,6 +156,10 @@ export class UserAccount {
     return new UserAccount({ ...this.state, avatarKey });
   }
 
+  get anonymizedAt(): Date | null {
+    return this.state.anonymizedAt ?? null;
+  }
+
   get isAnonymized(): boolean {
     return (this.state.anonymizedAt ?? null) !== null;
   }
@@ -193,6 +197,11 @@ export interface UserAccountRepository {
   findAllByEmail(email: string): Promise<UserAccount[]>;
   findById(id: string): Promise<UserAccount | null>;
   findAll(): Promise<UserAccount[]>;
+  /**
+   * E-mail por id das contas do escopo, para a tela de Auditoria dizer quem é o
+   * ator sem gravá-lo na trilha (ADR-112). Conta anonimizada ou de fora não volta.
+   */
+  findEmailsByIds(ids: readonly string[]): Promise<Map<string, string>>;
   /** Contas de um papel, na ordem do e-mail — sem o teto de `findAll` (B4). */
   findByRole(role: UserRole): Promise<UserAccount[]>;
   /**

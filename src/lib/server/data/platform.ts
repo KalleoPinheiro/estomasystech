@@ -2,6 +2,7 @@ import 'server-only';
 import { adminStatusOf } from '@/application/platform/clinic-overview';
 import { ManageClinicAdmins } from '@/application/platform/manage-clinic-admins';
 import { getRepositories } from '@/infrastructure/container';
+import { actorIdsOf } from '@/lib/audit-actor';
 import { nextAuditCursor } from '@/lib/audit-cursor';
 import type { Session } from '@/lib/auth/session';
 import { clinicScope, sessionScope } from '@/lib/auth/tenant-scope';
@@ -90,7 +91,9 @@ export async function listPlatformAuditFor(
   session: Session,
   query: PlatformAuditQuery,
 ): Promise<PlatformAuditPage> {
-  const { auditEvents, clinics } = await getRepositories(sessionScope(session));
+  const { auditEvents, clinics, userAccounts } = await getRepositories(
+    sessionScope(session),
+  );
   const events = await auditEvents.findPlatformTrail(
     { from: query.from, to: query.to },
     { limit: query.limit, cursor: query.cursor },
@@ -98,10 +101,15 @@ export async function listPlatformAuditFor(
   const names = new Map(
     (await clinics.findAll()).map((clinic) => [clinic.id, clinic.name]),
   );
+  const emails = await userAccounts.findEmailsByIds(actorIdsOf(events));
   return {
     events: events.map((event) =>
       // Evento sem empresa não está no mapa: o nome é nulo (a chave `''` nunca existe).
-      toPlatformAuditEventDto(event, names.get(event.clinicId ?? '') ?? null),
+      toPlatformAuditEventDto(
+        event,
+        names.get(event.clinicId ?? '') ?? null,
+        emails.get(event.actorId),
+      ),
     ),
     nextCursor: nextAuditCursor(events, query.limit),
   };

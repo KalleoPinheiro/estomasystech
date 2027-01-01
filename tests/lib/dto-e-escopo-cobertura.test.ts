@@ -206,6 +206,7 @@ describe('Feature: Escopo do profissional em recurso clínico (R4)', () => {
     const session: Session = {
       expiresAtMs: Date.now() + 60_000,
       subject: 'prof@x.com',
+      accountId: 'conta-prof',
       role: 'profissional',
       clinicId: 'c-1',
       professionalId: 'prof-1',

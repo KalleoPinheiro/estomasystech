@@ -14,8 +14,8 @@ export interface AuditEventProps {
   /** Papel do ator (admin, patient, partner). */
   actorRole: string;
   /**
-   * Identificador do ator. No login, o id da conta; vazio quando a tentativa
-   * não identifica uma conta (#887).
+   * Identificador do ator: o id da conta, nunca o e-mail (ADR-112), ou o nome do
+   * job. Vazio quando a tentativa de login não identifica uma conta (#887).
    */
   actorId: string;
   action: AuditAction;

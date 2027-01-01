@@ -10,6 +10,7 @@ import {
 const adminSession = (subject: string): Session => ({
   expiresAtMs: Date.now() + 60_000,
   subject,
+  accountId: 'conta-admin',
   role: 'company_admin',
   clinicId: 'legacy-clinic',
   professionalId: null,
@@ -64,6 +65,7 @@ describe('Feature: Revogação de sessão (SEC1-01..04, #194)', () => {
     const portal = (role: 'patient' | 'partner'): Session => ({
       expiresAtMs: Date.now() + 60_000,
       subject: `${role}@x.com`,
+      accountId: `conta-${role}`,
       role,
       clinicId: 'legacy-clinic',
       professionalId: null,

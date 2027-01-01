@@ -35,6 +35,7 @@ let portal: typeof import('@/lib/server/data/portal');
 const sessionFor = (email: string): PatientPortalSession => ({
   expiresAtMs: Date.now() + 3_600_000,
   subject: email,
+  accountId: 'conta-paciente',
   role: 'patient',
   clinicId: CLINIC,
   professionalId: null,

@@ -4,6 +4,8 @@ export interface AuditEventDto {
   id: string;
   actorRole: string;
   actorId: string;
+  /** E-mail do ator resolvido na leitura (ADR-112): a trilha só guarda o id. */
+  actorEmail?: string;
   action: string;
   resourceType: string;
   resourceId: string;
@@ -17,10 +19,12 @@ export interface AuditEventDto {
 export const toAuditEventDto = (
   event: AuditEvent,
   patientName?: string | null,
+  actorEmail?: string,
 ): AuditEventDto => ({
   id: event.id,
   actorRole: event.actorRole,
   actorId: event.actorId,
+  ...(actorEmail === undefined ? {} : { actorEmail }),
   action: event.action,
   resourceType: event.resourceType,
   resourceId: event.resourceId,
@@ -40,6 +44,8 @@ export interface PlatformAuditEventDto {
   clinicName: string | null;
   actorRole: string;
   actorId: string;
+  /** E-mail do ator resolvido na leitura (ADR-112): a trilha só guarda o id. */
+  actorEmail?: string;
   action: string;
   resourceType: string;
   resourceId: string;
@@ -50,12 +56,14 @@ export interface PlatformAuditEventDto {
 export const toPlatformAuditEventDto = (
   event: AuditEvent,
   clinicName: string | null,
+  actorEmail?: string,
 ): PlatformAuditEventDto => ({
   id: event.id,
   clinicId: event.clinicId,
   clinicName,
   actorRole: event.actorRole,
   actorId: event.actorId,
+  ...(actorEmail === undefined ? {} : { actorEmail }),
   action: event.action,
   resourceType: event.resourceType,
   resourceId: event.resourceId,

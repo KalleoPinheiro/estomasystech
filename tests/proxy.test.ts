@@ -1,6 +1,7 @@
 import { NextRequest, type NextResponse } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSessionToken, type UserRole } from '@/lib/auth/session';
+import type { UserRole } from '@/lib/auth/session';
+import { tokenWithAccount as createSessionToken } from './support/session';
 
 /**
  * Revogação de conta desativada tem teste próprio (proxy-revocation) e exige

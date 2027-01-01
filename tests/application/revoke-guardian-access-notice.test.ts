@@ -15,7 +15,11 @@ import { InMemoryAuditEventRepository } from '@/infrastructure/persistence/in-me
 import { InMemoryGuardianRepository } from '@/infrastructure/persistence/in-memory/in-memory-guardian-repository';
 import { InMemoryPatientRepository } from '@/infrastructure/persistence/in-memory/in-memory-patient-repository';
 
-const ACTOR = { subject: 'paciente@example.com', clinicId: null };
+const ACTOR = {
+  subject: 'paciente@example.com',
+  accountId: 'conta-paciente',
+  clinicId: null,
+};
 
 class FakeEmail implements EmailGateway {
   readonly sent: EmailMessage[] = [];
@@ -83,7 +87,7 @@ describe('aviso de encerramento ao responsável (ADR-028)', () => {
     const [notice] = await noticeOf(auditEvents);
     expect(notice).toMatchObject({
       actorRole: 'patient',
-      actorId: ACTOR.subject,
+      actorId: ACTOR.accountId,
       patientId: patient.id,
     });
     expect(notice.detail).toContain('enviado');

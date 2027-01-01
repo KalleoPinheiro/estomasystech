@@ -241,7 +241,7 @@ describe('Feature: hierarquia na edição de contas (#184)', () => {
     ]);
     for (const event of events) {
       expect(event.action).toBe('update');
-      expect(event.actorId).toBe('c8-admin@x.com');
+      expect(event.actorId).toBe('conta-c8-admin-em-x.com');
       expect(event.actorRole).toBe('company_admin');
       expect(event.clinicId).toBe(CLINIC_A_ID);
     }

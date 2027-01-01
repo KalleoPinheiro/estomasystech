@@ -264,7 +264,7 @@ describe('Feature: Gestão de admins pela plataforma (B4, Journey 4 e 5)', () =>
             resourceId: target.id,
             detail: action,
             actorRole: 'super_admin',
-            actorId: 'dono@estomasystech.app',
+            actorId: 'conta-dono-em-estomasystech.app',
             clinicId,
           }),
         ]),

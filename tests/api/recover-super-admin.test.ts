@@ -12,17 +12,14 @@ import {
   userMfa,
 } from '@/infrastructure/persistence/drizzle/schema';
 import { hashPassword } from '@/lib/auth/password';
-import {
-  createSessionToken,
-  type Session,
-  verifySessionToken,
-} from '@/lib/auth/session';
+import { type Session, verifySessionToken } from '@/lib/auth/session';
 import {
   clearSessionRevocationCache,
   isSessionRevoked,
 } from '@/lib/auth/staff-revocation';
 import { systemScope } from '@/lib/auth/tenant-scope';
 import { dataCipherFromEnv } from '@/lib/data-cipher';
+import { tokenWithAccount as createSessionToken } from '../support/session';
 
 process.env.ESTOMASYSTECH_DB_DRIVER = 'pglite';
 const AUTH_SECRET = 'segredo-do-teste-de-recuperacao';

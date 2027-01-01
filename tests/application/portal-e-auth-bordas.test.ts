@@ -128,7 +128,7 @@ describe('Feature: Acesso do responsável ao portal (ADR-027, ADR-028)', () => {
         email: { isEnabled: async () => true, send: vi.fn() },
       },
       patient,
-      { subject: 'paciente@x.com', clinicId: null },
+      { accountId: 'conta-paciente', clinicId: null },
     );
 
     expect(revoked.guardianPortalRevokedAt).not.toBeNull();
