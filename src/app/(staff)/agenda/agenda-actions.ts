@@ -10,6 +10,10 @@ import {
   ChangeAppointmentStatus,
 } from '@/application/appointments/change-appointment-status';
 import { CompleteAppointment } from '@/application/appointments/complete-appointment';
+import {
+  type CompletionBilling,
+  DescribeCompletionBilling,
+} from '@/application/appointments/describe-completion-billing';
 import { RescheduleAppointment } from '@/application/appointments/reschedule-appointment';
 import { ScheduleAppointment } from '@/application/appointments/schedule-appointment';
 import { ScheduleRecurringAppointments } from '@/application/appointments/schedule-recurring-appointments';
@@ -276,6 +280,10 @@ export const confirmAppointment = defineAction({
 interface Completion {
   appointment: AppointmentDto;
   procedureId: string | null;
+  /** Cobrança gerada; `null` ao repetir a conclusão sem acesso às faturas. */
+  billing: CompletionBilling | null;
+  /** A conta já acessa o Faturamento: a tela só oferece o atalho nesse caso. */
+  canOpenBilling: boolean;
 }
 
 const completeCore = defineAction({
@@ -284,7 +292,9 @@ const completeCore = defineAction({
   authorize: ({ input, session, scope }) =>
     authorizeAppointmentAct(session, scope, input.id),
   // Consulta, fatura, consumo de pacote e retorno: juntos ou nada (CONS2-01).
-  handler: async ({ input, tx }): Promise<Completion> => {
+  handler: async ({ input, session, tx }): Promise<Completion> => {
+    const canOpenBilling = canRoleAccess('/api/invoices', session.role);
+    const before = await tx.appointments.findById(input.id);
     const completed = await new CompleteAppointment(
       tx.appointments,
       tx.invoices,
@@ -294,19 +304,34 @@ const completeCore = defineAction({
     return {
       appointment: toAppointmentDto(completed),
       procedureId: completed.procedureId,
+      // Repetir a conclusão não pode virar consulta ao pagamento por quem não lê faturas.
+      billing:
+        before?.status === 'completed' && !canOpenBilling
+          ? null
+          : await new DescribeCompletionBilling(
+              tx.invoices,
+              tx.sessionPackages,
+            ).execute(completed),
+      canOpenBilling,
     };
   },
   audit: ({ result }) =>
     audited('update', 'consulta concluída', result.appointment),
 });
 
-/** Conclui a consulta. A baixa do kit é best-effort: nunca bloqueia a conclusão (PRD O2.4). */
+type CompletionOutcome = AppointmentDto &
+  Pick<Completion, 'billing' | 'canOpenBilling'> & { kitWarnings: string[] };
+
+/**
+ * Conclui a consulta e devolve a cobrança gerada, para quem concluiu conferir
+ * (DEV-268). A baixa do kit é best-effort: nunca bloqueia a conclusão (PRD O2.4).
+ */
 export async function completeAppointment(
   input: z.input<typeof idSchema> & { followUpInDays?: number | null },
-): Promise<ActionResult<AppointmentDto & { kitWarnings: string[] }>> {
+): Promise<ActionResult<CompletionOutcome>> {
   const result = await completeCore(input);
   if (!result.success) return result;
-  const { appointment, procedureId } = result.data;
+  const { appointment, procedureId, billing, canOpenBilling } = result.data;
   let kitWarnings: string[] = [];
   if (procedureId) {
     await afterCommit(async (services) => {
@@ -326,7 +351,12 @@ export async function completeAppointment(
   }
   return {
     success: true,
-    data: { ...appointment, kitWarnings },
+    data: {
+      ...appointment,
+      kitWarnings,
+      billing,
+      canOpenBilling,
+    },
     error: null,
   };
 }

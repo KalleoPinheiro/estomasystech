@@ -1,6 +1,7 @@
 'use client';
 
 import { Card } from '@still-void/ui/react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { MetricCard } from '@/components/metric-card';
 import { Modal } from '@/components/modal';
@@ -74,6 +75,33 @@ function OwnStatement({
   );
 }
 
+/** Mês em andamento: por que ainda não dá para fechar e onde está o mês a fechar. */
+function OpenMonthNotice({ lastEndedPeriod }: { lastEndedPeriod: string }) {
+  return (
+    <div className="mb-3 text-ink-2 text-sm">
+      <p>O fechamento fica disponível depois que o mês terminar.</p>
+      <Link
+        href={`/repasses?month=${lastEndedPeriod}`}
+        className="inline-flex min-h-11 items-center font-medium text-accent-ink hover:underline"
+      >
+        Ir para {monthLabelPtBr(lastEndedPeriod)}
+      </Link>
+    </div>
+  );
+}
+
+/** Sem regra, sessão paga aparece zerada: a tela diz por quê (DEV-268). */
+function MissingRuleNotice({ data }: { data: PayoutsResponseDto }) {
+  if (data.rows.every((row) => row.rule)) return null;
+  return (
+    <p className="mt-3 text-ink-2 text-sm">
+      {data.scope === 'own'
+        ? 'Seu cadastro não tem regra de repasse, por isso os valores ficam zerados mesmo com sessões pagas. Quem administra a empresa define a regra.'
+        : 'Profissional sem regra de repasse fica com valor zerado mesmo com sessões pagas. A regra é definida no cadastro, em Profissionais.'}
+    </p>
+  );
+}
+
 /**
  * Fechamento e histórico de repasses do mês. Os dados vêm do servidor (por
  * papel: o Admin vê a clínica, o Profissional o próprio extrato); aqui ficam só
@@ -84,11 +112,14 @@ export function PayoutsBoard({
   data,
   period,
   periodEnded,
+  lastEndedPeriod,
 }: {
   data: PayoutsResponseDto;
   period: string;
   /** Fechamento só depois que o mês termina (a API também recusa). */
   periodEnded: boolean;
+  /** Último mês encerrado: o próximo a ser fechado. */
+  lastEndedPeriod: string;
 }) {
   const [closing, setClosing] = useState<PayoutStatementDto | null>(null);
   const [cancelling, setCancelling] = useState<CommissionPayoutDto | null>(
@@ -101,22 +132,17 @@ export function PayoutsBoard({
         <h2 className="mb-3 font-semibold text-lg">
           Fechamento de {monthLabelPtBr(period)}
         </h2>
+        {!periodEnded && <OpenMonthNotice lastEndedPeriod={lastEndedPeriod} />}
         {data.scope === 'own' && data.rows[0] ? (
           <OwnStatement row={data.rows[0]} period={period} />
         ) : (
-          <>
-            {!periodEnded && (
-              <p className="mb-3 text-ink-2 text-sm">
-                O fechamento fica disponível depois que o mês terminar.
-              </p>
-            )}
-            <ClinicStatementsTable
-              rows={data.rows}
-              canClose={periodEnded}
-              onClose={setClosing}
-            />
-          </>
+          <ClinicStatementsTable
+            rows={data.rows}
+            canClose={periodEnded}
+            onClose={setClosing}
+          />
         )}
+        <MissingRuleNotice data={data} />
         <p className="mt-3 text-ink-3 text-xs">
           O fechamento de um mês paga tudo o que foi liberado até o fim dele e
           ainda não foi pago — inclusive sessões de meses anteriores cujo
