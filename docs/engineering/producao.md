@@ -3,7 +3,7 @@ title: "Runbook de produção"
 status: living
 audience: [dev, ops, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-12-31
+last_reviewed: 2027-01-01
 ---
 
 # Runbook de produção
@@ -15,7 +15,7 @@ Hetzner**, **uma réplica**, Traefik do Coolify na frente terminando TLS, fotos 
 Desenvolvimento local fica em [`onboarding.md`](onboarding.md); erros conhecidos, em
 [`troubleshooting.md`](troubleshooting.md).
 
-## 0. Estado atual da produção (2026-12-31)
+## 0. Estado atual da produção (2027-01-01)
 
 Fonte da verdade do que **está rodando**; o resto do runbook diz como montar e operar. O formato
 `docker compose` das seções 2 e 5 continua suportado no repositório, mas **não é o que roda**.
@@ -27,7 +27,7 @@ linha, atualize também a origem. *Integridade* é o passo *Verificar a integrid
 | --- | --- | --- |
 | URL | `https://estomasystech.kalleopinheiro.com.br` (DNS no Registro.br, sem curinga) | fumaça, 2026-12-30 |
 | Versão em produção | **`v0.18.2`** = commit `ae18084c`, publicada em 2026-12-30 pelo *Release deploy* | run [52727521590](https://github.com/KalleoPinheiro/estomasystech/actions/runs/52727521590) |
-| Na `main`, sem publicar | **`v0.19.0`**, sem migração, rollback `redeploy` para `ae18084c`. A publicação de 2026-12-31 parou no backup, antes de migrar ou trocar a imagem (§ 0.1) | run [53041496150](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53041496150) |
+| Na `main`, sem publicar | **`v0.19.1`**, sem migração, rollback `redeploy` para `ae18084c`. Leva a `v0.19.0`, que não foi publicada: parou no backup em 2026-12-31 (§ 0.1) e foi revertida pela fumaça em 2027-01-01, por changeset pendente na `main` (§ 3.1) | runs [53041496150](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53041496150) e [53140118676](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53140118676) |
 | Como se publica | workflow *Release deploy* com um clique do dono no *Environment* `producao` (§ 3.1). Auto Deploy do Coolify **desligado** | preflight do run da v0.18.2 |
 | Servidor | Hetzner `ubuntu-8gb-fsn1-1` (Alemanha), Ubuntu 26.04 LTS, 8 GB de RAM, 4 GB de swap | registro de 2026-10-18 |
 | Firewall | **Cloud Firewall da Hetzner** `firewall-1`: entrada só em 22, 80 e 443. O `ufw` do servidor está **inativo**, de propósito: porta publicada pelo Docker passa por fora dele (§ 2) | dono, 2026-12-31 |
@@ -41,7 +41,7 @@ linha, atualize também a origem. *Integridade* é o passo *Verificar a integrid
 | Migrações | 111 aplicadas, a última é a `0110`. O boot **não migra** (`ESTOMASYSTECH_MIGRATE_ON_BOOT=false`): quem migra é o *Release deploy*, com o dono do banco, antes de trocar a imagem (§ 4.9, [ADR-113](../adr/113-release-deploy-migra-antes-e-reverte-a-imagem.md)) | run da v0.18.2 (`SEM_PENDENCIAS`) |
 | Variáveis | 13, só de runtime: `APP_URL`, `TRUSTED_PROXY_HOPS=1`, `AUTH_SECRET`, `DATA_ENCRYPTION_KEY`, `BLIND_INDEX_PEPPER`, `CRON_SECRET`, `DATABASE_URL`, `DATABASE_SYSTEM_URL`, `ESTOMASYSTECH_MIGRATE_ON_BOOT=false`, `RESEND_API_KEY`, `EMAIL_FROM`, `ALERT_EMAIL_TO`, `GLITCHTIP_DSN`. Não existem: `ESTOMASYSTECH_BOOTSTRAP_TOKEN` (removido depois do bootstrap), `GOOGLE_*` e `VIDAAS_*` (integrações ainda desligadas) | documentos; conferir a lista no Coolify na rotina mensal |
 | Fotos | volume do Coolify em `/app/uploads`, em claro no disco ([ADR-015](../adr/015-servidor-sem-cifra-de-disco.md)) | registro de 2026-10-18 |
-| Backup cifrado | `age`, banco e fotos, timer do host às 02:00 de São Paulo e antes de cada publicação; destino `r2:estomasystech-backups-age/prod` na UE (§ 5). Último com cópia externa provada pelo workflow: `20261230T112126Z`. **Pendência aberta: § 0.1** | run da v0.18.2 |
+| Backup cifrado | `age`, banco e fotos, timer do host às 02:00 de São Paulo e antes de cada publicação; destino `r2:estomasystech-backups-age/prod` na UE (§ 5). Último com cópia externa provada pelo workflow: `20270101T130910Z` (§ 0.1) | run 53140118676 |
 | Restauração testada | uma vez, em 2026-10-18, sem paciente nem foto. A próxima é a de janeiro (DEV-263, § 5.3) | § 5.3 |
 | Jobs | Scheduled Tasks do Coolify, não crontab do host (§ 7) | registro de 2026-10-18 |
 | Monitoramento | UptimeRobot em `/api/health/ready`, no painel do Coolify e no SSH; alertas do app por e-mail (§ 9) | registro de 2026-10-19 |
@@ -54,26 +54,28 @@ linha, atualize também a origem. *Integridade* é o passo *Verificar a integrid
 issue espelho #376 foi fechada por engano da sincronia em 2026-12-31, a pendência **continua aberta**) e a
 restauração testada com foto (DEV-263).
 
-### 0.1 Backup externo: o que foi corrigido e o que falta (2026-12-31)
+### 0.1 Backup externo: o que parou e como foi corrigido (2026-12-31 e 2027-01-01)
 
-- **Corrigido (informado pelo dono):** o storage `r2-backups` apontava para o bucket e a jurisdição errados. Agora
+- **Storage `r2-backups`, corrigido em 2026-12-31 (informado pelo dono):** o storage `r2-backups` apontava para o bucket e a jurisdição errados. Agora
   aponta para `estomasystech-backups-age` no endpoint da UE, com execução confirmada.
-- **Ainda falhando (log do workflow):** às 22:26 de São Paulo do mesmo dia, o *Release deploy* da v0.19.0 parou em
-  `BACKUP_FALHOU destino fora do servidor inacessível`. Esse caminho não lê o `r2-backups`: usa
-  `/etc/estomasystech/rclone.conf` e o `BACKUP_RCLONE_DEST` de `/etc/estomasystech/backup.env`, os mesmos do timer das
-  02:00. Enquanto falhar, **nenhuma versão é publicada** e a cópia noturna provavelmente também não sai do servidor.
-- **Conferir no servidor** (nenhum comando mostra segredo):
+- **Backup cifrado, corrigido em 2027-01-01:** ele não lê o `r2-backups`. Usa `/etc/estomasystech/rclone.conf` e o
+  `BACKUP_RCLONE_DEST` de `/etc/estomasystech/backup.env`, os mesmos do timer das 02:00. Às 22:26 de 2026-12-31 (São
+  Paulo) o *Release deploy* parou em `BACKUP_FALHOU destino fora do servidor inacessível`, e a cópia das 02:00 de
+  2027-01-01 também não saiu do servidor. O endpoint estava certo; o dono gravou um token novo e o backup voltou
+  (`BACKUP_OK 20270101T130910Z`). A causa provável é o token antigo ter deixado de valer em 2026-12-31; não foi
+  confirmada no painel.
+- **Falta (dono):** recolocar no token novo o filtro de IP do servidor (§ 5.4) e apagar o token antigo.
+- **Se voltar a falhar, confira no servidor** (nenhum comando mostra segredo):
 
   ```bash
-  ssh vps
-  sudo rclone --config /etc/estomasystech/rclone.conf lsf --dirs-only r2:estomasystech-backups-age/prod
+  sudo rclone --config /etc/estomasystech/rclone.conf --retries 1 lsf --dirs-only r2:estomasystech-backups-age/prod
   sudo grep -E '^(endpoint|region|provider)' /etc/estomasystech/rclone.conf
   sudo grep -E '^(BACKUP_RCLONE_DEST|RCLONE_CONFIG)' /etc/estomasystech/backup.env
   sudo journalctl -u estomasystech-backup -n 20 --no-pager
   ```
 
-  O endpoint precisa terminar em `.eu.r2.cloudflarestorage.com`. `403` no primeiro comando é token apagado, sem acesso ao
-  bucket ou com filtro de IP diferente do servidor (§ 5.1 passo 2, § 5.4). Consertado, rode
+  O endpoint precisa terminar em `.eu.r2.cloudflarestorage.com`. Se ele estiver certo, troque o token
+  ([roteiro, 4.4](backup-passo-a-passo.md#44-rcloneconf-pede-as-chaves-do-token-da-etapa-2)), rode
   `sudo systemctl start estomasystech-backup`, confira a pasta nova e só então dispare o *Release deploy*.
 - **Se o `r2-backups` for o backup nativo do Coolify:** ele **não cifra** o dump, e por isso estava desligado desde
   2026-10-18 (§ 5). No bucket `estomasystech-backups-age` a trava de 30 dias impede apagar o que entrar em `prod/`.
@@ -287,6 +289,8 @@ proposital enquanto as migrações não têm `down`
 
 0. **Release pelo Actions (`release-deploy.yml`, ADR-095 e ADR-124), caminho único:** depois do merge do PR
    `chore(release): vX.Y.Z` na `main`, dispare *Release deploy* **da `main`** com `version` (X.Y.Z) e `rollback`.
+   **Não pode haver changeset pendente na `main`:** com ele o build anuncia a versão seguinte (ADR-066) e a fumaça
+   reverte a imagem (aconteceu em 2027-01-01). Se um PR com changeset entrou depois do PR da release, prepare outra versão.
    O job `resumo-classe-3` lista as mudanças de classe 3 desde a última publicação aprovada (ADR-122). Em paralelo,
    para o **SHA exato** do disparo:
    - `validar` confere que o HEAD traz a versão em `package.json` e no `CHANGELOG.md`, faz o **build de produção**,
