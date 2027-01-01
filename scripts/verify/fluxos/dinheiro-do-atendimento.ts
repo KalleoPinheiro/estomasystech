@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
 import {
@@ -18,7 +18,7 @@ import type { ContextoDoFluxo, Fluxo } from './tipos';
 
 /** CPF sintético com dígitos verificadores válidos, para a empresa da profissional autônoma. */
 function cpfSintetico(): string {
-  const base = [...randomBytes(9)].map((byte) => byte % 10);
+  const base = Array.from({ length: 9 }, () => randomInt(10));
   const digito = (numeros: number[]): number => {
     const soma = numeros.reduce((total, n, i) => total + n * (numeros.length + 1 - i), 0);
     return ((soma * 10) % 11) % 10;
