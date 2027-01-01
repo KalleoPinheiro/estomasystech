@@ -74,9 +74,15 @@ restauração testada com foto (DEV-263).
   sudo journalctl -u estomasystech-backup -n 20 --no-pager
   ```
 
-  O endpoint precisa terminar em `.eu.r2.cloudflarestorage.com`. Se ele estiver certo, troque o token
-  ([roteiro, 4.4](backup-passo-a-passo.md#44-rcloneconf-pede-as-chaves-do-token-da-etapa-2)), rode
-  `sudo systemctl start estomasystech-backup`, confira a pasta nova e só então dispare o *Release deploy*.
+  Decida pelo erro, não pelo sintoma:
+  - **o primeiro comando lista as pastas:** o acesso ao R2 está bom e o token não é a causa. O motivo está no log do último
+    comando (chave pública `age` ausente, container do banco com outro nome, volume não encontrado; códigos no § 5.1);
+  - **`403`, `AccessDenied` ou `InvalidAccessKeyId`:** confira o filtro de IP do token e, se não for ele, troque o token
+    ([roteiro, 4.4](backup-passo-a-passo.md#44-rcloneconf-pede-as-chaves-do-token-da-etapa-2));
+  - **outro erro no primeiro comando:** confira o endpoint (precisa terminar em `.eu.r2.cloudflarestorage.com`) e o
+    `BACKUP_RCLONE_DEST`.
+
+  Consertado, rode `sudo systemctl start estomasystech-backup`, confira a pasta nova e só então dispare o *Release deploy*.
 - **Se o `r2-backups` for o backup nativo do Coolify:** ele **não cifra** o dump, e por isso estava desligado desde
   2026-10-18 (§ 5). No bucket `estomasystech-backups-age` a trava de 30 dias impede apagar o que entrar em `prod/`.
   Decida se ele fica ligado; o backup que vale para restaurar é o cifrado.
@@ -289,8 +295,9 @@ proposital enquanto as migrações não têm `down`
 
 0. **Release pelo Actions (`release-deploy.yml`, ADR-095 e ADR-124), caminho único:** depois do merge do PR
    `chore(release): vX.Y.Z` na `main`, dispare *Release deploy* **da `main`** com `version` (X.Y.Z) e `rollback`.
-   **Não pode haver changeset pendente na `main`:** com ele o build anuncia a versão seguinte (ADR-066) e a fumaça
-   reverte a imagem (aconteceu em 2027-01-01). Se um PR com changeset entrou depois do PR da release, prepare outra versão.
+   **Não pode haver na `main` changeset pendente que suba a versão** (`patch`, `minor` ou `major`): com ele o build
+   anuncia a versão seguinte (ADR-066) e a fumaça reverte a imagem (aconteceu em 2027-01-01). Se um entrou depois do PR da
+   release, prepare outra versão. Changeset vazio (`--empty`) não muda a versão e não impede a publicação.
    O job `resumo-classe-3` lista as mudanças de classe 3 desde a última publicação aprovada (ADR-122). Em paralelo,
    para o **SHA exato** do disparo:
    - `validar` confere que o HEAD traz a versão em `package.json` e no `CHANGELOG.md`, faz o **build de produção**,
