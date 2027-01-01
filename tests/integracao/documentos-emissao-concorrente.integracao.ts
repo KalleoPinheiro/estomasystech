@@ -11,6 +11,7 @@ process.env.ESTOMASYSTECH_DB_DRIVER ??= 'pglite';
 const session = {
   role: 'company_admin',
   subject: 'admin@clinica.com',
+  accountId: 'conta-admin',
   clinicId: CLINIC_A_ID,
 } as unknown as Session;
 
