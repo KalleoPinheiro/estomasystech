@@ -45,11 +45,13 @@ const reply = (data: unknown) =>
 
 /** `routes`: começo da URL para a resposta; o resto devolve lista vazia. */
 const stubApi = (routes: Record<string, (url: string) => Response> = {}) => {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-    const url = String(input);
-    const key = Object.keys(routes).find((prefix) => url.startsWith(prefix));
-    return key ? routes[key](url) : reply([]);
-  });
+  const fetchMock = vi.fn(
+    async (input: RequestInfo | URL, _init?: RequestInit) => {
+      const url = String(input);
+      const key = Object.keys(routes).find((prefix) => url.startsWith(prefix));
+      return key ? routes[key](url) : reply([]);
+    },
+  );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 };
@@ -147,6 +149,39 @@ describe('Feature: nova consulta no próximo horário de atendimento (AGE-RN-33)
         expect.anything(),
       ),
     );
+  });
+
+  it('Dado o dia que o servidor recusa (feriado), Então a hora fica em branco e diz o motivo', async () => {
+    stubApi({ [NEXT_SLOT]: () => reply({ startsAt: null }) });
+    open();
+    fireEvent.change(dateField(), { target: { value: '2026-11-02' } });
+    expect(
+      await screen.findByText(/Sem horário de atendimento disponível/),
+    ).toBeInTheDocument();
+    expect(dateField()).toHaveValue('2026-11-02');
+    expect(startField()).toHaveValue('');
+    fireEvent.change(startField(), { target: { value: '1000' } });
+    expect(screen.queryByText(/Sem horário de atendimento/)).toBeNull();
+  });
+
+  it('Dado quem só passa pelo campo de hora, Então a sugestão segue acompanhando o servidor', async () => {
+    let answer: (response: Response) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) =>
+        String(input).startsWith(NEXT_SLOT)
+          ? new Promise<Response>((resolve) => {
+              answer = resolve;
+            })
+          : Promise.resolve(reply([])),
+      ),
+    );
+    open();
+    expect(startField()).toHaveValue('14:15');
+    fireEvent.focus(startField());
+    fireEvent.blur(startField());
+    answer(reply({ startsAt: '2026-10-28T19:00:00.000Z' }));
+    await waitFor(() => expect(startField()).toHaveValue('16:00'));
   });
 
   it('Dada a data apagada, Então o formulário segue de pé, à espera dela', () => {
@@ -278,9 +313,17 @@ describe('Feature: busca por paciente na Agenda (AGE-RN-34)', () => {
 
     fireEvent.click(row);
     expect(onAppointmentClick).toHaveBeenCalledWith(cancelled);
-    // O nome não vai na URL da leitura das consultas.
-    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain(
+    // O termo buscado vai no corpo; na URL, só o id do paciente.
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      '/api/patients/search',
       '/api/appointments/by-patient?patientId=pat-1',
+    ]);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/patients/search',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ search: 'Pac', limit: 20 }),
+      }),
     );
   });
 

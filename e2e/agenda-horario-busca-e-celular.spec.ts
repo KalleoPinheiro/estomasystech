@@ -66,6 +66,8 @@ test.describe("agenda: horário, busca e cancelada (DEV-269)", () => {
       await page.goto("/agenda");
       await page.getByRole("button", { name: "Buscar paciente" }).click();
       const search = page.getByRole("dialog", { name: "Buscar paciente na agenda" });
+      const requested: string[] = [];
+      page.on("request", (r) => requested.push(decodeURIComponent(r.url())));
       await search.getByLabel("Paciente", { exact: true }).fill(patient.fullName);
       await search.getByRole("button", { name: patient.fullName }).click();
       const row = search.getByRole("region", { name: "Próximas consultas" }).getByRole("button");
@@ -73,6 +75,9 @@ test.describe("agenda: horário, busca e cancelada (DEV-269)", () => {
       await expect(row).toContainText("14:00");
       await row.click();
       await expect(page.getByRole("dialog", { name: "Detalhes da consulta" })).toContainText(patient.fullName);
+      // O nome buscado vai no corpo do pedido: nenhuma URL o carrega.
+      expect(requested.some((url) => url.includes("/api/patients/search"))).toBe(true);
+      expect(requested.filter((url) => url.includes("Paciente Busca"))).toEqual([]);
       expect(page.url()).not.toContain("Paciente");
       await page.keyboard.press("Escape");
 

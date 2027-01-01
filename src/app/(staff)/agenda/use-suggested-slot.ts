@@ -16,6 +16,12 @@ export interface SuggestedSlot {
   startTime: string;
 }
 
+interface Suggestion {
+  slot: SuggestedSlot;
+  /** O servidor respondeu que o dia não tem horário de atendimento. */
+  unavailable: boolean;
+}
+
 interface SuggestedSlotInput {
   day: string;
   /** O dia foi escolhido no formulário: a sugestão não sai dele. */
@@ -32,6 +38,26 @@ const toSlot = (instant: string | Date): SuggestedSlot => {
   return { date: instantDayKey(iso), startTime: formatTime(iso) };
 };
 
+function nextSlotUrl(input: {
+  day: string;
+  durationMinutes: number;
+  professionalId: string;
+  advance: boolean;
+}): string {
+  const params = new URLSearchParams({
+    date: input.day,
+    durationMinutes: String(input.durationMinutes),
+  });
+  if (input.professionalId) params.set('professionalId', input.professionalId);
+  if (input.advance) params.set('advance', '1');
+  return `/api/appointments/next-slot?${params}`;
+}
+
+const openingSlot = (day: string, config: ScheduleConfig): SuggestedSlot => ({
+  date: day,
+  startTime: `${String(config.startHour).padStart(2, '0')}:00`,
+});
+
 /**
  * Próximo horário de atendimento para abrir a nova consulta (AGE-RN-33). A
  * grade da clínica responde na hora; feriado, ausência e horário do profissional
@@ -45,24 +71,25 @@ export function useSuggestedSlot({
   professionalId,
   scheduleConfig,
   enabled,
-}: SuggestedSlotInput): SuggestedSlot {
+}: SuggestedSlotInput): Suggestion {
   // "Agora" da abertura do formulário: a sugestão não anda sozinha na tela.
   const [now] = useState(() => new Date());
   const advance = !dayChosen && day === instantDayKey(now);
   const active = enabled && day !== '';
 
-  const params = new URLSearchParams({
-    date: day,
-    durationMinutes: String(durationMinutes),
-  });
-  if (professionalId) params.set('professionalId', professionalId);
-  if (advance) params.set('advance', '1');
   const { data } = useApiQuery<NextSlotDto>(
-    active ? `/api/appointments/next-slot?${params}` : null,
+    active
+      ? nextSlotUrl({ day, durationMinutes, professionalId, advance })
+      : null,
   );
 
   if (data?.startsAt) {
-    return toSlot(data.startsAt);
+    return { slot: toSlot(data.startsAt), unavailable: false };
+  }
+  // Nulo é resposta (fechamento, ausência, dia sem grade), não falta dela: a
+  // grade da clínica não conhece esses casos e sugeriria uma hora recusada.
+  if (data?.startsAt === null) {
+    return { slot: { date: day, startTime: '' }, unavailable: true };
   }
   const local = active
     ? nextAttendanceSlot({
@@ -78,10 +105,8 @@ export function useSuggestedSlot({
         },
       })
     : null;
-  return local
-    ? toSlot(local.start)
-    : {
-        date: day,
-        startTime: `${String(scheduleConfig.startHour).padStart(2, '0')}:00`,
-      };
+  return {
+    slot: local ? toSlot(local.start) : openingSlot(day, scheduleConfig),
+    unavailable: false,
+  };
 }

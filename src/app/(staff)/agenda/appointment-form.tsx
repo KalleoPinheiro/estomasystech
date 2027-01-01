@@ -119,7 +119,7 @@ export function AppointmentForm({
   const scheduleConfig =
     scheduleConfigProp ?? resolveScheduleConfig(scheduleData);
 
-  const suggested = useSuggestedSlot({
+  const { slot: suggested, unavailable } = useSuggestedSlot({
     day: chosen.date ?? openingDay,
     // Sem dia pedido pela tela, fica em hoje; com ele, hoje já encerrado avança.
     dayChosen: chosen.date !== undefined || !defaultDate,
@@ -256,7 +256,8 @@ export function AppointmentForm({
           </NativeSelect>
         </label>
       </div>
-      <AdvancedDayNotice
+      <SuggestionNotice
+        unavailable={unavailable}
         openingDay={openingDay}
         chosenDate={chosen.date}
         date={values.date}
@@ -313,16 +314,25 @@ export function AppointmentForm({
   );
 }
 
-/** A data não é a de hoje porque o expediente acabou: diz o motivo (AGE-RN-33). */
-function AdvancedDayNotice({
+/** Diz por que a data não é a de hoje ou por que o dia não trouxe hora (AGE-RN-33). */
+function SuggestionNotice({
+  unavailable,
   openingDay,
   chosenDate,
   date,
 }: {
+  unavailable: boolean;
   openingDay: string;
   chosenDate: string | undefined;
   date: string;
 }) {
+  if (unavailable) {
+    return (
+      <p className="text-ink-3 text-xs">
+        Sem horário de atendimento disponível neste dia. Escolha outra data.
+      </p>
+    );
+  }
   if (chosenDate !== undefined || date === openingDay) {
     return null;
   }

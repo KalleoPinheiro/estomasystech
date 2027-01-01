@@ -75,7 +75,7 @@ function AppointmentList({
 /**
  * Busca por paciente na Agenda (AGE-RN-34): acha a consulta sem saber o dia.
  * Traz todas as situações, canceladas inclusive, qualquer que seja o filtro da
- * tela. Só o id do paciente vai na URL da leitura.
+ * tela. O nome buscado vai no corpo do pedido; na URL, só o id do paciente.
  */
 export function PatientSearchModal({
   professionalName,
@@ -96,6 +96,7 @@ export function PatientSearchModal({
           value={patientId}
           onChange={setPatientId}
           includeInactive
+          termInBody
         />
         {error && <ErrorAlert message={error} onRetry={refresh} />}
         {patientId && !data && !error && <LoadingIndicator />}

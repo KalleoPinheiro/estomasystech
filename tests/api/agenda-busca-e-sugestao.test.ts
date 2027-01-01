@@ -3,6 +3,7 @@ import { GET as byPatient } from '@/app/api/appointments/by-patient/route';
 import { GET as nextSlot } from '@/app/api/appointments/next-slot/route';
 import { POST as book } from '@/app/api/appointments/route';
 import { POST as createPatient } from '@/app/api/patients/route';
+import { POST as searchPatients } from '@/app/api/patients/search/route';
 import { POST as createProfessional } from '@/app/api/professionals/route';
 import { getRepositories } from '@/infrastructure/container';
 import { clinicScope } from '@/lib/auth/tenant-scope';
@@ -138,6 +139,34 @@ describe('Feature: busca por paciente e sugestão de horário na Agenda (DEV-269
     it('Sem paciente responde 400; sem sessão, 401', async () => {
       expect((await search(ADMIN, '')).status).toBe(400);
       expect((await search({ cookie: '' })).status).toBe(401);
+    });
+  });
+
+  describe('POST /api/patients/search', () => {
+    const search = (headers: Record<string, string>, body: unknown) =>
+      searchPatients(
+        jsonRequest('/api/patients/search', 'POST', body, headers),
+      );
+
+    it('Dado o termo no corpo, Então acha o paciente da própria empresa e nada em outra', async () => {
+      const found = await data<{ id: string }[]>(
+        await search(ADMIN, { search: 'Paciente Busca' }),
+      );
+      expect(found.map((p) => p.id)).toEqual([patientId]);
+      expect(
+        await data(
+          await search(adminCookieHeader(CLINIC_B_ID), {
+            search: 'Paciente Busca',
+          }),
+        ),
+      ).toEqual([]);
+    });
+
+    it('Termo curto responde 400; sem sessão, 401', async () => {
+      expect((await search(ADMIN, { search: 'P' })).status).toBe(400);
+      expect(
+        (await search({ cookie: '' }, { search: 'Paciente Busca' })).status,
+      ).toBe(401);
     });
   });
 

@@ -35,7 +35,11 @@ export function TimeField({
       required={required}
       value={value}
       onChange={(e) => onChange(maskTime24h(e.target.value))}
-      onBlur={() => onChange(completeTime24h(value))}
+      onBlur={() => {
+        // Só passar pelo campo não é escolher a hora.
+        const completed = completeTime24h(value);
+        if (completed !== value) onChange(completed);
+      }}
       className={className}
     />
   );
