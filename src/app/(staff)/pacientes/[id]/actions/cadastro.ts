@@ -9,13 +9,12 @@ import {
 } from '@/application/guardians/guardian-use-cases';
 import { UpdatePatient } from '@/application/patients/update-patient';
 import { assertCanManageGuardians } from '@/lib/auth/guardian-access';
-import { CLINIC_STAFF_ROLES } from '@/lib/auth/staff-roles';
 import { toAnamnesisDto, toGuardianDto, toPatientDto } from '@/lib/dto';
 import { guardianSchema } from '@/lib/guardian-schema';
 import { anamnesisSchema } from '@/lib/patient-record-schemas';
 import { defineAction } from '@/lib/server/define-action';
 import { authorizePatientAccess } from '@/lib/server/ficha-authorization';
-import { canRoleAccess } from '@/lib/staff-pages';
+import { rolesWithAccessTo } from '@/lib/staff-pages';
 
 /**
  * Cadastro na ficha do paciente (#552, ADR-080): anamnese e responsável. Cada
@@ -23,17 +22,15 @@ import { canRoleAccess } from '@/lib/staff-pages';
  * escrita e a trilha gravada na MESMA transação da gravação (ADR-075).
  */
 
-const PATIENT_ROLES = CLINIC_STAFF_ROLES.filter((role) =>
-  canRoleAccess('/api/patients', role),
-);
-const GUARDIAN_ROLES = CLINIC_STAFF_ROLES.filter((role) =>
-  canRoleAccess('/api/guardians', role),
-);
+/** Cada ação usa os papéis da rota `/api` equivalente (ACE-RN-79). */
+const PATIENT_ROLES = rolesWithAccessTo('/api/patients');
+const ANAMNESIS_ROLES = rolesWithAccessTo('/api/patients/_/anamnesis');
+const GUARDIAN_ROLES = rolesWithAccessTo('/api/guardians');
 
 const idSchema = z.string().min(1).max(100);
 
 export const saveAnamnesis = defineAction({
-  access: { kind: 'staff', roles: PATIENT_ROLES },
+  access: { kind: 'staff', roles: ANAMNESIS_ROLES },
   input: z.object({ patientId: idSchema, body: anamnesisSchema }),
   authorize: (context) =>
     authorizePatientAccess(context, context.input.patientId),

@@ -9,21 +9,19 @@ import {
   revokePartnerShareConsent,
 } from '@/application/partners/partner-share-consent';
 import { clientIpFromHeader } from '@/lib/auth/client-ip';
-import { CLINIC_STAFF_ROLES } from '@/lib/auth/staff-roles';
 import { toPartnerShareConsentDto } from '@/lib/dto';
 import { PARTNER_SHARE_CONSENT } from '@/lib/partner-share-consent-text';
 import { defineAction } from '@/lib/server/define-action';
 import { authorizePatientAccess } from '@/lib/server/ficha-authorization';
-import { canRoleAccess } from '@/lib/staff-pages';
+import { rolesWithAccessTo } from '@/lib/staff-pages';
 
 /**
  * Consentimento do paciente para o parceiro que o indicou, na ficha (#292,
  * #310; #552, ADR-080). O registro e a trilha vão na MESMA transação.
  */
 
-const PATIENT_ROLES = CLINIC_STAFF_ROLES.filter((role) =>
-  canRoleAccess('/api/patients', role),
-);
+/** Papéis da rota `/api` equivalente (ACE-RN-79). */
+const PATIENT_ROLES = rolesWithAccessTo('/api/patients/_/partner-consent');
 /** Decisão de @KalleoPinheiro na #310: só o Admin de Empresa e o Atendente lançam o papel. */
 const PAPER_ROLES = PATIENT_ROLES.filter(
   (role) => role === 'company_admin' || role === 'atendente',

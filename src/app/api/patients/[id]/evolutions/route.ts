@@ -34,6 +34,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const {
       evolutions,
       patients,
+      appointments,
       auditEvents,
       userAccounts,
       professionalPatientLinks,
@@ -48,7 +49,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
       session,
       userAccounts,
     );
-    const note = await new AddEvolutionNote(evolutions, patients).execute({
+    const note = await new AddEvolutionNote(
+      evolutions,
+      patients,
+      appointments,
+    ).execute({
       patientId: id,
       appointmentId: body.appointmentId ?? null,
       professionalId,

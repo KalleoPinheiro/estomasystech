@@ -326,9 +326,9 @@ describe('Feature: gravações da ficha do paciente como Server Actions (#552, A
   });
 
   describe('Scenario: cadastro, condição e evolução', () => {
-    it('Dado a atendente, Quando salva a anamnese, Então grava, audita e atualiza a tela', async () => {
+    it('Dado o Admin, Quando salva a anamnese, Então grava, audita e atualiza a tela', async () => {
       const { patient } = await patientWithProfessional(false);
-      signIn('atendente');
+      signIn('company_admin');
       const { saveAnamnesis } = await cadastro();
 
       const result = await saveAnamnesis({
