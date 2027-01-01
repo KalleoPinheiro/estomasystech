@@ -44,6 +44,7 @@ import type { AgendaEntry, AgendaQuery } from './agenda-range';
 import type { ActionExtras } from './appointment-detail';
 import type { AppointmentFormValues } from './appointment-form';
 import { CalendarGrid } from './calendar-grid';
+import type { CompletionReceipt } from './completion-summary';
 import { PeriodNav } from './period-nav';
 import { StatusFilter } from './status-filter';
 import { WaitlistPanel } from './waitlist-panel';
@@ -66,6 +67,9 @@ const AppointmentDetailModal = dynamic(
       </Modal>
     ),
   },
+);
+const CompletionSummaryModal = dynamic(() =>
+  import('./completion-summary').then((m) => m.CompletionSummaryModal),
 );
 
 function ProfessionalFilter({
@@ -197,6 +201,13 @@ export interface AgendaScreenProps {
   waitlistError: string | null;
 }
 
+interface ActionOutcome {
+  feeInvoiceId?: string | null;
+  waitlistMatches?: number;
+  /** Só ao concluir: o que a consulta gerou de cobrança. */
+  receipt?: CompletionReceipt;
+}
+
 /** A ação do detalhe da consulta (confirmar, cancelar, falta, concluir) vira a Server Action certa. */
 async function runAppointmentAction(
   id: string,
@@ -205,16 +216,17 @@ async function runAppointmentAction(
     followUpInDays,
     extras,
   }: { followUpInDays?: number | null; extras?: ActionExtras },
-): Promise<{ feeInvoiceId?: string | null; waitlistMatches?: number }> {
+): Promise<ActionOutcome> {
   switch (action) {
     case 'confirm':
       await unwrapAction(confirmAppointment({ id }));
       return {};
-    case 'complete':
-      await unwrapAction(
+    case 'complete': {
+      const { billing, canOpenBilling } = await unwrapAction(
         completeAppointment({ id, followUpInDays: followUpInDays ?? null }),
       );
-      return {};
+      return billing ? { receipt: { billing, canOpenBilling } } : {};
+    }
     case 'cancel':
       return unwrapAction(cancelAppointment({ id, ...extras }));
     default:
@@ -604,6 +616,8 @@ export function AgendaScreen({
   const [selected, setSelected] = useState<AppointmentDto | null>(() =>
     linkedAppointment(appointments, entry),
   );
+  // Cobrança da consulta que acabou de ser concluída.
+  const [receipt, setReceipt] = useState<CompletionReceipt | null>(null);
   // Entrada da lista de espera sendo agendada pelo formulário de consulta.
   const [fromWaitlist, setFromWaitlist] = useState<WaitlistEntryDto | null>(
     null,
@@ -648,6 +662,7 @@ export function AgendaScreen({
       extras,
     });
     setSelected(null);
+    setReceipt(result.receipt ?? null);
     announceAbsence(toast, result);
   };
 
@@ -767,6 +782,13 @@ export function AgendaScreen({
           onAction={handleAction}
           onReschedule={handleReschedule}
           onClose={() => setSelected(null)}
+        />
+      )}
+
+      {receipt && (
+        <CompletionSummaryModal
+          receipt={receipt}
+          onClose={() => setReceipt(null)}
         />
       )}
     </div>

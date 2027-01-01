@@ -10,6 +10,7 @@ export const FLUXOS = {
   'auditoria-por-id-da-conta': () => import('./auditoria-por-id-da-conta'),
   'concluir-pro-bono': () => import('./concluir-pro-bono'),
   'cortes-de-tela': () => import('./cortes-de-tela'),
+  'dinheiro-do-atendimento': () => import('./dinheiro-do-atendimento'),
   'evolucao-da-consulta': () => import('./evolucao-da-consulta'),
   'ficha-do-paciente': () => import('./ficha-do-paciente'),
   'ligar-cadastro-profissional': () => import('./ligar-cadastro-profissional'),

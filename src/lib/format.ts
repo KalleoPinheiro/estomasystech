@@ -476,6 +476,14 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   transfer: 'Transferência',
 };
 
+/**
+ * Referência curta da fatura, igual na conclusão da consulta e na lista do
+ * Faturamento, no formato dos demais documentos (`REC-…`, `REP-…`). É uma
+ * referência interna, não número fiscal.
+ */
+export const invoiceReference = (invoiceId: string): string =>
+  `FAT-${invoiceId.slice(0, 8).toUpperCase()}`;
+
 export const CARE_PLAN_STATUS_LABELS: Record<CarePlanStatus, string> = {
   active: 'Ativo',
   resolved: 'Resolvido',
