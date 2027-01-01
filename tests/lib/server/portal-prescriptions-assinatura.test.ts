@@ -54,6 +54,7 @@ async function seed() {
   const session: PatientPortalSession = {
     expiresAtMs: Date.now() + 3_600_000,
     subject: patient.email as string,
+    accountId: 'conta-paciente',
     role: 'patient',
     clinicId: CLINIC,
     professionalId: null,

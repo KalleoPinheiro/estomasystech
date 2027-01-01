@@ -21,11 +21,8 @@ import {
   verifyPassword,
 } from '@/lib/auth/password';
 import { RateLimiter } from '@/lib/auth/rate-limit';
-import {
-  createSessionToken,
-  passwordMatches,
-  verifySessionToken,
-} from '@/lib/auth/session';
+import { passwordMatches, verifySessionToken } from '@/lib/auth/session';
+import { tokenWithAccount as createSessionToken } from '../support/session';
 
 const SECRET = 'test-secret';
 
@@ -74,6 +71,7 @@ describe('Feature: Sessão assinada (HMAC)', () => {
       JSON.stringify({
         exp,
         sub: 'ana@x.com',
+        aid: 'conta-ana',
         role: 'atendente',
         clinicId: 'c1',
       }),
@@ -87,6 +85,7 @@ describe('Feature: Sessão assinada (HMAC)', () => {
         JSON.stringify({
           exp,
           sub: 'a@x.com',
+          aid: 'conta-a',
           role: 'atendente',
           clinicId: 'c1',
           sv,

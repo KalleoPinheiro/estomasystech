@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getRequestSession } from '@/lib/auth/request-session';
-import { createSessionToken } from '@/lib/auth/session';
+import { tokenWithAccount as createSessionToken } from '../support/session';
 
 const SECRET = 'test-secret';
 let savedSecret: string | undefined;

@@ -61,6 +61,7 @@ const sessionOf = (
 ): Session => ({
   expiresAtMs: Date.now() + 3_600_000,
   subject,
+  accountId: `conta-${subject.split('@')[0]}`,
   role,
   clinicId,
   professionalId: null,

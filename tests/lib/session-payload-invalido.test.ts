@@ -8,6 +8,7 @@ const NOW = 1_800_000_000_000;
 const VALID = {
   exp: NOW + 60_000,
   sub: 'ana@x.com',
+  aid: 'conta-ana',
   role: 'atendente',
   clinicId: 'c1',
   professionalId: 'p1',

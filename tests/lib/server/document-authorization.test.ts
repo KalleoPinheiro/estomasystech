@@ -39,6 +39,7 @@ const session = (
   ({
     role,
     subject: `${role}@clinica.com`,
+    accountId: `conta-${role}`,
     clinicId,
     professionalId,
   }) as unknown as Session;

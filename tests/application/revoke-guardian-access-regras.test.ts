@@ -24,7 +24,11 @@ vi.mock('@/lib/observability/logger', () => ({
   logger: { warn, info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-const ACTOR = { subject: 'paciente@example.com', clinicId: 'clinica-1' };
+const ACTOR = {
+  subject: 'paciente@example.com',
+  accountId: 'conta-paciente',
+  clinicId: 'clinica-1',
+};
 
 class FakeEmail implements EmailGateway {
   readonly sent: EmailMessage[] = [];

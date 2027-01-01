@@ -80,7 +80,7 @@ describe('Feature: Fechamento de branches — login e rotas do portal', () => {
   let conditionPhotosListRoute: typeof import('@/app/api/conditions/[id]/photos/route');
   let confirmRoute: typeof import('@/app/api/portal/patient/appointments/[id]/confirm/route');
 
-  let createSessionToken: typeof import('@/lib/auth/session').createSessionToken;
+  let createSessionToken: typeof import('../support/session').tokenWithAccount;
 
   beforeAll(async () => {
     process.env.AUTH_SECRET = 'test-secret-gaps';
@@ -113,7 +113,9 @@ describe('Feature: Fechamento de branches — login e rotas do portal', () => {
       '@/app/api/portal/patient/appointments/[id]/confirm/route'
     );
 
-    ({ createSessionToken } = await import('@/lib/auth/session'));
+    ({ tokenWithAccount: createSessionToken } = await import(
+      '../support/session'
+    ));
   });
 
   const cookieHeader = (token: string) => ({

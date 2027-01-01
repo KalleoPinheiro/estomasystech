@@ -1,8 +1,9 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSessionToken, SESSION_COOKIE } from '@/lib/auth/session';
+import { SESSION_COOKIE } from '@/lib/auth/session';
 import { isSessionRevoked } from '@/lib/auth/staff-revocation';
 import { proxy } from '@/proxy';
+import { tokenWithAccount as createSessionToken } from '../support/session';
 
 vi.mock('@/lib/auth/staff-revocation', () => ({
   isSessionRevoked: vi.fn().mockResolvedValue(false),

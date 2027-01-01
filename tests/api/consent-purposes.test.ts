@@ -3,13 +3,16 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ConsentRecord } from '@/domain/consent/consent-record';
 import { getRepositories } from '@/infrastructure/container';
 import { LEGACY_CLINIC_ID } from '@/infrastructure/persistence/drizzle/legacy-clinic';
-import { createSessionToken } from '@/lib/auth/session';
 import { clinicScope } from '@/lib/auth/tenant-scope';
 import { IMAGE_CONSENT_TEXT } from '@/lib/image-consent-text';
 import { CLINIC_A_ID, completeClinicRegistration } from '../support/clinics';
 import { linkPortalAccount } from '../support/portal-account';
 import { jsonRequest as staffRequest } from '../support/request';
-import { adminCookieHeader, cookieHeaderFor } from '../support/session';
+import {
+  adminCookieHeader,
+  cookieHeaderFor,
+  tokenWithAccount as createSessionToken,
+} from '../support/session';
 
 process.env.ESTOMASYSTECH_DB_DRIVER = 'pglite';
 process.env.AUTH_SECRET = 'test-secret-e2e';
