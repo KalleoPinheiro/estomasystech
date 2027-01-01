@@ -2,7 +2,7 @@
 ## Evidência (skill verify): ✅ APROVADO
 
 **Fluxo:** Agenda e telas do celular  
-**Commit:** `9a38c301fc87` na `feat/dev-269-agenda-e-celular`, em 01/01/2027, 19:48:18  
+**Commit:** `d4b4fc672081` na `feat/dev-269-agenda-e-celular`, em 01/01/2027, 20:40:00  
 **Dados:** sintéticos, banco em memória criado só para esta execução (nenhum dado real de paciente).
 
 ### Testes
