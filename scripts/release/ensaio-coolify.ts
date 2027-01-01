@@ -14,10 +14,10 @@
  * O site público serve o que foi implantado por último: o commit NOVO é "quebrado de propósito" (readiness 503),
  * o ANTERIOR é saudável.
  *
- * Controle (só do ensaio): GET /__estado, POST /__modo/<normal|rollback-falha>.
+ * Controle (só do ensaio): GET /__estado, POST /__modo/<normal|rollback-falha|outra-versao>.
  *
  * Variáveis: ENSAIO_CERT, ENSAIO_KEY, ENSAIO_PORTA_ARQUIVO, ENSAIO_UUID, ENSAIO_TOKEN,
- *   ENSAIO_SHA_ANTERIOR, ENSAIO_SHA_NOVO, ENSAIO_VERSAO_ANTERIOR, ENSAIO_VERSAO_NOVA.
+ *   ENSAIO_SHA_ANTERIOR, ENSAIO_SHA_NOVO, ENSAIO_VERSAO_ANTERIOR, ENSAIO_VERSAO_NOVA, ENSAIO_VERSAO_DO_BUILD.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -46,7 +46,7 @@ type Implantacao = { alvo: string; leituras: number };
 const estado = {
   gitCommitSha: 'HEAD',
   implantado: anterior,
-  modo: 'normal' as 'normal' | 'rollback-falha',
+  modo: 'normal' as 'normal' | 'rollback-falha' | 'outra-versao',
   patches: [] as string[],
   deploys: [] as string[],
 };
@@ -139,6 +139,13 @@ function coolify(
   json(res, 404, { message: 'Not found.' });
 }
 
+/** No modo `outra-versao`, o build novo anuncia uma versão que não é a pedida no disparo (DEV-265). */
+function versaoAnunciada(): string | undefined {
+  return estado.modo === 'outra-versao' && estado.implantado === novo
+    ? env('ENSAIO_VERSAO_DO_BUILD')
+    : versoes[estado.implantado];
+}
+
 function publico(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -161,7 +168,7 @@ function publico(
   } else if (url.pathname === '/api/health/version') {
     json(res, 200, {
       success: true,
-      data: { version: versoes[estado.implantado] },
+      data: { version: versaoAnunciada() },
       error: null,
     });
   } else if (url.pathname === '/login') {
@@ -184,9 +191,8 @@ async function tratar(
   if (url.pathname === '/__estado') {
     json(res, 200, estado);
   } else if (url.pathname.startsWith('/__modo/') && req.method === 'POST') {
-    estado.modo = url.pathname.endsWith('rollback-falha')
-      ? 'rollback-falha'
-      : 'normal';
+    const modo = url.pathname.slice('/__modo/'.length);
+    estado.modo = modo === 'rollback-falha' || modo === 'outra-versao' ? modo : 'normal';
     json(res, 200, { modo: estado.modo });
   } else if (url.pathname.startsWith('/api/v1/')) {
     coolify(req, res, url, corpo);

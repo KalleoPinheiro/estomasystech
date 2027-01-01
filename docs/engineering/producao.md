@@ -685,7 +685,8 @@ fumaça reprovar. **Preparo único do dono, antes do próximo disparo** (sem ele
 - Confere de novo: tabela do Drizzle **e** função do readiness têm de cobrir o journal inteiro.
 - Migração antiga ausente (buraco no journal, § 4 "Ordem das migrações") reprova **antes** de escrever.
 - Rollback: `rollback-coolify.sh` fixa o `git_commit_sha` da tag anterior, faz deploy forçado, confere o commit e devolve
-  o recurso a `HEAD` **sempre**. O banco não é tocado. Depois, `desfazer-versao` apaga a versão revertida de `app_releases`.
+  o recurso a `HEAD` **sempre**. O banco não é tocado. Depois, `desfazer-versao` apaga de
+  `app_releases` a versão revertida e, se o build anunciou outra, também a que ele gravou (nunca a anterior).
   Se o aviso `Recurso preso no SHA antigo` aparecer, volte `Git Commit SHA` para `HEAD` no painel antes do próximo deploy.
 
 **Se der errado:**
@@ -703,10 +704,11 @@ fumaça reprovar. **Preparo único do dono, antes do próximo disparo** (sem ele
 (passo *Ensaiar o rollback automático*), sem segredo e sem tocar a produção: `scripts/release/ensaio-rollback.sh` sobe um
 simulador do Coolify e do site (`ensaio-coolify.ts`, HTTPS local com certificado descartável) e roda os scripts reais
 (`rollback-coolify.sh`, `deploy-coolify.sh`, `fumaca-producao.sh`, `migrar-producao.sh`) e o **texto exato** do passo
-*Rollback automático da imagem* lido de `release-deploy.yml`. Três cenários: (A) a versão nova sobe quebrada, a fumaça
+*Rollback automático da imagem* lido de `release-deploy.yml`. Quatro cenários: (A) a versão nova sobe quebrada, a fumaça
 reprova de propósito, o passo termina vermelho, o commit implantado volta ao da tag anterior, o recurso volta a `HEAD`,
 `desfazer-versao` é chamado e a fumaça pós-rollback passa; (B) o Coolify falha ao reimplantar o commit anterior e o
-recurso **não** fica preso no SHA antigo; (C) sem alvo de rollback, nada é escrito no Coolify. Para ver verde antes de
+recurso **não** fica preso no SHA antigo; (C) sem alvo de rollback, nada é escrito no Coolify; (D) o build anuncia outra
+versão e as duas linhas são desfeitas, nunca a da versão anterior. Para ver verde antes de
 publicar: *Actions > Release deploy > Run workflow* com `dry_run` marcado e olhar o passo. Localmente: `npm ci` e
 `bash scripts/release/ensaio-rollback.sh` (precisa de `curl`, `jq` e `openssl`).
 **Limite:** o Coolify é simulado (o contrato da API que os scripts usam); a troca real de container e o proxy só se

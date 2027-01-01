@@ -542,9 +542,16 @@ jobs:
           if [ -n "${NAO_ADITIVAS:-}" ] && [ "$NAO_ADITIVAS" != nenhuma ]; then
             echo "::warning title=Migrações não aditivas aplicadas::A imagem antiga roda sobre o esquema novo (${NAO_ADITIVAS}). Confirme login e busca de paciente; se falhar, restaure o backup (producao.md § 3.1, passo 6)."
           fi
+          # Lida antes de voltar a imagem: o build pode ter anunciado (e gravado) uma versão diferente da pedida (DEV-265).
+          gravada="$(curl -fsS -m 15 "$FUMACA_URL/api/health/version" | jq -r '.data.version // empty')" || gravada=""
+          if ! [[ "$gravada" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ "$gravada" = "$VERSAO_ANTERIOR" ] || [ "$gravada" = "$VERSION" ]; then
+            gravada=""
+          fi
           bash scripts/release/rollback-coolify.sh rollback
-          # O rodapé mostra a versão mais recente de app_releases: apaga a da versão revertida.
-          bash scripts/release/migrar-producao.sh desfazer-versao "$VERSION" || echo "::warning title=Rodapé::apague a versão $VERSION de app_releases à mão (producao.md § 3.1, passo 5)."
+          # O rodapé mostra a versão mais recente de app_releases: apaga a da versão revertida e a que o build gravou.
+          for desfeita in "$VERSION" ${gravada:+"$gravada"}; do
+            bash scripts/release/migrar-producao.sh desfazer-versao "$desfeita" || echo "::warning title=Rodapé::apague a versão $desfeita de app_releases à mão (producao.md § 3.1, passo 5)."
+          done
           unset FUMACA_VERSAO
           bash scripts/release/fumaca-producao.sh || echo "::error title=Depois do rollback a fumaça ainda reprova::A produção segue quebrada na v$VERSAO_ANTERIOR: ação humana agora (producao.md § 3.1)."
           echo "::error title=ROLLBACK AUTOMÁTICO EXECUTADO::A v$VERSION NÃO ficou no ar; a produção voltou para a v$VERSAO_ANTERIOR (banco com as migrações novas). A tag não foi criada."
