@@ -2,7 +2,7 @@ import 'server-only';
 import { findDressingReturn } from '@/application/clinical/schedule-dressing-return';
 import type { DressingRecord } from '@/domain/clinical/dressing-record';
 import type { FollowUp } from '@/domain/followup/follow-up';
-import { startOfZonedDayAfter, zonedDateKey } from '@/domain/shared/time-zone';
+import { zonedDateKey } from '@/domain/shared/time-zone';
 import { getRepositories } from '@/infrastructure/container';
 import { recordAudit } from '@/lib/audit';
 import { assertPatientAccessibleToProfessional } from '@/lib/auth/professional-patient-scope';
@@ -13,13 +13,7 @@ import {
   type PatientDressingsDto,
   toDressingRecordDto,
 } from '@/lib/dto';
-
-/** Consulta cancelada ou falta não recebe curativo; a concluída sim. */
-const DRESSING_STATUSES: ReadonlySet<string> = new Set([
-  'scheduled',
-  'confirmed',
-  'completed',
-]);
+import { takesClinicalRecord } from '@/lib/evolution-link';
 
 /**
  * Retorno já programado aparece ao recarregar; troca que já passou sem
@@ -62,8 +56,6 @@ export async function listPatientDressings(
   id: string,
   now: Date = new Date(),
 ): Promise<PatientDressingsDto> {
-  // Curativo só em consulta de hoje ou passada (#1025): a futura não aparece.
-  const endOfToday = startOfZonedDayAfter(now);
   const {
     dressingRecords,
     appointments,
@@ -93,10 +85,9 @@ export async function listPatientDressings(
   return {
     records: records.map(toDressingRecordDto),
     appointments: patientAppointments
-      .filter(
-        (appointment) =>
-          DRESSING_STATUSES.has(appointment.status) &&
-          appointment.slot.start < endOfToday,
+      // Curativo só em consulta de hoje ou passada (#1025): a futura não aparece.
+      .filter(({ status, slot }) =>
+        takesClinicalRecord({ status, startsAt: slot.start }, now),
       )
       .sort((a, b) => b.slot.start.getTime() - a.slot.start.getTime())
       .slice(0, DRESSING_APPOINTMENT_OPTIONS_MAX)

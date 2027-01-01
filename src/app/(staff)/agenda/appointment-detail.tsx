@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { ErrorAlert } from '@/components/feedback';
 import { Modal } from '@/components/modal';
+import { RecordEvolutionLink } from '@/components/record-evolution-link';
 import { StatusBadge } from '@/components/status-badge';
 import { WhatsAppReminderButton } from '@/components/whatsapp-reminder-button';
 import {
@@ -19,12 +20,14 @@ import {
 import { clinicInstant, instantDayKey } from '@/lib/clinic-calendar';
 import { isPendingClosure } from '@/lib/day-summary';
 import type { AppointmentDto } from '@/lib/dto';
+import { EVOLUTIONS_API } from '@/lib/evolution-link';
 import {
   APPOINTMENT_STATUS_LABELS,
   formatCurrency,
   formatDate,
   formatTime,
 } from '@/lib/format';
+import { useStaffAccess } from '@/lib/staff-access';
 import { useApiQuery } from '@/lib/use-api-query';
 import { CancelPanel, type CancelRequest, NoShowPanel } from './cancel-panel';
 
@@ -38,6 +41,8 @@ export interface ActionExtras {
 
 interface AppointmentDetailProps {
   appointment: AppointmentDto;
+  /** Nome pela lista que a Agenda já carrega; `null` quando não foi achado nela. */
+  professionalName?: string | null;
   /** Política da clínica — antecedência e taxa do cancelamento tardio. */
   cancellationPolicy?: CancellationPolicy;
   onAction: (
@@ -120,7 +125,13 @@ function CancelledSummary({ appointment }: { appointment: AppointmentDto }) {
   );
 }
 
-function AppointmentSummary({ appointment }: { appointment: AppointmentDto }) {
+function AppointmentSummary({
+  appointment,
+  professionalName,
+}: Pick<AppointmentDetailProps, 'appointment' | 'professionalName'>) {
+  const professional = appointment.professionalId
+    ? professionalName
+    : 'sem atribuição';
   return (
     <>
       <div className="flex items-center justify-between">
@@ -137,6 +148,12 @@ function AppointmentSummary({ appointment }: { appointment: AppointmentDto }) {
         {formatDate(appointment.startsAt)}, {formatTime(appointment.startsAt)}–
         {formatTime(appointment.endsAt)}
       </p>
+      {professional && (
+        <p>
+          <span className="text-ink-3">Profissional: </span>
+          {professional}
+        </p>
+      )}
       <p>
         <span className="text-ink-3">Procedimento: </span>
         {appointment.procedure}
@@ -365,10 +382,12 @@ function ReschedulePanel({
 
 export function AppointmentDetail({
   appointment,
+  professionalName,
   cancellationPolicy = DEFAULT_CANCELLATION_POLICY,
   onAction,
   onReschedule,
 }: AppointmentDetailProps) {
+  const can = useStaffAccess();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [rescheduling, setRescheduling] = useState(false);
@@ -415,7 +434,14 @@ export function AppointmentDetail({
   return (
     <div className="flex flex-col gap-3 text-sm">
       {error && <ErrorAlert message={error} />}
-      <AppointmentSummary appointment={appointment} />
+      <AppointmentSummary
+        appointment={appointment}
+        professionalName={professionalName}
+      />
+      <RecordEvolutionLink
+        appointment={appointment}
+        canRecord={can(EVOLUTIONS_API)}
+      />
       <AppointmentStatusExtras
         appointment={appointment}
         canSendWhatsApp={canSendWhatsApp}

@@ -1,11 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import { abbreviatePatientName } from "../src/lib/patient-name";
-import { createCondition, unique } from "./support/api";
+import { changeAppointmentStatus, createCondition, unique } from "./support/api";
 import { expectToast } from "./support/assertions";
 import { goToMonth } from "./support/calendar";
 import { slotFromSeed } from "./support/dates";
-import { roleStorageState, trackApiFailures } from "./support/roles";
+import { adminApi, roleStorageState, trackApiFailures } from "./support/roles";
 import { loadSeedData } from "./support/seed-data";
+import { createTodayAppointment } from "./support/today-appointment";
 
 /**
  * Fluxos clínicos com a sessão real do Profissional (#189, #204). O vínculo R4
@@ -96,6 +97,32 @@ test.describe("profissional", () => {
     // Autoria vem da sessão; o nome sai da lista reduzida /api/options/professionals.
     await expect(note).toContainText(SEED_PROFESSIONAL);
     expect(failures.list()).toEqual([]);
+  });
+
+  test("profissional vai da consulta do dia à evolução, com a própria autoria (DEV-267)", async ({ page }) => {
+    const failures = trackApiFailures(page);
+    const admin = await adminApi();
+    const fullName = `Paciente Do Dia ${unique()}`;
+    const subjective = `Menos dor na troca ${unique()}`;
+    const appointment = await createTodayAppointment(admin, {
+      fullName,
+      procedure: "Curativo especializado",
+      professionalId: loadSeedData().professionalId,
+    });
+    try {
+      await page.goto("/");
+      const main = page.locator("#conteudo-principal");
+      await main.getByRole("link", { name: `Registrar evolução de ${abbreviatePatientName(fullName)}` }).click();
+      await expect(main.getByLabel(/^Consulta/)).toHaveValue(appointment.id);
+      await main.getByLabel(/S — Subjetivo/).fill(subjective);
+      await main.getByRole("button", { name: "Registrar evolução" }).click();
+
+      await expect(main.getByRole("listitem").filter({ hasText: subjective })).toContainText(SEED_PROFESSIONAL);
+      expect(failures.list()).toEqual([]);
+    } finally {
+      await changeAppointmentStatus(admin, appointment.id, "cancel");
+      await admin.dispose();
+    }
   });
 
   test("profissional vinculado percorre o ciclo da SAE", async ({ page }) => {
