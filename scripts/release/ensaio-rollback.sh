@@ -13,6 +13,7 @@
 #      HEAD, `desfazer-versao` é chamado e a fumaça pós-rollback passa.
 # Cenário B: o Coolify falha ao reimplantar o commit anterior; o recurso NUNCA fica preso no SHA antigo.
 # Cenário C: sem alvo de rollback (re-disparo na mesma versão): o passo não escreve nada no Coolify e avisa.
+# Cenário D: o build anunciou outra versão; a reversão desfaz a pedida e a que o build gravou, nunca a anterior.
 #
 # Limite honesto: o Coolify é simulado (contrato da API que os scripts usam); a imagem real e o proxy não entram.
 # Obrigatórias no ambiente: bash, curl, jq, openssl, node com tsx em node_modules.
@@ -42,6 +43,7 @@ SHA_ANTERIOR="$(printf 'a%.0s' $(seq 1 40))"
 SHA_NOVO="$(printf 'b%.0s' $(seq 1 40))"
 VERSAO_ANTERIOR=0.0.1
 VERSAO_NOVA=0.0.2
+VERSAO_DO_BUILD=0.0.3
 
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
   -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' -keyout "$tmp/key.pem" -out "$tmp/cert.pem" 2> /dev/null \
@@ -50,6 +52,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
 ENSAIO_CERT="$tmp/cert.pem" ENSAIO_KEY="$tmp/key.pem" ENSAIO_PORTA_ARQUIVO="$tmp/porta" \
   ENSAIO_UUID=ensaio123 ENSAIO_TOKEN=ensaio-token ENSAIO_SHA_ANTERIOR="$SHA_ANTERIOR" ENSAIO_SHA_NOVO="$SHA_NOVO" \
   ENSAIO_VERSAO_ANTERIOR="$VERSAO_ANTERIOR" ENSAIO_VERSAO_NOVA="$VERSAO_NOVA" \
+  ENSAIO_VERSAO_DO_BUILD="$VERSAO_DO_BUILD" \
   "$tsx_bin" "$raiz/scripts/release/ensaio-coolify.ts" &
 sim_pid=$!
 for _ in $(seq 1 100); do [ -s "$tmp/porta" ] && break; sleep 0.1; done
@@ -149,5 +152,16 @@ codigo=$?
 afirmar "o passo termina vermelho" "$codigo" 1
 grep -q 'Sem alvo de rollback' "$tmp/passo.out" || erro "faltou a anotação Sem alvo de rollback"
 afirmar "nada foi escrito no Coolify" "$(estado '.patches | length')" "$antes"
+
+echo "== Cenário D: o build novo anuncia outra versão =="
+curl -fsS -X POST "$base/__modo/outra-versao" > /dev/null || erro "não consegui mudar o modo do simulador"
+ESPERADO_SHA="$SHA_NOVO" publicar_novo
+: > "$ENSAIO_SSH_LOG"
+rodar_passo "$SHA_ANTERIOR"
+codigo=$?
+afirmar "o passo termina vermelho" "$codigo" 1
+afirmar "a imagem voltou à anterior" "$(estado .implantado)" "$SHA_ANTERIOR"
+afirmar "desfeitas a versão pedida e a que o build gravou, nunca a anterior" "$(paste -sd' ' "$ENSAIO_SSH_LOG")" "desfazer-versao $VERSAO_NOVA desfazer-versao $VERSAO_DO_BUILD"
+curl -fsS -X POST "$base/__modo/normal" > /dev/null
 
 echo "Ensaio do rollback ok: fumaça reprovada de propósito, imagem revertida, recurso devolvido a HEAD em todos os cenários."

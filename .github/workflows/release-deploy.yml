@@ -124,6 +124,11 @@ jobs:
           npm i -g "npm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
           npm ci --no-audit --no-fund
 
+      # DEV-264: changeset que entrou na main depois do PR de release faz o build anunciar outra versão. Para aqui,
+      # antes do build e do E2E, e não na fumaça, depois do deploy.
+      - name: Conferir que o build anuncia a versão pedida
+        run: npx tsx scripts/release/conferir-versao-do-build.ts "$VERSION"
+
       - name: Instalar o Chromium do E2E
         run: npx playwright install --with-deps chromium
 
@@ -133,13 +138,29 @@ jobs:
       # A mesma suíte que o PR roda contra o build de produção (gate-pr.yml, e2e-prod), inteira e nos MESMOS 3 shards,
       # um depois do outro: cada shard sobe o próprio servidor com banco PGlite novo. Sem shard, o banco acumula os
       # dados de ~500 testes e quatro deles falham por colisão (CPF repetido, lista longa), não por defeito.
+      # O Playwright apaga a saída anterior ao começar: cada shard guarda a sua antes do próximo (DEV-266).
       - name: E2E completo contra o build de produção
+        id: e2e
         run: |
           falhou=0
           for shard in 1 2 3; do
             npx playwright test -c playwright.prod.config.ts --shard="${shard}/3" || falhou=1
+            mkdir -p "e2e-release/shard-${shard}"
+            for saida in playwright-report test-results; do
+              [ ! -d "$saida" ] || mv "$saida" "e2e-release/shard-${shard}/"
+            done
           done
           exit "$falhou"
+
+      # Trace, captura e relatório do teste que falhou, como no PR (gate-pr.yml). Só dados sintéticos.
+      - name: Guardar o relatório e o trace do E2E que falhou
+        if: ${{ failure() && steps.e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-release
+          path: e2e-release/
+          if-no-files-found: warn
+          retention-days: 7
 
       # ADR-113: o postmortem da v0.9.1 (código novo, banco velho). Banco da tag anterior -> migração pelo caminho
       # real (detectar, simular, aplicar, repetir) -> hashes iguais aos do drizzle-orm. Sem segredo, sem produção.
@@ -542,9 +563,16 @@ jobs:
           if [ -n "${NAO_ADITIVAS:-}" ] && [ "$NAO_ADITIVAS" != nenhuma ]; then
             echo "::warning title=Migrações não aditivas aplicadas::A imagem antiga roda sobre o esquema novo (${NAO_ADITIVAS}). Confirme login e busca de paciente; se falhar, restaure o backup (producao.md § 3.1, passo 6)."
           fi
+          # Lida antes de voltar a imagem: o build pode ter anunciado (e gravado) uma versão diferente da pedida (DEV-265).
+          gravada="$(curl -fsS -m 15 "$FUMACA_URL/api/health/version" | jq -r '.data.version // empty')" || gravada=""
+          if ! [[ "$gravada" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ "$gravada" = "$VERSAO_ANTERIOR" ] || [ "$gravada" = "$VERSION" ]; then
+            gravada=""
+          fi
           bash scripts/release/rollback-coolify.sh rollback
-          # O rodapé mostra a versão mais recente de app_releases: apaga a da versão revertida.
-          bash scripts/release/migrar-producao.sh desfazer-versao "$VERSION" || echo "::warning title=Rodapé::apague a versão $VERSION de app_releases à mão (producao.md § 3.1, passo 5)."
+          # O rodapé mostra a versão mais recente de app_releases: apaga a da versão revertida e a que o build gravou.
+          for desfeita in "$VERSION" ${gravada:+"$gravada"}; do
+            bash scripts/release/migrar-producao.sh desfazer-versao "$desfeita" || echo "::warning title=Rodapé::apague a versão $desfeita de app_releases à mão (producao.md § 3.1, passo 5)."
+          done
           unset FUMACA_VERSAO
           bash scripts/release/fumaca-producao.sh || echo "::error title=Depois do rollback a fumaça ainda reprova::A produção segue quebrada na v$VERSAO_ANTERIOR: ação humana agora (producao.md § 3.1)."
           echo "::error title=ROLLBACK AUTOMÁTICO EXECUTADO::A v$VERSION NÃO ficou no ar; a produção voltou para a v$VERSAO_ANTERIOR (banco com as migrações novas). A tag não foi criada."

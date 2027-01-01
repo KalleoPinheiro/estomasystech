@@ -35,8 +35,9 @@ Dois modos; o OAuth tem precedência quando há uma conta conectada.
 | `APP_URL` | OAuth | URL pública do app (compõe o redirect) |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` / `GOOGLE_PRIVATE_KEY` / `GOOGLE_CALENDAR_ID` | service account | crie a service account, compartilhe o calendário com ela ("Fazer alterações em eventos"); a chave aceita `\n` escapado |
 
-O refresh token do OAuth fica cifrado (AES-256-GCM, chave derivada de `AUTH_SECRET`) em
-`google_accounts`, escopado por clínica.
+O refresh token do OAuth fica cifrado com a chave de dados
+(`DATA_ENCRYPTION_KEY`, [ADR-006](../../adr/006-chave-de-dados-clinicos.md)) em `google_accounts`, escopado por clínica, e
+entra na rotação da chave (`npm run data:reencrypt`).
 
 ## Contrato
 

@@ -296,7 +296,8 @@ proposital enquanto as migrações não têm `down`
 0. **Release pelo Actions (`release-deploy.yml`, ADR-095 e ADR-124), caminho único:** depois do merge do PR
    `chore(release): vX.Y.Z` na `main`, dispare *Release deploy* **da `main`** com `version` (X.Y.Z) e `rollback`.
    **Não pode haver na `main` changeset pendente que suba a versão** (`patch`, `minor` ou `major`): com ele o build
-   anuncia a versão seguinte (ADR-066) e a fumaça reverte a imagem (aconteceu em 2027-01-01). Se um entrou depois do PR da
+   anuncia a versão seguinte (ADR-066) e a fumaça reverteria a imagem (aconteceu em 2027-01-01). O `validar` recusa esse
+   disparo antes do build, também no `dry_run`, e diz quais changesets sobem a versão. Se um entrou depois do PR da
    release, prepare outra versão. Changeset vazio (`--empty`) não muda a versão e não impede a publicação.
    O job `resumo-classe-3` lista as mudanças de classe 3 desde a última publicação aprovada (ADR-122). Em paralelo,
    para o **SHA exato** do disparo:
@@ -398,8 +399,8 @@ proposital enquanto as migrações não têm `down`
 - `npm run data:reencrypt` não roda de um checkout comum: precisa das variáveis do container do app e de um túnel
   até o Postgres privado. Passos que funcionaram:
   1. Liste os containers (`ssh vps sudo docker ps --format {{.Names}}`); o do app muda de nome a cada deploy.
-  2. Leia `DATABASE_URL`, `DATA_ENCRYPTION_KEY` e `BLIND_INDEX_PEPPER` com `ssh vps sudo docker exec <container do app> printenv`, sem gravar em arquivo versionado.
-  3. Abra um túnel `ssh -L <porta local livre>:<IP do container do Postgres>:5432 vps` e aponte o `DATABASE_URL` para a porta local.
+  2. Leia `DATABASE_URL`, `DATABASE_SYSTEM_URL`, `DATA_ENCRYPTION_KEY`, `DATA_ENCRYPTION_KEY_PREVIOUS` (numa rotação) e `BLIND_INDEX_PEPPER` com `ssh vps sudo docker exec <container do app> printenv`, sem gravar em arquivo versionado.
+  3. Abra um túnel `ssh -L <porta local livre>:<IP do container do Postgres>:5432 vps` e aponte o `DATABASE_URL` e o `DATABASE_SYSTEM_URL` para a porta local.
   4. Rode `npm run data:reencrypt` num clone descartável da tag, repetindo até «Nada pendente».
   Com porta local fixa e a pasta de desenvolvimento deu «password authentication failed»: use porta livre e clone limpo.
 
@@ -605,7 +606,7 @@ As migrações `0082` (política em `clinics`, `auth_tokens`, `user_mfa`, `mfa_r
 3. Entrar no app com os três papéis, abrir agenda e ficha, recuperar uma senha e conferir `/api/health/ready` (200).
 4. Rodar um backup de teste (`sudo systemctl start estomasystech-backup.service`) e ver `BACKUP_OK`.
 
-**Scripts de operação** (`data:reencrypt`, `admin:recover`, `db:portal-orphans`, o seed) usam a conexão de sistema: rode com `DATABASE_SYSTEM_URL` definida (o login `estomasystech_sistema`, `BYPASSRLS`). Sem ela caem no pool de `DATABASE_URL`, que com o papel da aplicação ou com o dono sob FORCE enxerga zero linhas (o script termina sem fazer nada, não corrompe). Migração de dado futura, que leia ou grave linhas: o papel de sistema não enxerga o esquema `drizzle` e o dono é filtrado; na janela da migração o superusuário roda `ALTER ROLE <dono> BYPASSRLS;` e, ao terminar, `ALTER ROLE <dono> NOBYPASSRLS;`. Sem `GRANT` novo.
+**Scripts de operação** (`data:reencrypt`, `admin:recover`, `db:portal-orphans`, o seed) usam a conexão de sistema: rode com `DATABASE_SYSTEM_URL` definida (o login `estomasystech_sistema`, `BYPASSRLS`). Sem ela caem no pool de `DATABASE_URL`, que com o papel da aplicação ou com o dono sob FORCE enxerga zero linhas (o script termina sem fazer nada, não corrompe; o `data:reencrypt` sai com erro). Migração de dado futura, que leia ou grave linhas: o papel de sistema não enxerga o esquema `drizzle` e o dono é filtrado; na janela da migração o superusuário roda `ALTER ROLE <dono> BYPASSRLS;` e, ao terminar, `ALTER ROLE <dono> NOBYPASSRLS;`. Sem `GRANT` novo.
 
 **Rollback**, instantâneo e sem backup. Desligar o FORCE em todas as tabelas (o dono ou superusuário, no psql):
 
@@ -685,28 +686,32 @@ fumaça reprovar. **Preparo único do dono, antes do próximo disparo** (sem ele
 - Confere de novo: tabela do Drizzle **e** função do readiness têm de cobrir o journal inteiro.
 - Migração antiga ausente (buraco no journal, § 4 "Ordem das migrações") reprova **antes** de escrever.
 - Rollback: `rollback-coolify.sh` fixa o `git_commit_sha` da tag anterior, faz deploy forçado, confere o commit e devolve
-  o recurso a `HEAD` **sempre**. O banco não é tocado. Depois, `desfazer-versao` apaga a versão revertida de `app_releases`.
+  o recurso a `HEAD` **sempre**. O banco não é tocado. Depois, `desfazer-versao` apaga de
+  `app_releases` a versão revertida e, se o build anunciou outra, também a que ele gravou (nunca a anterior).
   Se o aviso `Recurso preso no SHA antigo` aparecer, volte `Git Commit SHA` para `HEAD` no painel antes do próximo deploy.
 
 **Se der errado:**
 
 | Sintoma no run | O que significa | O que fazer |
 | --- | --- | --- |
+| Falha em *Conferir que o build anuncia a versão pedida* | Há na `main` changeset que sobe a versão, e o build anunciaria outra (a anotação diz qual e os arquivos) | Nada foi alterado. Prepare outra release com esses changesets (`release:prepare`) e dispare com a versão nova |
 | Falha em *Exigir a chave de migração* ou *Detectar migrações pendentes* | O preparo acima não foi feito, ou o ssh não entrou | Nada foi alterado em produção. Refaça o preparo e dispare de novo |
 | Falha em *Verificar a integridade da produção* | Uma conferência deu `FALHA` (a anotação diz qual e a contagem), **ou** o VPS tem o `ci-migrate.sh` antigo | Nada foi alterado. Cifra pendente (`sem indice cego`, `nascimento`, `em claro`): `npm run data:reencrypt` pelo dono (§ 3) e dispare de novo. `ci-migrate.sh` antigo: reinstale (passo 2, linha do `install`). RLS ou papel: não publique; abra incidente |
 | Falha em *Conferir que o rollback é possível* | Token do Coolify sem `write`, **ou** Auto Deploy ligado no app (a anotação diz qual) | Nada foi alterado. Sem `write`: dê a habilidade ao token. Com Auto Deploy ligado: desligue no app do Coolify (passo 8). Depois dispare de novo |
 | Falha em *Migrar o banco com o dono* | Uma migração deu erro, **ou** a resposta do VPS se perdeu depois do commit, **ou** a conferência final falhou | Erro dentro do SQL desfaz a transação; já a falha depois do `COMMIT` (ssh caiu, leitura final) deixa migrações aplicadas sem o deploy. Antes de corrigir ou repetir, rode `bash scripts/release/migrar-producao.sh detectar` (só lê). Com pendências, nada foi gravado: corrija num PR novo. Sem pendências, o esquema novo já está no ar sob o código antigo: siga por PR novo e confira login e busca. O backup já existe |
 | `ROLLBACK AUTOMÁTICO EXECUTADO` | Fumaça reprovou; a imagem voltou, o banco ficou com as migrações novas | Veja o erro da fumaça, corrija e dispare de novo (a migração não repete: já está aplicada). Se o aviso de migração não aditiva aparecer, confira login e busca; se falhar, restaure o backup (§ 3.1, passo 6) |
 | Fumaça ainda reprova depois do rollback | A produção segue quebrada | Ação humana agora: § 3.1 passos 5 e 6 |
+| Falha em *E2E completo contra o build de produção* | Um teste de tela reprovou contra o build de produção | Nada foi alterado. Baixe o artefato `e2e-release` do run (7 dias; relatório, captura e trace por shard) e abra o trace com `npx playwright show-trace <arquivo>.zip`. Não redispare sem ler a causa |
 
 **Prova do rollback (#925).** O caminho de reversão roda em todo `dry_run` e em toda publicação, no job `validar`
 (passo *Ensaiar o rollback automático*), sem segredo e sem tocar a produção: `scripts/release/ensaio-rollback.sh` sobe um
 simulador do Coolify e do site (`ensaio-coolify.ts`, HTTPS local com certificado descartável) e roda os scripts reais
 (`rollback-coolify.sh`, `deploy-coolify.sh`, `fumaca-producao.sh`, `migrar-producao.sh`) e o **texto exato** do passo
-*Rollback automático da imagem* lido de `release-deploy.yml`. Três cenários: (A) a versão nova sobe quebrada, a fumaça
+*Rollback automático da imagem* lido de `release-deploy.yml`. Quatro cenários: (A) a versão nova sobe quebrada, a fumaça
 reprova de propósito, o passo termina vermelho, o commit implantado volta ao da tag anterior, o recurso volta a `HEAD`,
 `desfazer-versao` é chamado e a fumaça pós-rollback passa; (B) o Coolify falha ao reimplantar o commit anterior e o
-recurso **não** fica preso no SHA antigo; (C) sem alvo de rollback, nada é escrito no Coolify. Para ver verde antes de
+recurso **não** fica preso no SHA antigo; (C) sem alvo de rollback, nada é escrito no Coolify; (D) o build anuncia outra
+versão e as duas linhas são desfeitas, nunca a da versão anterior. Para ver verde antes de
 publicar: *Actions > Release deploy > Run workflow* com `dry_run` marcado e olhar o passo. Localmente: `npm ci` e
 `bash scripts/release/ensaio-rollback.sh` (precisa de `curl`, `jq` e `openssl`).
 **Limite:** o Coolify é simulado (o contrato da API que os scripts usam); a troca real de container e o proxy só se
@@ -994,14 +999,15 @@ no cofre de segredos do operador; no formato compose, no `.env` com permissão `
 controle de versão. Nenhum dos dois entra no backup. Trocar uma variável no Coolify exige novo
 *Deploy* (ou *Restart*) do app.
 
-> **Regra em vigor desde 2026-12-31: depois de uma rotação, não remova a chave antiga.** Mantenha-a em
-> `DATA_ENCRYPTION_KEY_PREVIOUS` e no cofre, mesmo que o `data:reencrypt` responda "Nada pendente". A conferência do script
-> ainda não cobre todos os dados cifrados. A regra cai quando a correção (DEV-261) estiver em produção.
+> **Quando remover a chave antiga.** Só depois de o `data:reencrypt` **da versão que traz a DEV-261 ou posterior** terminar
+> com "Nada pendente: tudo na chave atual." (saída `0`). Essa versão confere o banco inteiro no fim; a anterior responde
+> "Nada pendente" sem olhar tudo. Enquanto a produção estiver numa versão anterior, mantenha a chave antiga em
+> `DATA_ENCRYPTION_KEY_PREVIOUS` e no cofre. Confira a versão em `/api/health/version` e no `CHANGELOG.md`.
 
 | Segredo | Rotação | Efeito |
 | --- | --- | --- |
 | `AUTH_SECRET` | incidente ou troca de pessoal | derruba **todas** as sessões (todos logam de novo). Não afeta o dado clínico ([ADR-006](../adr/006-chave-de-dados-clinicos.md)); mantenha o valor antigo só se ainda houver dado no formato legado (antes de rodar a recifra) |
-| `DATA_ENCRYPTION_KEY` | anual ou incidente | 1) valor atual → `DATA_ENCRYPTION_KEY_PREVIOUS`; 2) novo valor em `DATA_ENCRYPTION_KEY`; 3) deploy; 4) `npm run data:reencrypt`; 5) quando o script reportar 0 pendências, remova o antigo de `_PREVIOUS`. **Passo 5 suspenso: veja o aviso abaixo.** Guarde a chave antiga no cofre enquanto houver backup (30 dias) cifrado com ela |
+| `DATA_ENCRYPTION_KEY` | anual ou incidente | 1) valor atual → `DATA_ENCRYPTION_KEY_PREVIOUS`; 2) novo valor em `DATA_ENCRYPTION_KEY`; 3) deploy; 4) `npm run data:reencrypt`; 5) quando o script terminar com "Nada pendente" e saída `0`, remova o antigo de `_PREVIOUS` (veja o aviso acima). Guarde a chave antiga no cofre enquanto houver backup (30 dias) cifrado com ela |
 | `BLIND_INDEX_PEPPER` | anual ou incidente | chave do índice cego da PII cifrada ([ADR-096](../adr/096-pii-cifrada-em-repouso-com-indice-cego-e-busca-por-nome-em-memoria.md), `src/lib/blind-index.ts`). **Só runtime**: o build não a exige, e em produção o app recusa subir sem ela (mínimo 32 caracteres). Rotação: 1) valor atual → `BLIND_INDEX_PEPPER_PREVIOUS`; 2) novo valor em `BLIND_INDEX_PEPPER`; 3) deploy (a busca testa o hash atual e os anteriores); 4) reindexar com o `data:reencrypt` estendido (#735 em diante); 5) remover o antigo de `_PREVIOUS`. Perda é recuperável (gera outro e reindexa decifrando o dado), mas a busca por CPF, telefone e e-mail fica fora até lá |
 | Senha do Postgres | incidente | no Coolify a senha é do recurso do banco: troque lá e atualize a `DATABASE_URL` do app, depois *Deploy*. No compose: `ALTER ROLE estomasystech PASSWORD '…'` no `db`, novo valor no `.env`, `docker compose up -d` |
 | Chave `age` do backup | incidente ou troca de operador | gere outra, troque `/etc/estomasystech/backup.pub`; guarde a privada antiga enquanto houver backup (30 dias) cifrado com ela |
@@ -1013,10 +1019,16 @@ controle de versão. Nenhum dos dois entra no backup. Trocar uma variável no Co
 | Chave do Resend do GlitchTip (`EMAIL_URL`) | incidente | crie outra chave só de envio no Resend, troque a variável do serviço GlitchTip no Coolify, *Restart* e revogue a antiga |
 | Senha do operador do GlitchTip | incidente ou troca de operador | pela interface (perfil), com 2FA ligado; guardada no Bitwarden |
 
-`npm run data:reencrypt` (a partir de um checkout, com `DATABASE_URL`, `DATA_ENCRYPTION_KEY`,
-`DATA_ENCRYPTION_KEY_PREVIOUS` e, se ainda houver dado legado, o `AUTH_SECRET` antigo) regrava
-com a chave atual todo texto clínico em claro, no formato legado ou de uma chave anterior. É
-idempotente: pode ser interrompido e rodado de novo.
+`npm run data:reencrypt` (a partir de um checkout, com `DATABASE_URL`, `DATABASE_SYSTEM_URL`,
+`DATA_ENCRYPTION_KEY`, `DATA_ENCRYPTION_KEY_PREVIOUS`, `BLIND_INDEX_PEPPER` e, se ainda houver dado legado, o
+`AUTH_SECRET` antigo) regrava com a chave atual todo texto clínico em claro, no formato legado ou de
+uma chave anterior, e também o segredo do segundo fator, a chave de e-mail da clínica e o token do
+Google Agenda. É idempotente: pode ser interrompido e rodado de novo.
+
+No fim o script confere, pelo catálogo do banco, todas as colunas de texto. Se sobrar valor cifrado
+fora da chave atual, lista `tabela.coluna` com a contagem (nunca o valor) e sai com erro: **não
+remova a chave anterior** e abra uma issue com a linha mostrada. Também sai com erro se o papel do
+banco não enxergar todas as clínicas (falta `DATABASE_SYSTEM_URL`).
 
 ## 7. Cron (lembretes, backup, retenção, alertas)
 
@@ -1125,7 +1137,7 @@ contrato: [`integrations/google-calendar.md`](integrations/google-calendar.md#re
 3. Repita o passo 2 (se a cota esgotou, espere alguns minutos) até o passo 1 mostrar `pendentes=0`.
    Reexecutar é seguro: o que já foi reescrito não é tocado.
 - `--empresa=<id>` limita a uma empresa; `--desde=AAAA-MM-DD` limita a consultas a partir da data.
-- Precisa das mesmas credenciais do app (`GOOGLE_*`, `AUTH_SECRET`); sem integração a empresa é
+- Precisa das mesmas credenciais do app (`GOOGLE_*` e `DATA_ENCRYPTION_KEY`, que abre o token da clínica); sem integração a empresa é
   pulada. `APP_URL` define o link do evento; sem ela o evento fica sem link.
 - Verificação: *Configurações → Auditoria* mostra um evento `calendar-minimization` por execução;
   no Google, o título passa a `Consulta · J.S.` e a descrição a só o link.
