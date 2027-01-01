@@ -71,3 +71,17 @@ B fica para quando houver exigência de custódia externa; C não resolve a issu
   no procedimento de backup ([`producao.md`](../engineering/producao.md)).
 - Campo cifrado não é pesquisável nem ordenável no banco (nenhum dos campos cobertos era).
 - Até a recifra rodar, linhas antigas continuam no formato anterior (legíveis, não reprotegidas).
+
+## Emenda (2027-01-01): a rotação cobre todo dado cifrado
+
+Decisão do dono na DEV-261. A promessa de rotação sem indisponibilidade só valia para o texto clínico e a
+identidade: a recifra deixava de fora `user_mfa.totp_secret`, `clinic_channels.encrypted_secret` e
+`google_accounts.encrypted_refresh_token`, cifrados com a mesma chave, e respondia "Nada pendente".
+
+- As três colunas entram em `CIPHERED_TABLES`.
+- A recifra termina com uma conferência que **não usa essa lista**: lê do catálogo do Postgres todas as colunas de
+  texto e conta os valores cifrados fora da chave atual ou no formato legado. Sobrou algum, ou o papel do banco
+  não enxerga todas as clínicas: sai com erro e a chave anterior fica.
+- Alternativa descartada: só acrescentar as três colunas. A próxima coluna cifrada repetiria o defeito em silêncio.
+
+O formato do payload, as variáveis e o fluxo de rotação não mudam.

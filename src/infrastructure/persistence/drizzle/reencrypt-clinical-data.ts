@@ -8,11 +8,13 @@ import {
   carePlanDiagnoses,
   carePlans,
   clinicalConditions,
+  clinicChannels,
   conditionAssessments,
   conditionPhotos,
   dataSubjectRequests,
   dressingRecords,
   evolutionNotes,
+  googleAccounts,
   interventionRecords,
   invoicePayments,
   nursingPrescriptions,
@@ -20,6 +22,7 @@ import {
   patientLabExams,
   patients,
   prescriptionSignatures,
+  userMfa,
   waitlistEntries,
 } from './schema';
 
@@ -30,7 +33,10 @@ interface CipheredTable {
   columns: Record<string, AnyPgColumn>;
 }
 
-/** Todo texto clínico cifrado em repouso (#195, ADR-006) — a mesma lista dos repositórios. */
+/**
+ * Texto clínico (#195, ADR-006) e segredos de integração e de segundo fator (DEV-261) cifrados em repouso: a
+ * mesma lista dos repositórios. Coluna esquecida aqui é acusada por `findStaleCipherColumns` no fim da recifra.
+ */
 export const CIPHERED_TABLES: readonly CipheredTable[] = [
   {
     name: 'evolution_notes',
@@ -167,6 +173,27 @@ export const CIPHERED_TABLES: readonly CipheredTable[] = [
     table: patientLabExams,
     key: patientLabExams.id,
     columns: { content: patientLabExams.content },
+  },
+  {
+    // Segredo do segundo fator: sem a recifra, tirar a chave anterior tranca o login (DEV-261).
+    name: 'user_mfa',
+    table: userMfa,
+    key: userMfa.accountId,
+    columns: { totpSecret: userMfa.totpSecret },
+  },
+  {
+    // Chave do provedor de e-mail da clínica (ADR-011).
+    name: 'clinic_channels',
+    table: clinicChannels,
+    key: clinicChannels.id,
+    columns: { encryptedSecret: clinicChannels.encryptedSecret },
+  },
+  {
+    // Refresh token do Google Agenda.
+    name: 'google_accounts',
+    table: googleAccounts,
+    key: googleAccounts.id,
+    columns: { encryptedRefreshToken: googleAccounts.encryptedRefreshToken },
   },
 ];
 
