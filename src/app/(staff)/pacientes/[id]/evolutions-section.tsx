@@ -1,6 +1,13 @@
 'use client';
 
-import { Button, Card, NativeSelect, Textarea } from '@still-void/ui/react';
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Card,
+  NativeSelect,
+  Textarea,
+} from '@still-void/ui/react';
 import { useToast } from '@still-void/ui/react/client';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -43,7 +50,8 @@ interface EvolutionsSectionProps {
   appointments?: DressingAppointmentOptionDto[];
   /**
    * Consulta de onde a pessoa veio (DEV-267): abre o formulário já nela. Só vale
-   * se estiver em `appointments`; id inválido ou alheio é ignorado.
+   * se estiver em `appointments`; fora dela (antiga, inválida ou alheia) a tela diz
+   * sempre a mesma frase e não escolhe outra no lugar.
    */
   openAppointmentId?: string;
 }
@@ -100,19 +108,33 @@ function keepAboveFooter(event: React.FocusEvent<HTMLElement>) {
 
 /**
  * Quem vem da consulta cai no formulário (DEV-267): no celular o cabeçalho da
- * ficha o empurra para o fim da tela. Onde ele já aparece, a página não se mexe.
+ * ficha o empurra para o fim da tela. Rola até o início do prontuário, que traz
+ * o aviso de alergias logo antes. Onde já aparece, a página não se mexe.
  */
-function useScrollToOpenedForm(opened: boolean) {
-  const formRef = useRef<HTMLFormElement>(null);
-  const openedRef = useRef(opened);
+function useScrollToRecordStart(arrived: boolean) {
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const arrivedRef = useRef(arrived);
   useEffect(() => {
-    const form = formRef.current;
-    if (!openedRef.current || !form) return;
-    if (form.getBoundingClientRect().top > window.innerHeight / 2) {
-      form.scrollIntoView({ block: 'start' });
+    const section = sectionRef.current;
+    if (!arrivedRef.current || !section) return;
+    if (section.getBoundingClientRect().top > window.innerHeight / 2) {
+      const start = section.closest('[data-record-start]') ?? section;
+      start.scrollIntoView({ block: 'start' });
     }
   }, []);
-  return formRef;
+  return sectionRef;
+}
+
+/**
+ * Consulta inicial do formulário: a da URL; `null` (a mais recente) sem pedido na
+ * URL; vazia quando o pedido não está na lista, para não ligar a evolução a outra.
+ */
+function initialAppointment(
+  appointments: DressingAppointmentOptionDto[],
+  requestedId: string | undefined,
+): string | null {
+  if (!requestedId) return null;
+  return appointments.find((a) => a.id === requestedId)?.id ?? '';
 }
 
 export function EvolutionsSection({
@@ -132,12 +154,15 @@ export function EvolutionsSection({
   const [values, setValues] = useState(EMPTY);
   // `null` = ainda não mexeu: vale a consulta mais recente.
   const [chosenAppointment, setChosenAppointment] = useState<string | null>(
-    () => appointments.find((a) => a.id === openAppointmentId)?.id ?? null,
+    () => initialAppointment(appointments, openAppointmentId),
   );
   const appointmentId = chosenAppointment ?? appointments[0]?.id ?? '';
   // Só nasce escolhida a consulta que veio da URL: o formulário já abre.
-  const [showForm, setShowForm] = useState(chosenAppointment !== null);
-  const formRef = useScrollToOpenedForm(showForm);
+  const [showForm, setShowForm] = useState(Boolean(chosenAppointment));
+  const sectionRef = useScrollToRecordStart(Boolean(openAppointmentId));
+  const requestedMissing =
+    Boolean(openAppointmentId) &&
+    !appointments.some((a) => a.id === openAppointmentId);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -186,7 +211,15 @@ export function EvolutionsSection({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={sectionRef} className="flex flex-col gap-4">
+      {requestedMissing && (
+        <Alert variant="info" data-appointment-missing>
+          <AlertDescription>
+            A consulta não está na lista deste paciente. Registre a evolução
+            pelo botão «+ Nova evolução».
+          </AlertDescription>
+        </Alert>
+      )}
       {/* flex-wrap (#1027): em 360 px o botão descia cortado na borda direita. */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 text-ink-3 text-sm">
@@ -204,9 +237,8 @@ export function EvolutionsSection({
 
       {showForm && (
         <SafeForm
-          ref={formRef}
           onSubmit={handleSubmit}
-          className="flex scroll-mt-4 flex-col gap-3 rounded-lg border border-accent bg-accent-soft/40 p-4"
+          className="flex flex-col gap-3 rounded-lg border border-accent bg-accent-soft/40 p-4"
         >
           {draft.recovered && <DraftRecoveredAlert action="registre" />}
           {formError && <ErrorAlert message={formError} />}

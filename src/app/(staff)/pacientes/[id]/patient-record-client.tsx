@@ -396,13 +396,18 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
     cancelPendingTab,
   } = useDirtyTabGuard(activeTab ?? tab);
 
-  const anamnesis = props.anamnesis?.data ?? null;
+  // Vindo da consulta a ficha abre rolada no formulário (DEV-267): o aviso de
+  // alergias desce para junto dele, uma vez só na página.
+  const [fromAppointment] = useState(Boolean(props.initialAppointmentId));
+  const allergyBanner = (
+    <AllergyBanner allergies={props.anamnesis?.data?.allergies} />
+  );
 
   return (
     <div>
       <PatientHeader patient={patient} canExport={canExport} />
       <QuickRegistrationBanner patient={patient} />
-      <AllergyBanner allergies={anamnesis?.allergies} />
+      {!fromAppointment && allergyBanner}
       <GuardianPanel patient={patient} onChanged={refresh} />
       {can('/api/patients/_/partner-consent') && (
         <PartnerConsentPanel
@@ -412,40 +417,43 @@ export function PatientRecordClient(props: PatientRecordClientProps) {
         />
       )}
 
-      {activeTab === undefined ? (
-        <NoRecordSections loading={identity?.loading ?? false} />
-      ) : (
-        <Tabs
-          value={activeTab}
-          onValueChange={(next) => requestTabChange(next as TabKey, setTab)}
-        >
-          <RecordTabsList
-            tabs={visibleTabs}
-            activeTab={activeTab}
-            blocks={props}
-          />
+      <div data-record-start className="scroll-mt-4">
+        {fromAppointment && allergyBanner}
+        {activeTab === undefined ? (
+          <NoRecordSections loading={identity?.loading ?? false} />
+        ) : (
+          <Tabs
+            value={activeTab}
+            onValueChange={(next) => requestTabChange(next as TabKey, setTab)}
+          >
+            <RecordTabsList
+              tabs={visibleTabs}
+              activeTab={activeTab}
+              blocks={props}
+            />
 
-          <TabsContent value={activeTab}>
-            <Card className="p-5">
-              <RecordTabPanel
-                tab={activeTab}
-                patientId={id}
-                blocks={props}
-                openAppointmentId={openAppointmentId}
-                onChanged={refresh}
-                onEvolutionSaved={() => {
-                  setTab('evolucoes');
-                  refresh();
-                }}
-                onAnamnesisDirtyChange={setAnamnesisDirty}
-                onLabExamsDirtyChange={setLabExamsDirty}
-                onEvolutionsDirtyChange={setEvolutionsDirty}
-                onDressingsDirtyChange={setDressingsDirty}
-              />
-            </Card>
-          </TabsContent>
-        </Tabs>
-      )}
+            <TabsContent value={activeTab}>
+              <Card className="p-5">
+                <RecordTabPanel
+                  tab={activeTab}
+                  patientId={id}
+                  blocks={props}
+                  openAppointmentId={openAppointmentId}
+                  onChanged={refresh}
+                  onEvolutionSaved={() => {
+                    setTab('evolucoes');
+                    refresh();
+                  }}
+                  onAnamnesisDirtyChange={setAnamnesisDirty}
+                  onLabExamsDirtyChange={setLabExamsDirty}
+                  onEvolutionsDirtyChange={setEvolutionsDirty}
+                  onDressingsDirtyChange={setDressingsDirty}
+                />
+              </Card>
+            </TabsContent>
+          </Tabs>
+        )}
+      </div>
 
       <AlertDialog
         open={pendingTab !== null}

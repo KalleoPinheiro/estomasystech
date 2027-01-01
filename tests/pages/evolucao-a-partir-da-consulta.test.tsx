@@ -16,7 +16,7 @@ import {
 } from '@/app/(staff)/pacientes/[id]/patient-record-client';
 import type { UserRole } from '@/domain/auth/user-role';
 import type { Session } from '@/lib/auth/session';
-import type { AppointmentDto, PatientDto } from '@/lib/dto';
+import type { AnamnesisDto, AppointmentDto, PatientDto } from '@/lib/dto';
 import { StaffIdentityProvider } from '@/lib/staff-access';
 import { renderWithToast } from '../support/render-with-toast';
 import { identityFor } from '../support/staff-identity';
@@ -196,11 +196,15 @@ describe('Feature: ficha aberta a partir da consulta (DEV-267)', () => {
       error: null,
     },
   };
-  const renderFicha = (initialAppointmentId?: string) =>
+  const renderFicha = (
+    initialAppointmentId?: string,
+    over: Partial<PatientRecordClientProps> = {},
+  ) =>
     renderWithToast(
       <StaffIdentityProvider initialIdentity={identityFor('profissional')}>
         <PatientRecordClient
           {...props}
+          {...over}
           initialAppointmentId={initialAppointmentId}
         />
       </StaffIdentityProvider>,
@@ -216,16 +220,41 @@ describe('Feature: ficha aberta a partir da consulta (DEV-267)', () => {
     expect(await chosen()).toBe('con-1');
   });
 
-  it.each([undefined, 'de-outro-paciente'])(
-    'Dado consulta %s na URL, Então a aba abre como antes, sem erro',
-    async (id) => {
-      renderFicha(id);
+  it('Dado ficha sem consulta na URL, Então a aba abre como antes', async () => {
+    renderFicha();
 
-      fireEvent.click(
-        await screen.findByRole('button', { name: '+ Nova evolução' }),
-      );
-      expect(await chosen()).toBe('con-2');
-      expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(
+      await screen.findByRole('button', { name: '+ Nova evolução' }),
+    );
+    expect(await chosen()).toBe('con-2');
+    expect(screen.queryByText(/não está na lista deste paciente/)).toBeNull();
+  });
+
+  it('Dado consulta fora da lista, Então explica e não escolhe outra no lugar', async () => {
+    renderFicha('de-outro-paciente');
+
+    expect(
+      await screen.findByText(/não está na lista deste paciente/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '+ Nova evolução' }));
+    expect(await chosen()).toBe('');
+  });
+
+  it.each([
+    [undefined, false],
+    ['con-1', true],
+  ])(
+    'Dado alergia e consulta %s na URL, Então há um só aviso, junto do prontuário = %s',
+    async (id, near) => {
+      renderFicha(id, {
+        anamnesis: {
+          data: { allergies: 'Látex' } as AnamnesisDto,
+          error: null,
+        },
+      });
+
+      const banner = await screen.findByText('Alergias: Látex');
+      expect(banner.closest('[data-record-start]') !== null).toBe(near);
     },
   );
 
@@ -276,20 +305,20 @@ describe('Feature: ficha aberta a partir da consulta (DEV-267)', () => {
     ['abaixo da metade da tela', 700, 1],
     ['já à vista', 100, 0],
   ])(
-    'Dado o formulário %s, Então rola até ele %#',
+    'Dado o prontuário %s, Então rola até o início dele %#',
     async (_caso, top, times) => {
       const scrollIntoView = vi.fn();
       vi.stubGlobal('innerHeight', 800);
-      HTMLFormElement.prototype.scrollIntoView = scrollIntoView;
+      HTMLDivElement.prototype.scrollIntoView = scrollIntoView;
       vi.spyOn(
-        HTMLFormElement.prototype,
+        HTMLDivElement.prototype,
         'getBoundingClientRect',
       ).mockReturnValue({ top } as DOMRect);
       renderFicha('con-1');
       await chosen();
 
       expect(scrollIntoView).toHaveBeenCalledTimes(times);
-      Reflect.deleteProperty(HTMLFormElement.prototype, 'scrollIntoView');
+      Reflect.deleteProperty(HTMLDivElement.prototype, 'scrollIntoView');
     },
   );
 

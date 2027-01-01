@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { expect } from '@playwright/test';
 import {
   apiGet,
+  apiPut,
   changeAppointmentStatus,
 } from '../../../e2e/support/api';
 import { shown } from '../../../e2e/support/patient-name';
@@ -25,6 +26,12 @@ const fluxo: Fluxo = {
     const { fullName } = await apiGet<{ fullName: string }>(
       page.request,
       `/api/patients/${consulta.patientId}`,
+    );
+    // A alergia precisa estar à vista de quem chega pela consulta.
+    await apiPut(
+      page.request,
+      `/api/patients/${consulta.patientId}/anamnesis`,
+      { allergies: 'Látex e adesivo acrílico' },
     );
     const conteudo = page.locator('#conteudo-principal');
     const registrar = conteudo.getByRole('button', {
@@ -51,6 +58,9 @@ const fluxo: Fluxo = {
       await atalho.click();
 
       await expect(conteudo.getByLabel(/^Consulta/)).toHaveValue(consulta.id);
+      await expect(
+        conteudo.getByText('Alergias: Látex e adesivo acrílico'),
+      ).toBeInViewport({ ratio: 1 });
       if (largura < 768) await expect(registrar).toBeInViewport({ ratio: 1 });
       await print('formulario-aberto');
 
@@ -62,6 +72,14 @@ const fluxo: Fluxo = {
         conteudo.getByRole('tab', { name: 'Evoluções (SOAP) (1)' }),
       ).toBeVisible();
       await print('evolucao-registrada');
+
+      await page.goto(
+        `/pacientes/${consulta.patientId}?aba=evolucoes&consulta=fora-da-lista`,
+      );
+      await expect(
+        conteudo.getByText('A consulta não está na lista deste paciente.'),
+      ).toBeVisible();
+      await print('consulta-fora-da-lista');
     } finally {
       await changeAppointmentStatus(page.request, consulta.id, 'cancel');
     }

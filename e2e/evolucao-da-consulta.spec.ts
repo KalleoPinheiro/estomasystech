@@ -1,5 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
-import { apiGet, type AppointmentDto, changeAppointmentStatus, unique } from "./support/api";
+import { apiGet, apiPut, type AppointmentDto, changeAppointmentStatus, unique } from "./support/api";
 import { shown } from "./support/patient-name";
 import { createTodayAppointment, todayInClinic } from "./support/today-appointment";
 
@@ -41,6 +41,9 @@ test.describe("Evolução a partir da consulta (DEV-267)", () => {
     { width: 390, height: 844 },
   ]) {
     test(`da Hoje ao registro em ${viewport.width}px, com o botão sempre ao alcance`, async ({ page }) => {
+      await apiPut(page.request, `/api/patients/${appointment.patientId}/anamnesis`, {
+        allergies: "Látex e adesivo acrílico",
+      });
       await page.setViewportSize(viewport);
       await page.goto("/");
       const main = page.locator("#conteudo-principal");
@@ -48,6 +51,10 @@ test.describe("Evolução a partir da consulta (DEV-267)", () => {
 
       await expect(main.getByLabel(/^Consulta/)).toHaveValue(appointment.id);
       await expect(main.getByLabel(SOAP[0])).toBeInViewport({ ratio: 1 });
+      // Alergia muda a conduta do curativo: à vista junto do formulário, uma vez só na página.
+      const allergies = main.getByText("Alergias: Látex e adesivo acrílico");
+      await expect(allergies).toHaveCount(1);
+      await expect(allergies).toBeInViewport({ ratio: 1 });
       const submit = main.getByRole("button", { name: "Registrar evolução" });
       const nav = page.locator("[data-bottom-nav]");
 
@@ -76,6 +83,15 @@ test.describe("Evolução a partir da consulta (DEV-267)", () => {
       await expect(main.getByRole("button", { name: "+ Nova evolução" })).toBeVisible();
     });
   }
+
+  test("consulta fora da lista: explica em 360px e não escolhe outra", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(`/pacientes/${appointment.patientId}?aba=evolucoes&consulta=inexistente`);
+    const main = page.locator("#conteudo-principal");
+    await expect(main.getByText("A consulta não está na lista deste paciente.")).toBeInViewport({ ratio: 1 });
+    await main.getByRole("button", { name: "+ Nova evolução" }).click();
+    await expect(main.getByLabel(/^Consulta/)).toHaveValue("");
+  });
 
   test("o detalhe da Agenda mostra o profissional e leva à evolução", async ({ page }) => {
     const professionals = await apiGet<{ id: string; fullName: string }[]>(page.request, "/api/options/professionals");
