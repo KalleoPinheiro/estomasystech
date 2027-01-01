@@ -17,18 +17,23 @@ const endMs = (appointment: AppointmentDto) =>
 /**
  * Distribui as consultas de um dia em raias: as que se sobrepõem no tempo ficam
  * lado a lado (conflito visível, em vez de uma esconder a outra); as demais
- * ocupam a coluna inteira. Cancelada não ocupa horário e fica de fora, a menos
- * que o filtro de status a peça (`includeCancelled`, #538).
+ * ocupam a coluna inteira. Cancelada só entra com `includeCancelled` (o filtro
+ * de status a traz) e, no mesmo horário, fica depois da consulta ativa.
  */
 export function layoutDay(
   appointments: AppointmentDto[],
   includeCancelled = false,
 ): PlacedAppointment[] {
-  const active = appointments
+  const shown = appointments
     .filter(
       (appointment) => includeCancelled || appointment.status !== 'cancelled',
     )
-    .sort((a, b) => startMs(a) - startMs(b) || endMs(a) - endMs(b));
+    .sort(
+      (a, b) =>
+        startMs(a) - startMs(b) ||
+        Number(a.status === 'cancelled') - Number(b.status === 'cancelled') ||
+        endMs(a) - endMs(b),
+    );
   const placed: PlacedAppointment[] = [];
   let cluster: PlacedAppointment[] = [];
   let laneEnds: number[] = [];
@@ -43,7 +48,7 @@ export function layoutDay(
     laneEnds = [];
   };
 
-  for (const appointment of active) {
+  for (const appointment of shown) {
     if (cluster.length > 0 && startMs(appointment) >= clusterEnd) {
       closeCluster();
     }

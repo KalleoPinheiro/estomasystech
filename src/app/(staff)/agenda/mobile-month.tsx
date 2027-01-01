@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Card } from '@still-void/ui/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StatusBadge } from '@/components/status-badge';
 import { clinicDayCell, instantDayKey } from '@/lib/clinic-calendar';
 import type { AppointmentDto, ScheduleClosureDto } from '@/lib/dto';
@@ -42,30 +42,42 @@ function groupAppointmentsByDay(
   return byDay;
 }
 
+/** Ponto do dia: destaque só quando há consulta que vai acontecer ou aconteceu. */
+function dayMark(appointments: AppointmentDto[]): {
+  dot: string;
+  label: string;
+} {
+  if (appointments.length === 0) return { dot: 'bg-transparent', label: '' };
+  return appointments.every(({ status }) => status === 'cancelled')
+    ? { dot: 'bg-ink-3', label: ', só com consultas canceladas' }
+    : { dot: 'bg-accent-ink', label: ', com consultas' };
+}
+
 function MobileMonthDayButton({
   day,
   inMonth,
-  hasAppointments,
+  appointments,
   isSelected,
   isToday,
   onSelect,
 }: {
   day: Date;
   inMonth: boolean;
-  hasAppointments: boolean;
+  appointments: AppointmentDto[];
   isSelected: boolean;
   isToday: boolean;
   onSelect: () => void;
 }) {
   const key = dayKey(day);
+  const mark = dayMark(appointments);
   return (
     <Button
       type="button"
       variant="ghost"
       aria-pressed={isSelected}
-      aria-label={`${day.getDate()}${hasAppointments ? ', com consultas' : ''}`}
+      aria-label={`${day.getDate()}${mark.label}`}
       data-day={key}
-      data-has-appointments={hasAppointments || undefined}
+      data-has-appointments={appointments.length > 0 || undefined}
       onClick={onSelect}
       className={`relative h-auto min-h-11 w-full min-w-0 flex-col gap-0.5 p-0 font-medium text-sm ${
         inMonth ? '' : 'text-ink-3'
@@ -78,11 +90,7 @@ function MobileMonthDayButton({
       >
         {day.getDate()}
       </span>
-      <span
-        className={`h-1.5 w-1.5 rounded-full ${
-          hasAppointments ? 'bg-accent-ink' : 'bg-transparent'
-        }`}
-      />
+      <span className={`h-1.5 w-1.5 rounded-full ${mark.dot}`} />
     </Button>
   );
 }
@@ -198,6 +206,17 @@ export function MobileMonth({
   const selectedKey =
     selection.monthKey === monthKey ? selection.day : initialDay(monthDate);
   const todayKey = dayKey(clinicDayCell());
+  // Tocar num dia traz a lista dele para a vista, acima da barra inferior: a
+  // grade do mês sozinha já enche a tela do celular.
+  const [taps, setTaps] = useState(0);
+  const dayListRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (taps === 0) return;
+    dayListRef.current?.scrollIntoView?.({
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  }, [taps]);
 
   const byDay = groupAppointmentsByDay(appointments);
   const homonyms = homonymPatientIds(appointments);
@@ -233,11 +252,12 @@ export function MobileMonth({
                 key={key}
                 day={day}
                 inMonth={day.getMonth() === monthDate.getMonth()}
-                hasAppointments={(byDay.get(key)?.length ?? 0) > 0}
+                appointments={byDay.get(key) ?? []}
                 isSelected={key === selectedKey}
                 isToday={key === todayKey}
                 onSelect={() => {
                   setSelection({ monthKey, day: key });
+                  setTaps((current) => current + 1);
                   onSelectDay?.(day);
                 }}
               />
@@ -246,16 +266,21 @@ export function MobileMonth({
         </div>
       </Card>
 
-      <MobileDaySection
-        selectedDay={selectedDay}
-        dayAppointments={dayAppointments}
-        dayClosures={dayClosures}
-        homonyms={homonyms}
-        bookable={isBookable(selectedDay)}
-        professionalName={professionalName}
-        onBook={onBook}
-        onAppointmentClick={onAppointmentClick}
-      />
+      <div
+        ref={dayListRef}
+        className="scroll-mt-20 scroll-mb-[calc(5rem+env(safe-area-inset-bottom))]"
+      >
+        <MobileDaySection
+          selectedDay={selectedDay}
+          dayAppointments={dayAppointments}
+          dayClosures={dayClosures}
+          homonyms={homonyms}
+          bookable={isBookable(selectedDay)}
+          professionalName={professionalName}
+          onBook={onBook}
+          onAppointmentClick={onAppointmentClick}
+        />
+      </div>
     </div>
   );
 }

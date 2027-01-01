@@ -19,6 +19,7 @@ import {
   isInvalidDay,
   WEEKDAY_LABELS,
 } from './calendar-days';
+import { CANCELLED_LABEL, CancelledTag } from './cancelled-tag';
 import { MobileMonth } from './mobile-month';
 import {
   PENDING_CLOSURE_CLASS,
@@ -83,25 +84,37 @@ function dayCellState(
 function appointmentChipClass(appointment: AppointmentDto, now: Date): string {
   // justify-start: o `.sv-btn` centraliza, e o texto que não cabe sobraria para os
   // dois lados, comendo o começo do horário (DEV-248).
+  // Cancelada em duas linhas: o selo embaixo não toma a largura do nome.
   return `h-auto w-full justify-start rounded border-0 px-1.5 py-0.5 text-left font-normal text-xs ${
-    STATUS_COLORS[appointment.status] ?? 'bg-surface-2'
-  } ${isPendingClosure(appointment, now) ? PENDING_CLOSURE_CLASS : ''}`;
+    appointment.status === 'cancelled' ? 'flex-col items-start gap-0.5 ' : ''
+  }${STATUS_COLORS[appointment.status] ?? 'bg-surface-2'} ${isPendingClosure(appointment, now) ? PENDING_CLOSURE_CLASS : ''}`;
+}
+
+function chipTitle(appointment: AppointmentDto, now: Date): string {
+  const base = `${formatTime(appointment.startsAt)} ${appointment.patientName ?? ''} — ${appointment.procedure}`;
+  if (appointment.status === 'cancelled') return `${base} (${CANCELLED_LABEL})`;
+  return isPendingClosure(appointment, now)
+    ? `${base} (${PENDING_CLOSURE_LABEL})`
+    : base;
 }
 
 function visibleDayAppointments(
   dayAppointments: AppointmentDto[],
   showCancelled: boolean,
 ) {
-  const sorted = [...dayAppointments].sort((a, b) =>
-    a.startsAt.localeCompare(b.startsAt),
-  );
-  // Cancelada não ocupa linha da célula: vai para "+N mais" (#471),
-  // salvo quando o filtro de status a pede (#538).
-  const visible = sorted
-    .filter(
-      (appointment) => showCancelled || appointment.status !== 'cancelled',
-    )
-    .slice(0, MAX_VISIBLE_PER_DAY);
+  const byStart = (a: AppointmentDto, b: AppointmentDto) =>
+    a.startsAt.localeCompare(b.startsAt);
+  const isCancelled = (appointment: AppointmentDto) =>
+    appointment.status === 'cancelled';
+  const sorted = [...dayAppointments].sort(byStart);
+  // A cancelada só ocupa a linha que sobra: nunca empurra uma consulta ativa
+  // para "+N mais" (AGE-FLT-02).
+  const visible = [
+    ...sorted.filter((appointment) => !isCancelled(appointment)),
+    ...(showCancelled ? sorted.filter(isCancelled) : []),
+  ]
+    .slice(0, MAX_VISIBLE_PER_DAY)
+    .sort(byStart);
   return { visible, hiddenCount: sorted.length - visible.length };
 }
 
@@ -120,7 +133,7 @@ interface CalendarGridProps {
    * quando o cliente assume (#551, CLS). Vale mais que `compact`.
    */
   bothLayouts?: boolean;
-  /** Filtro de status pede as canceladas: ocupam linha da célula como as demais (#538). */
+  /** Filtro de status traz as canceladas: entram nas linhas que as ativas deixam (AGE-FLT-02). */
   showCancelled?: boolean;
   onDayClick: (day: Date) => void;
   /** Celular: dia marcado no mês compacto (a visão Dia abre nele, #591). */
@@ -218,7 +231,7 @@ function CalendarDesktop(props: {
                           event.stopPropagation();
                           onAppointmentClick(appointment);
                         }}
-                        title={`${formatTime(appointment.startsAt)} ${appointment.patientName ?? ''} — ${appointment.procedure}${isPendingClosure(appointment, now) ? ` (${PENDING_CLOSURE_LABEL})` : ''}`}
+                        title={chipTitle(appointment, now)}
                         variant="outline"
                         className={appointmentChipClass(appointment, now)}
                       >
@@ -226,6 +239,7 @@ function CalendarDesktop(props: {
                           {formatTime(appointment.startsAt)}{' '}
                           {listPatientName(appointment, homonyms)}
                         </span>
+                        {appointment.status === 'cancelled' && <CancelledTag />}
                       </Button>
                     ))}
                     {hiddenCount > 0 && (

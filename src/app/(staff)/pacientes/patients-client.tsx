@@ -57,7 +57,14 @@ function PatientActiveAction({
     return (
       <ConfirmAction
         trigger={
-          <Button type="button" variant="ghost" size="sm">
+          // Ação rara e de peso menor que Prontuário e Editar: tinta apagada,
+          // sem negrito e afastada das outras duas no celular.
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="ml-auto font-normal text-ink-3 sm:ml-0"
+          >
             Desativar
           </Button>
         }

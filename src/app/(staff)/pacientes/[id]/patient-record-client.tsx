@@ -501,35 +501,78 @@ function RecordTabsList({
   const tabEdges = useScrollEdges(tabListEl);
   const tabMask = scrollFadeMask(tabEdges);
   const counts = tabCounts(blocks);
+  const scrollTabs = (direction: 1 | -1) =>
+    tabListEl?.scrollBy({
+      left: direction * tabListEl.clientWidth * 0.7,
+      behavior: 'smooth',
+    });
   return (
-    <TabsList
-      ref={setTabListEl}
-      aria-label="Seções do prontuário"
-      // Indício de rolagem (#525): borda esmaecida onde há mais abas
-      // escondidas e `scroll-snap` para a rolagem parar numa aba inteira.
-      className="snap-x snap-proximity"
-      style={
-        tabMask ? { maskImage: tabMask, WebkitMaskImage: tabMask } : undefined
-      }
+    <div className="relative flex min-w-0 max-w-full">
+      <TabsList
+        ref={setTabListEl}
+        aria-label="Seções do prontuário"
+        // Indício de rolagem (#525): borda esmaecida onde há mais abas
+        // escondidas e `scroll-snap` para a rolagem parar numa aba inteira.
+        // A folga da rolagem deixa a aba ativa fora de baixo das setas.
+        className="snap-x snap-proximity scroll-px-11"
+        style={
+          tabMask ? { maskImage: tabMask, WebkitMaskImage: tabMask } : undefined
+        }
+      >
+        {tabs.map((item) => (
+          <TabsTrigger
+            key={item.key}
+            value={item.key}
+            data-tab-key={item.key}
+            // shrink-0 (#198): o gatilho da lib é flex-shrink 1 com
+            // nowrap — em 390px os rótulos encolhiam e se sobrepunham em
+            // vez de a lista rolar.
+            className={
+              item.key === 'pacotes'
+                ? 'ml-auto shrink-0 snap-start'
+                : 'shrink-0 snap-start'
+            }
+          >
+            {tabLabel(item, counts)}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {tabEdges.start && (
+        <TabScrollButton side="left" onClick={() => scrollTabs(-1)} />
+      )}
+      {tabEdges.end && (
+        <TabScrollButton side="right" onClick={() => scrollTabs(1)} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Seta na borda que esconde abas: a borda esmaecida sozinha passava
+ * despercebida no celular. Fora da leitura de tela e do Tab porque as setas do
+ * teclado já percorrem as abas e as trazem para a vista.
+ */
+function TabScrollButton({
+  side,
+  onClick,
+}: {
+  side: 'left' | 'right';
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      aria-hidden="true"
+      tabIndex={-1}
+      data-tab-scroll={side}
+      onClick={onClick}
+      className={`absolute inset-y-0 h-auto min-h-0 w-9 min-w-0 rounded-md bg-surface-2 p-0 text-accent-ink ${
+        side === 'left' ? 'left-0' : 'right-0'
+      }`}
     >
-      {tabs.map((item) => (
-        <TabsTrigger
-          key={item.key}
-          value={item.key}
-          data-tab-key={item.key}
-          // shrink-0 (#198): o gatilho da lib é flex-shrink 1 com
-          // nowrap — em 390px os rótulos encolhiam e se sobrepunham em
-          // vez de a lista rolar.
-          className={
-            item.key === 'pacotes'
-              ? 'ml-auto shrink-0 snap-start'
-              : 'shrink-0 snap-start'
-          }
-        >
-          {tabLabel(item, counts)}
-        </TabsTrigger>
-      ))}
-    </TabsList>
+      <Icon name={side === 'left' ? 'chevron-left' : 'chevron-right'} />
+    </Button>
   );
 }
 

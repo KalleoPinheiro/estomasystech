@@ -9,6 +9,7 @@ import type { AppointmentDto, ScheduleClosureDto } from '@/lib/dto';
 import { formatTime } from '@/lib/format';
 import { homonymPatientIds, listPatientName } from '@/lib/patient-name';
 import { dayKey, isInvalidDay, WEEKDAY_LABELS } from './calendar-days';
+import { CANCELLED_LABEL, CancelledTag } from './cancelled-tag';
 import {
   PENDING_CLOSURE_CLASS,
   PENDING_CLOSURE_LABEL,
@@ -90,6 +91,12 @@ function weekDayBanner(
   return null;
 }
 
+/** Situação que o bloco mostra só por cor, dita também no rótulo. */
+function blockNote(appointment: AppointmentDto, pending: boolean): string {
+  if (appointment.status === 'cancelled') return ` (${CANCELLED_LABEL})`;
+  return pending ? ` (${PENDING_CLOSURE_LABEL})` : '';
+}
+
 function WeekAppointmentBlock(props: {
   appointment: AppointmentDto;
   lane: number;
@@ -103,7 +110,12 @@ function WeekAppointmentBlock(props: {
   const span = verticalSpan(appointment.startsAt, appointment.endsAt, range);
   const patient = listPatientName(appointment, homonyms);
   const pending = isPendingClosure(appointment, now);
-  const label = `${formatTime(appointment.startsAt)}–${formatTime(appointment.endsAt)} ${patient} — ${appointment.procedure}${pending ? ` (${PENDING_CLOSURE_LABEL})` : ''}`;
+  const label = `${formatTime(appointment.startsAt)}–${formatTime(appointment.endsAt)} ${patient} — ${appointment.procedure}${blockNote(appointment, pending)}`;
+  const tag = appointment.status === 'cancelled' && (
+    <>
+      <CancelledTag />{' '}
+    </>
+  );
   const density = blockDensity(appointment.startsAt, appointment.endsAt);
   return (
     <Button
@@ -128,10 +140,14 @@ function WeekAppointmentBlock(props: {
             {formatTime(appointment.startsAt)}–{formatTime(appointment.endsAt)}{' '}
             {patient}
           </span>
-          <span className="block w-full truncate">{appointment.procedure}</span>
+          <span className="block w-full truncate">
+            {tag}
+            {appointment.procedure}
+          </span>
         </>
       ) : (
         <span className="block w-full truncate font-medium">
+          {tag}
           {formatTime(appointment.startsAt)} {patient} · {appointment.procedure}
         </span>
       )}

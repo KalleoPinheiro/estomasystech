@@ -12,6 +12,7 @@ import { ErrorAlert } from '@/components/feedback';
 import { Modal } from '@/components/modal';
 import { RecordEvolutionLink } from '@/components/record-evolution-link';
 import { StatusBadge } from '@/components/status-badge';
+import { TimeField } from '@/components/time-field';
 import { WhatsAppReminderButton } from '@/components/whatsapp-reminder-button';
 import {
   type CancellationPolicy,
@@ -28,8 +29,10 @@ import {
   formatTime,
 } from '@/lib/format';
 import { useStaffAccess } from '@/lib/staff-access';
+import { isTime24h } from '@/lib/time-input';
 import { useApiQuery } from '@/lib/use-api-query';
 import { CancelPanel, type CancelRequest, NoShowPanel } from './cancel-panel';
+import { PastTimeNotice } from './past-time-notice';
 
 type AppointmentAction = 'confirm' | 'cancel' | 'no_show' | 'complete';
 
@@ -359,14 +362,10 @@ function ReschedulePanel({
           className="mt-1"
         />
       </label>
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: o `<input>` está dentro do TimeField. */}
       <label className="font-medium text-xs">
         Novo horário
-        <Input
-          type="time"
-          value={newTime}
-          onChange={(e) => onTimeChange(e.target.value)}
-          className="mt-1"
-        />
+        <TimeField value={newTime} onChange={onTimeChange} className="mt-1" />
       </label>
       <Button
         type="button"
@@ -376,6 +375,7 @@ function ReschedulePanel({
       >
         Confirmar remarcação
       </Button>
+      <PastTimeNotice date={newDate} time={newTime} />
     </div>
   );
 }
@@ -426,6 +426,10 @@ export function AppointmentDetail({
 
   const handleReschedule = () =>
     run(async () => {
+      // Aqui não há envio de formulário que valide o campo antes.
+      if (!newDate || !isTime24h(newTime)) {
+        throw new Error('Informe a nova data e a hora no formato HH:mm');
+      }
       const startsAt = clinicInstant(newDate, newTime);
       const endsAt = new Date(startsAt.getTime() + durationMs);
       await onReschedule(startsAt, endsAt);

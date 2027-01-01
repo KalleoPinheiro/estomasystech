@@ -6,6 +6,7 @@ import type { Fluxo } from './tipos';
  * uma linha aqui, no mesmo PR da entrega que ele prova.
  */
 export const FLUXOS = {
+  'agenda-e-celular': () => import('./agenda-e-celular'),
   'cadastro-de-paciente': () => import('./cadastro-de-paciente'),
   'auditoria-por-id-da-conta': () => import('./auditoria-por-id-da-conta'),
   'concluir-pro-bono': () => import('./concluir-pro-bono'),

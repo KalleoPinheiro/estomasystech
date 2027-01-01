@@ -42,6 +42,7 @@ export default async function DashboardPage(props?: {
       <PageHeader
         title="Hoje"
         description={formatDate(new Date().toISOString())}
+        inlineActions
         actions={canSchedule ? <NewAppointmentButton /> : undefined}
       />
 
@@ -86,7 +87,7 @@ function KpiSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+      className="mb-5 grid grid-cols-2 gap-3 sm:mb-8 sm:gap-4 lg:grid-cols-4"
     >
       {['a', 'b', 'c', 'd'].map((key) => (
         <CardSkeleton key={key} />
