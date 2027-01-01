@@ -18,6 +18,7 @@ export function SoloResult({
   children: React.ReactNode;
 }) {
   const month = monthLabelPtBr(period);
+  const invoicesOf = `das faturas de ${month.toLowerCase()}`;
   return (
     <div className="flex flex-col gap-6">
       <section aria-labelledby="resultado-do-mes" data-solo-result>
@@ -26,18 +27,19 @@ export function SoloResult({
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:max-w-2xl">
           <MetricCard
-            label="Você recebeu"
+            label={`Recebido ${invoicesOf}`}
             value={formatCurrency(result.receivedCents)}
             accent="text-success"
-            delta="Pagamentos das faturas emitidas neste mês"
           />
           <MetricCard
-            label="Falta receber"
+            label={`Falta receber ${invoicesOf}`}
             value={formatCurrency(result.receivableCents)}
             accent="text-warning"
-            delta="Faturas emitidas neste mês e ainda não pagas"
           />
         </div>
+        <p className="mt-3 text-ink-3 text-sm">
+          Conta pelo mês em que a fatura foi emitida, não pelo dia do pagamento.
+        </p>
         <Link
           href="/faturamento"
           className="mt-3 inline-flex min-h-11 items-center font-medium text-accent-ink text-sm hover:underline"

@@ -30,8 +30,10 @@ vi.mock('@/app/(staff)/repasses/payout-actions', () => ({
   cancelPayout: vi.fn(),
 }));
 
-const openPayouts = async () =>
-  renderToStaticMarkup(await PayoutsPage()).replace(/\u00a0/g, ' ');
+const openPayouts = async (month?: string) =>
+  renderToStaticMarkup(
+    await PayoutsPage({ searchParams: Promise.resolve({ month }) }),
+  ).replace(/\u00a0/g, ' ');
 
 const signIn = (
   clinicId: string,
@@ -93,12 +95,49 @@ describe('Feature: Repasses para quem atende sozinha (DEV-268)', () => {
     const html = await openPayouts();
 
     expect(html).toContain('Seu resultado em');
-    expect(html).toMatch(/Você recebeu<\/p><p[^>]*>R\$ 120,00/);
-    expect(html).toMatch(/Falta receber<\/p><p[^>]*>R\$ 70,00/);
+    expect(html).toMatch(
+      /Recebido das faturas de [^<]+<\/p><p[^>]*>R\$ 120,00/,
+    );
+    expect(html).toMatch(
+      /Falta receber das faturas de [^<]+<\/p><p[^>]*>R\$ 70,00/,
+    );
     expect(html.indexOf('Seu resultado em')).toBeLessThan(
       html.indexOf('Ver fechamento e histórico de repasses'),
     );
     expect(html).toContain('Repasses registrados');
+  });
+
+  it('Dada a fatura emitida em um mês e paga no seguinte, Quando abre cada mês, Então o valor conta no mês da emissão e a tela diz isso', async () => {
+    const clinicId = 'clinica-virada-268';
+    const { repos, email } = await seedClinic(clinicId, true);
+    const patient = buildPatient();
+    await repos.patients.save(patient);
+    await repos.invoices.save(
+      Invoice.restore({
+        id: '26800000-0000-4000-8000-000000000001',
+        patientId: patient.id,
+        description: 'Curativo',
+        amount: Money.fromCents(15_000),
+        status: 'pending',
+        issuedAt: new Date('2020-12-20T15:00:00.000Z'),
+        paidAt: null,
+        paymentMethod: null,
+      }).markPaid('pix', new Date('2021-01-05T15:00:00.000Z')),
+    );
+    signIn(clinicId, email);
+
+    const issued = await openPayouts('2020-12');
+    const paid = await openPayouts('2021-01');
+
+    expect(issued).toMatch(
+      /Recebido das faturas de dezembro de 2020<\/p><p[^>]*>R\$ 150,00/,
+    );
+    expect(paid).toMatch(
+      /Recebido das faturas de janeiro de 2021<\/p><p[^>]*>R\$ 0,00/,
+    );
+    expect(issued).toContain(
+      'Conta pelo mês em que a fatura foi emitida, não pelo dia do pagamento.',
+    );
   });
 
   it('Dada a profissional sem regra de repasse, Quando abre o quadro, Então ele explica o valor zerado', async () => {
