@@ -230,10 +230,12 @@ function buildPaymentChange(
   balanceCents: number,
   method: PaymentMethod,
   payer: PayerValues | null,
+  paidAt?: string,
 ) {
   const payerFields = payer
     ? { payerName: payer.name, payerCpf: payer.cpf }
     : {};
+  const common = { method, ...payerFields, ...(paidAt ? { paidAt } : {}) };
   // Saldo inteiro = quitar (fluxo histórico); qualquer outro valor vai como
   // parcial e o servidor recusa o que passa do saldo (FIN-RN-02), nunca
   // vira quitação silenciosa (#466).
@@ -244,10 +246,9 @@ function buildPaymentChange(
       ? ({
           action: 'pay_partial',
           amountCents,
-          method,
-          ...payerFields,
+          ...common,
         } as const)
-      : ({ action: 'pay', method, ...payerFields } as const),
+      : ({ action: 'pay', ...common } as const),
   };
 }
 
@@ -313,12 +314,14 @@ export function InvoicesList({
     amountCents: number,
     method: string,
     payer: PayerValues | null,
+    paidAt?: string,
   ) => {
     const { partial, change } = buildPaymentChange(
       amountCents,
       invoice.balanceCents,
       method as PaymentMethod,
       payer,
+      paidAt,
     );
     try {
       await unwrapAction(updateInvoice({ id: invoice.id, change }));
@@ -396,8 +399,8 @@ export function InvoicesList({
         <Modal title="Registrar pagamento" onClose={() => setPaying(null)}>
           <PaymentForm
             invoice={paying}
-            onPay={(amountCents, method, payer) =>
-              handlePay(paying, amountCents, method, payer)
+            onPay={(amountCents, method, payer, paidAt) =>
+              handlePay(paying, amountCents, method, payer, paidAt)
             }
           />
         </Modal>

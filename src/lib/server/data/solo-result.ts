@@ -1,4 +1,6 @@
 import 'server-only';
+import { GetReceivedPayments } from '@/application/billing/get-received-payments';
+import { startOfZonedMonth } from '@/domain/shared/time-zone';
 import { getRepositories } from '@/infrastructure/container';
 import type { Session } from '@/lib/auth/session';
 import { resolveSessionProfessionalId } from '@/lib/auth/session-professional';
@@ -32,4 +34,21 @@ export async function getSoloResultFor(
     receivedCents: billing.paidCents,
     receivableCents: billing.pendingCents,
   };
+}
+
+/**
+ * Recebido pelo dia do pagamento no mês `AAAA-MM` do fuso da clínica (DEV-272),
+ * em centavos. A tela só o pede depois que
+ * `getSoloResultFor` confirmou quem pode ver.
+ */
+export async function getReceivedInMonthFor(
+  session: Session,
+  period: string,
+): Promise<number> {
+  const [year, month] = period.split('-').map(Number);
+  const { invoices } = await getRepositories(sessionScope(session));
+  return new GetReceivedPayments(invoices).execute({
+    from: startOfZonedMonth(year, month),
+    to: startOfZonedMonth(year, month + 1),
+  });
 }

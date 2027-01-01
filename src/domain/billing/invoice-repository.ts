@@ -35,4 +35,9 @@ export interface InvoiceRepository {
   findAll(filter?: InvoiceFilter, page?: InvoicePage): Promise<Invoice[]>;
   /** Agregação no banco — totais corretos independentemente do volume de faturas. */
   summarize(filter?: InvoiceFilter): Promise<InvoiceSummary>;
+  /**
+   * Centavos recebidos com data de pagamento em `[from, to)`, qualquer que seja
+   * o mês da fatura (DEV-272). Fatura cancelada não conta, como em `summarize`.
+   */
+  sumPaymentsReceived(period: { from: Date; to: Date }): Promise<number>;
 }
