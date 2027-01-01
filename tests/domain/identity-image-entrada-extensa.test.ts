@@ -92,3 +92,45 @@ describe('Feature: o prólogo do SVG continua valendo como antes (DEV-260)', () 
     expect(() => detectIdentityImage(text(source))).toThrow(ValidationError);
   });
 });
+
+describe('Feature: a folha de <style> é conferida inteira, mesmo dividida em trechos (DEV-260)', () => {
+  const style = (css: string) =>
+    sanitizeSvg(`<svg><style>${css}</style></svg>`);
+
+  it('Dado comentário CSS em volta dos limites do CDATA, Quando sanitizar, Então mantém só as regras', () => {
+    expect(style('/*<![CDATA[*/ .a{fill:red} /*]]>*/')).toContain(
+      '<style>.a{fill:red}</style>',
+    );
+  });
+
+  it('Dado url() de fragmento dividido entre texto e CDATA, Quando sanitizar, Então aceita', () => {
+    expect(style('.a{fill:url(<![CDATA[#g)]]>}')).toContain(
+      '<style>.a{fill:url(#g)}</style>',
+    );
+  });
+
+  it('Dado elemento entre dois trechos, Quando sanitizar, Então junta as regras e mantém o elemento', () => {
+    expect(style('.a{fill:red}<g id="k"/>.b{fill:blue}')).toContain(
+      '<style>.a{fill:red}.b{fill:blue}<g id="k"/></style>',
+    );
+  });
+
+  it.each([
+    ['CDATA no meio do nome', '.a{fill:u<![CDATA[rl(https://x.test/a)]]>}'],
+    ['elemento no meio do nome', '.a{fill:u<g/>rl(https://x.test/a)}'],
+    ['comentário no meio do nome', '.a{fill:u/**/rl(https://x.test/a)}'],
+  ])(
+    'Dado url externa dividida por %s, Quando sanitizar, Então recusa',
+    (_nome, css) => {
+      expect(() => style(css)).toThrow(
+        'SVG não aceito: referência externa em url()',
+      );
+    },
+  );
+
+  it('Dado @ dentro de comentário CSS, Quando sanitizar, Então recusa como antes', () => {
+    expect(() => style('/* @import */.a{fill:red}')).toThrow(
+      'SVG não aceito: <style> com at-rule',
+    );
+  });
+});

@@ -246,12 +246,17 @@ function sanitizeStyleAttribute(value: string): string {
   return kept.join(';');
 }
 
-/** CSS de `<style>`: sem at-rule, sem URL externa, sem escape. Rejeita em vez de remendar. */
+/**
+ * CSS de `<style>`: sem at-rule, sem URL externa, sem escape. Rejeita em vez de
+ * remendar. Recebe a folha inteira e confere também o texto que será gravado.
+ */
 function sanitizeStyleElement(css: string): string {
   if (/@/.test(css)) reject('<style> com at-rule (@import, @font-face)');
   assertSafeValue(css);
   // Comentário sem fechamento vai até o fim, como no CSS.
-  return css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, '').trim();
+  const clean = css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, '').trim();
+  assertSafeValue(clean);
+  return clean;
 }
 
 interface ParsedElement {
@@ -454,12 +459,26 @@ function renderElement(element: ParsedElement): string {
   const open = attributes
     .map(([name, value]) => ` ${name}="${escapeAttribute(value)}"`)
     .join('');
-  const body = element.children
-    .map((child) => renderChild(element, child))
-    .join('');
+  const body = renderBody(element);
   return body
     ? `<${element.name}${open}>${body}</${element.name}>`
     : `<${element.name}${open}/>`;
+}
+
+function renderBody(element: ParsedElement): string {
+  if (element.name === 'style') return renderStyleBody(element);
+  return element.children.map((child) => renderChild(element, child)).join('');
+}
+
+/** O navegador lê texto e CDATA do `<style>` como uma folha só: junta antes de conferir. */
+function renderStyleBody(element: ParsedElement): string {
+  let css = '';
+  let elements = '';
+  for (const child of element.children) {
+    if (typeof child === 'string') css += child;
+    else elements += renderElement(child);
+  }
+  return escapeText(sanitizeStyleElement(css)) + elements;
 }
 
 function renderChild(
@@ -467,9 +486,7 @@ function renderChild(
   child: ParsedElement | string,
 ): string {
   if (typeof child !== 'string') return renderElement(child);
-  if (!TEXT_ELEMENTS.has(parent.name)) return '';
-  if (parent.name === 'style') return escapeText(sanitizeStyleElement(child));
-  return escapeText(child);
+  return TEXT_ELEMENTS.has(parent.name) ? escapeText(child) : '';
 }
 
 /** Devolve o SVG limpo e reconstruído; lança `ValidationError` se houver conteúdo ativo. */
