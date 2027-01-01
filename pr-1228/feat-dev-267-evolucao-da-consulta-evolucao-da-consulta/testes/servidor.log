@@ -1,0 +1,21 @@
+
+> estomasystech@0.19.1 start
+> next start
+
+▲ Next.js 16.5.2
+- Local:         http://localhost:3000
+- Network:       http://192.0.2.2:3000
+✓ Ready in 90ms
+✓ Running next.config.ts took 60ms
+⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+{"time":"2027-01-01T21:16:03.890Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta d921788d-f1c8-45d9-ba90-f884a5a23bae)","requestId":"ea1b7462-c829-476f-adc8-410306b921e4","error":{"name":"TypeError","message":"fetch failed","stack":"    at node:internal/deps/undici/undici:15503:13\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async d.send (/home/user/estomasystech/.next/server/chunks/_1mtdd0vzdilt_._.js:1:111373)\n    at async Object.deliver (/home/user/estomasystech/.next/server/chunks/src_application_auth_auth-token-flow_ts_01xzbo_bgts6u._.js:1:1958)\n    at async Object.issueAndTryDeliver (/home/user/estomasystech/.next/server/chunks/src_application_auth_auth-token-flow_ts_01xzbo_bgts6u._.js:1:1394)\n    at async /home/user/estomasystech/.next/server/chunks/_101fh19bu51qa._.js:1:7536\n    at async /home/user/estomasystech/.next/server/chunks/_0-2mif3rncu77._.js:55:29383\n    at async r5.renderToResponse (/home/user/estomasystech/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/home/user/estomasystech/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:20226)\n    at async _ (/home/user/estomasystech/.next/server/chunks/_101fh19bu51qa._.js:1:3156)","cause":{"name":"Error","message":"getaddrinfo ENOTFOUND api.resend.com","stack":"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26)\n    at GetAddrInfoReqWrap.callbackTrampoline (node:internal/async_hooks:130:17)","code":"ENOTFOUND"}}}
+{"time":"2027-01-01T21:16:06.089Z","level":"info","msg":"web-vital","requestId":"f4861546-cb20-439d-a37b-712012a3801c","metric":"FCP","value":248,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-01T21:16:06.089Z","level":"info","msg":"web-vital","requestId":"f4861546-cb20-439d-a37b-712012a3801c","metric":"TTFB","value":143.9,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-01T21:16:06.089Z","level":"info","msg":"web-vital","requestId":"f4861546-cb20-439d-a37b-712012a3801c","metric":"LCP","value":248,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-01T21:16:06.094Z","level":"info","msg":"web-vital","requestId":"0c844133-8196-4007-b6b9-7abcf8c41b3b","metric":"INP","value":24,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-01T21:16:06.094Z","level":"info","msg":"web-vital","requestId":"0c844133-8196-4007-b6b9-7abcf8c41b3b","metric":"CLS","value":0,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-01T21:16:08.977Z","level":"info","msg":"web-vital","requestId":"c375edc9-483d-4df9-a277-c42a16429a81","metric":"FCP","value":108,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-01T21:16:08.977Z","level":"info","msg":"web-vital","requestId":"c375edc9-483d-4df9-a277-c42a16429a81","metric":"TTFB","value":21.5,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-01T21:16:08.977Z","level":"info","msg":"web-vital","requestId":"c375edc9-483d-4df9-a277-c42a16429a81","metric":"LCP","value":108,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-01T21:16:08.980Z","level":"info","msg":"web-vital","requestId":"3faef799-0476-49fb-85b9-94c0711dc591","metric":"INP","value":32,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-01T21:16:08.981Z","level":"info","msg":"web-vital","requestId":"3faef799-0476-49fb-85b9-94c0711dc591","metric":"CLS","value":0,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}

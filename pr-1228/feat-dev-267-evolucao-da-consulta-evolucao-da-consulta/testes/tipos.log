@@ -1,0 +1,8 @@
+$ npm run typecheck
+
+
+> estomasystech@0.19.1 typecheck
+> tsc --noEmit
+
+
+exit 0
