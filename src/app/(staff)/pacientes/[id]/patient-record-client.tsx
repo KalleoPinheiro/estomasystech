@@ -567,7 +567,7 @@ function TabScrollButton({
       tabIndex={-1}
       data-tab-scroll={side}
       onClick={onClick}
-      className={`absolute inset-y-0 h-auto min-h-0 w-9 min-w-0 rounded-md bg-surface-2 p-0 text-accent-ink ${
+      className={`absolute inset-y-0 h-auto min-h-0 w-11 min-w-0 rounded-md bg-surface-2 p-0 text-accent-ink ${
         side === 'left' ? 'left-0' : 'right-0'
       }`}
     >

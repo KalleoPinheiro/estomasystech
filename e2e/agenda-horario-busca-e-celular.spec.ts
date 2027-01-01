@@ -165,7 +165,7 @@ test.describe("telas do celular (DEV-269)", () => {
     const remove = group.getByRole("button", { name: "Desativar" });
     const edit = group.getByRole("button", { name: "Editar" });
     await expect(remove).toBeVisible();
-    const [removeStyle, editStyle] = [await style(remove), await style(edit)];
+    const [removeStyle, editStyle] = [await style(remove.getByText("Desativar")), await style(edit)];
     expect(removeStyle.weight).toBeLessThan(editStyle.weight);
     expect(removeStyle.color).not.toBe(editStyle.color);
 

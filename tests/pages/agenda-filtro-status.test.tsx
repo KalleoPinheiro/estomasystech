@@ -94,7 +94,7 @@ const dto = (status: string): AppointmentDto => ({
 });
 
 describe('Feature: Filtro de status na página da agenda (#538)', () => {
-  it('AGE-FLT-02/03: Dada a agenda sem parâmetro, Quando abrir, Então pede ao servidor o padrão sem canceladas', async () => {
+  it('AGE-FLT-02/03: Dada a agenda sem parâmetro, Quando abrir, Então pede ao servidor o padrão com canceladas', async () => {
     await renderAgenda();
 
     await screen.findByRole('button', { name: 'Agendada, 3 consultas' });
@@ -102,11 +102,12 @@ describe('Feature: Filtro de status na página da agenda (#538)', () => {
       'scheduled',
       'confirmed',
       'completed',
+      'cancelled',
       'no_show',
     ]);
     expect(
       screen.getByRole('button', { name: 'Cancelada, 4 consultas' }),
-    ).toHaveAttribute('aria-pressed', 'false');
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('AGE-FLT-04: Dado ?status=completed, Quando abrir, Então só Concluída marcada e enviada ao servidor', async () => {
@@ -125,9 +126,11 @@ describe('Feature: Filtro de status na página da agenda (#538)', () => {
     await click(screen.getByRole('button', { name: 'Agendada, 3 consultas' }));
     await click(screen.getByRole('button', { name: 'Concluída, 0 consultas' }));
 
-    expect(agenda.replaced.at(-1)).toBe('/agenda?status=confirmed%2Cno_show');
+    expect(agenda.replaced.at(-1)).toBe(
+      '/agenda?status=confirmed%2Ccancelled%2Cno_show',
+    );
     await waitFor(() =>
-      expect(lastStatuses()).toEqual(['confirmed', 'no_show']),
+      expect(lastStatuses()).toEqual(['confirmed', 'cancelled', 'no_show']),
     );
     expect(
       screen.getByRole('button', { name: 'Agendada, 3 consultas' }),
@@ -236,7 +239,7 @@ describe('Feature: A URL é a única fonte do filtro de status (#538)', () => {
     );
     expect(
       screen.getByRole('button', { name: 'Cancelada, 4 consultas' }),
-    ).toHaveAttribute('aria-pressed', 'false');
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('Dado o padrão, Quando o roteador navega para ?status=no_show, Então só Faltou fica marcada', async () => {

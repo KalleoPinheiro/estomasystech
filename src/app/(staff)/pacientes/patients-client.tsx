@@ -63,9 +63,9 @@ function PatientActiveAction({
             type="button"
             variant="ghost"
             size="sm"
-            className="ml-auto font-normal text-ink-3 sm:ml-0"
+            className="ml-auto sm:ml-0"
           >
-            Desativar
+            <span className="font-normal text-ink-3">Desativar</span>
           </Button>
         }
         title="Desativar paciente?"
