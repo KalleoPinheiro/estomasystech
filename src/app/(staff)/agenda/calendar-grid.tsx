@@ -235,7 +235,7 @@ function CalendarDesktop(props: {
                         variant="outline"
                         className={appointmentChipClass(appointment, now)}
                       >
-                        <span className="min-w-0 truncate">
+                        <span className="min-w-0 max-w-full truncate">
                           {formatTime(appointment.startsAt)}{' '}
                           {listPatientName(appointment, homonyms)}
                         </span>

@@ -93,6 +93,9 @@ test.describe("agenda: horário, busca e cancelada (DEV-269)", () => {
       } else {
         const chip = page.getByRole("button", { name: `14:00 ${shown(patient.fullName)}`, exact: true });
         await expect(chip.locator("[data-cancelled-tag]")).toBeVisible();
+        // O nome longo corta dentro do bloco, sem invadir o dia seguinte.
+        const [name, block] = [await boxOf(chip.locator("span").first()), await boxOf(chip)];
+        expect(name.x + name.width).toBeLessThanOrEqual(block.x + block.width);
       }
     });
   }
