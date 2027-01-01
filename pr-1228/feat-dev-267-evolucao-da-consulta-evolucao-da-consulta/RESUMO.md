@@ -2,16 +2,16 @@
 ## Evidência (skill verify): ✅ APROVADO
 
 **Fluxo:** Registrar a evolução a partir da consulta do dia  
-**Commit:** `0ad98bb677b4` na `feat/dev-267-evolucao-da-consulta`, em 01/01/2027, 18:20:30  
+**Commit:** `d0db3205aaf6` na `feat/dev-267-evolucao-da-consulta`, em 01/01/2027, 18:33:39  
 **Dados:** sintéticos, banco em memória criado só para esta execução (nenhum dado real de paciente).
 
 ### Testes
 
 | | Verificação | Comando | Tempo | Saída |
 | --- | --- | --- | --- | --- |
-| ✅ | Tipos | `npm run typecheck` | 10 s | [log](testes/tipos.log) |
+| ✅ | Tipos | `npm run typecheck` | 9 s | [log](testes/tipos.log) |
 | ✅ | Lint | `npm run lint` | 2 s | [log](testes/lint.log) |
-| ✅ | Testes do que mudou | `npx vitest run --changed origin/main` | 26 s | [log](testes/testes-do-que-mudou.log) |
+| ✅ | Testes do que mudou | `npx vitest run --changed origin/main` | 30 s | [log](testes/testes-do-que-mudou.log) |
 | ✅ | Integridade dos testes (regra 8) | `npm run check:testes` | 1 s | [log](testes/integridade-dos-testes-regra-8.log) |
 
 ### Telas
