@@ -133,13 +133,29 @@ jobs:
       # A mesma suíte que o PR roda contra o build de produção (gate-pr.yml, e2e-prod), inteira e nos MESMOS 3 shards,
       # um depois do outro: cada shard sobe o próprio servidor com banco PGlite novo. Sem shard, o banco acumula os
       # dados de ~500 testes e quatro deles falham por colisão (CPF repetido, lista longa), não por defeito.
+      # O Playwright apaga a saída anterior ao começar: cada shard guarda a sua antes do próximo (DEV-266).
       - name: E2E completo contra o build de produção
+        id: e2e
         run: |
           falhou=0
           for shard in 1 2 3; do
             npx playwright test -c playwright.prod.config.ts --shard="${shard}/3" || falhou=1
+            mkdir -p "e2e-release/shard-${shard}"
+            for saida in playwright-report test-results; do
+              [ ! -d "$saida" ] || mv "$saida" "e2e-release/shard-${shard}/"
+            done
           done
           exit "$falhou"
+
+      # Trace, captura e relatório do teste que falhou, como no PR (gate-pr.yml). Só dados sintéticos.
+      - name: Guardar o relatório e o trace do E2E que falhou
+        if: ${{ failure() && steps.e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-release
+          path: e2e-release/
+          if-no-files-found: warn
+          retention-days: 7
 
       # ADR-113: o postmortem da v0.9.1 (código novo, banco velho). Banco da tag anterior -> migração pelo caminho
       # real (detectar, simular, aplicar, repetir) -> hashes iguais aos do drizzle-orm. Sem segredo, sem produção.

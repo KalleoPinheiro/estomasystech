@@ -692,6 +692,7 @@ fumaça reprovar. **Preparo único do dono, antes do próximo disparo** (sem ele
 
 | Sintoma no run | O que significa | O que fazer |
 | --- | --- | --- |
+| Falha em *E2E completo contra o build de produção* | Um teste de tela reprovou contra o build de produção | Nada foi alterado. Baixe o artefato `e2e-release` do run (7 dias; relatório, captura e trace por shard) e abra o trace com `npx playwright show-trace <arquivo>.zip`. Não redispare sem ler a causa |
 | Falha em *Exigir a chave de migração* ou *Detectar migrações pendentes* | O preparo acima não foi feito, ou o ssh não entrou | Nada foi alterado em produção. Refaça o preparo e dispare de novo |
 | Falha em *Verificar a integridade da produção* | Uma conferência deu `FALHA` (a anotação diz qual e a contagem), **ou** o VPS tem o `ci-migrate.sh` antigo | Nada foi alterado. Cifra pendente (`sem indice cego`, `nascimento`, `em claro`): `npm run data:reencrypt` pelo dono (§ 3) e dispare de novo. `ci-migrate.sh` antigo: reinstale (passo 2, linha do `install`). RLS ou papel: não publique; abra incidente |
 | Falha em *Conferir que o rollback é possível* | Token do Coolify sem `write`, **ou** Auto Deploy ligado no app (a anotação diz qual) | Nada foi alterado. Sem `write`: dê a habilidade ao token. Com Auto Deploy ligado: desligue no app do Coolify (passo 8). Depois dispare de novo |
