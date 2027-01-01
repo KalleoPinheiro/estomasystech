@@ -156,6 +156,10 @@ export class UserAccount {
     return new UserAccount({ ...this.state, avatarKey });
   }
 
+  get anonymizedAt(): Date | null {
+    return this.state.anonymizedAt ?? null;
+  }
+
   get isAnonymized(): boolean {
     return (this.state.anonymizedAt ?? null) !== null;
   }

@@ -66,6 +66,7 @@ function snapshot(account: UserAccount) {
     createdAt: account.createdAt,
     sessionVersion: account.sessionVersion,
     avatarKey: account.avatarKey,
+    anonymizedAt: account.anonymizedAt,
   };
 }
 

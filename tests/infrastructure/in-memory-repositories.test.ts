@@ -160,6 +160,36 @@ describe('Feature: Doubles em memória de infraestrutura', () => {
       expect(await repo.findByEmail('nao@existe.com')).toBeNull();
     });
 
+    it('Dado ids de contas, Quando buscar os e-mails, Então devolve só as ativas que existem (anonimizada fica de fora)', async () => {
+      const repo = new InMemoryUserAccountRepository();
+      const ana = makeAccount('ana-ids@example.com');
+      await repo.save(ana);
+      const anonimizada = UserAccount.restore({
+        id: 'conta-anonimizada',
+        email: 'antiga@example.com',
+        passwordHash: 'scrypt$1$salt$hash',
+        role: 'company_admin',
+        clinicId: 'legacy-clinic',
+        professionalId: null,
+        patientId: null,
+        partnerId: null,
+        guardianId: null,
+        active: false,
+        createdAt: new Date(0),
+        anonymizedAt: new Date(0),
+      } as Parameters<typeof UserAccount.restore>[0]);
+      await repo.save(anonimizada);
+
+      const emails = await repo.findEmailsByIds([
+        ana.id,
+        'conta-anonimizada',
+        'nao-existe',
+      ]);
+
+      expect([...emails.entries()]).toEqual([[ana.id, 'ana-ids@example.com']]);
+      expect((await repo.findEmailsByIds([])).size).toBe(0);
+    });
+
     it('Dado hash vigente, Quando upgradePasswordHash, Então troca o hash sem mexer na session_version; hash já trocado, Então não sobrescreve (#208)', async () => {
       const repo = new InMemoryUserAccountRepository();
       const account = makeAccount('upgrade@example.com');
