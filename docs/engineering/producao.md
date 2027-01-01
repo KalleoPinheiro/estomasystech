@@ -3,7 +3,7 @@ title: "Runbook de produção"
 status: living
 audience: [dev, ops, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-11-16
+last_reviewed: 2026-12-31
 ---
 
 # Runbook de produção
@@ -15,34 +15,69 @@ Hetzner**, **uma réplica**, Traefik do Coolify na frente terminando TLS, fotos 
 Desenvolvimento local fica em [`onboarding.md`](onboarding.md); erros conhecidos, em
 [`troubleshooting.md`](troubleshooting.md).
 
-## 0. Estado atual da produção (2026-10-18)
+## 0. Estado atual da produção (2026-12-31)
 
 Fonte da verdade do que **está rodando**; o resto do runbook diz como montar e operar. O formato
 `docker compose` das seções 2 e 5 continua suportado no repositório, mas **não é o que roda**.
 
-| Peça | Como está |
-| --- | --- |
-| URL | `https://estomasystech.kalleopinheiro.com.br` (DNS no Registro.br, sem curinga) |
-| Servidor | Hetzner `ubuntu-8gb-fsn1-1` (Alemanha), Ubuntu 26.04 LTS, 8 GB de RAM, 4 GB de swap |
-| Orquestração | Coolify (2FA, registro fechado), GitHub App ligado ao repositório. Backup agendado do banco pelo Coolify **desligado** em 2026-10-18 (era em claro; o cifrado do § 5 o substitui) |
-| Proxy | Traefik do Coolify, único na borda ([ADR-036](../adr/036-traefik-do-coolify-como-unico-proxy-de-entrada.md)); middlewares `rate-limit-app`, `rate-limit-strict` e `security-headers` (`@file`, sem CSP: o app usa nonce) |
-| Versão em produção | `v0.1.0` = commit `1aa5b27` (`docs(producao): avisos por e-mail do GlitchTip pelo Resend`, #399), deploy manual de 2026-10-19 (conferido no *Deployments* do Coolify em 2026-10-24). É a tag-base do lote da v0.2.0 (`release:prepare` lista só as migrações depois dela) e o alvo do *Redeploy* de rollback (§ 3.1) |
-| App | Recurso "Dockerfile" (porta 3000), **deploy manual** (sem deploy automático por push); heap do build no `Dockerfile` ([#383](https://github.com/KalleoPinheiro/estomasystech/pull/383)) |
-| Banco | PostgreSQL 18 (`postgres:18-alpine`) gerenciado pelo Coolify, privado (sem porta pública). Backup **cifrado** (`age`) do banco e das fotos às 02:00 de São Paulo para o R2 na UE (§ 5, desde 2026-10-18). Compose, CI e smoke rodam no mesmo major ([ADR-037](../adr/037-postgres-18-em-producao-e-alinhamento-do-dev.md)); os testes de unidade usam PGlite |
-| Variáveis | 11 só de runtime (a 11ª, `BLIND_INDEX_PEPPER`, entra na v0.7.0, #734): `APP_URL`, `TRUSTED_PROXY_HOPS=1`, `AUTH_SECRET`, `DATA_ENCRYPTION_KEY`, `BLIND_INDEX_PEPPER`, `CRON_SECRET`, `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `ALERT_EMAIL_TO`, `GLITCHTIP_DSN` (desde 2026-10-19). `ESTOMASYSTECH_BOOTSTRAP_TOKEN` foi **removido** depois do bootstrap. `BLIND_INDEX_PEPPER` (≥ 32 caracteres, gere com `openssl rand -base64 32`) é obrigatória: sem ela o app não sobe; na rotação o valor antigo vai para `BLIND_INDEX_PEPPER_PREVIOUS` (§ 6) |
-| Fotos | volume do Coolify em `/app/uploads` (uma réplica) |
-| Migrações | aplicadas no boot, com advisory lock; `/api/health/ready` responde `200` ([#384](https://github.com/KalleoPinheiro/estomasystech/pull/384)) |
-| Jobs | Scheduled Tasks do Coolify, não crontab do host (§ 7) |
-| Monitoramento | UptimeRobot em `/api/health/ready`, no painel do Coolify e no SSH; alertas do app por e-mail (§ 9) |
-| GlitchTip | serviço de um clique do Coolify (6.0), **ligado em 2026-10-19**: sem domínio, interface só por túnel SSH (`127.0.0.1:8001` no host), retenção de 30 dias, cadastro aberto desligado. Organização `estomasystech`, projeto `estomasystech-app` (§ 9.5) |
-| Dados | Super Admin criado pelo bootstrap; existe só a "Clínica legada" da migração, a renomear quando a clínica real for cadastrada |
-| Backup cifrado | `systemd` timer do host (`estomasystech-backup.timer`), scripts em `/opt/estomasystech-backup`, configuração em `/etc/estomasystech`, alerta de falha por `msmtp` (Resend). Roteiro: [`backup-passo-a-passo.md`](backup-passo-a-passo.md) |
-| Não existe em produção | `docker-compose.glitchtip.yml` (o GlitchTip roda como serviço do Coolify), `/etc/cron.d`, `/opt/estomasystech`, Caddy, `docker-compose.prod.yml` |
+A coluna **De onde vem** separa o que uma máquina conferiu do que foi informado ou é registro antigo. Ao atualizar uma
+linha, atualize também a origem. *Integridade* é o passo *Verificar a integridade da produção* do *Release deploy*.
 
-Pendências de go-live: [#381](https://github.com/KalleoPinheiro/estomasystech/issues/381) (operação,
-segurança adiada e rotina mensal) e [#376](https://github.com/KalleoPinheiro/estomasystech/issues/376)
-(jurídico, art. 33). O backup cifrado do banco e das fotos já roda (§ 5). **Paciente real só depois
-do** art. 33 para Resend e Google e da revisão jurídica dos textos.
+| Peça | Como está | De onde vem |
+| --- | --- | --- |
+| URL | `https://estomasystech.kalleopinheiro.com.br` (DNS no Registro.br, sem curinga) | fumaça, 2026-12-30 |
+| Versão em produção | **`v0.18.2`** = commit `ae18084c`, publicada em 2026-12-30 pelo *Release deploy* | run [52727521590](https://github.com/KalleoPinheiro/estomasystech/actions/runs/52727521590) |
+| Na `main`, sem publicar | **`v0.19.0`**, sem migração, rollback `redeploy` para `ae18084c`. A publicação de 2026-12-31 parou no backup, antes de migrar ou trocar a imagem (§ 0.1) | run [53041496150](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53041496150) |
+| Como se publica | workflow *Release deploy* com um clique do dono no *Environment* `producao` (§ 3.1). Auto Deploy do Coolify **desligado** | preflight do run da v0.18.2 |
+| Servidor | Hetzner `ubuntu-8gb-fsn1-1` (Alemanha), Ubuntu 26.04 LTS, 8 GB de RAM, 4 GB de swap | registro de 2026-10-18 |
+| Firewall | **Cloud Firewall da Hetzner** `firewall-1`: entrada só em 22, 80 e 443. O `ufw` do servidor está **inativo**, de propósito: porta publicada pelo Docker passa por fora dele (§ 2) | dono, 2026-12-31 |
+| Orquestração | Coolify (2FA, registro fechado), GitHub App ligado ao repositório | registro de 2026-10-18 |
+| Proxy | Traefik do Coolify, único na borda ([ADR-036](../adr/036-traefik-do-coolify-como-unico-proxy-de-entrada.md)); middlewares `rate-limit-app`, `rate-limit-strict` e `security-headers` (`@file`, sem CSP: o app usa nonce) | registro de 2026-10-18; TLS, HSTS e CSP na fumaça de 2026-12-30 |
+| App | recurso "Dockerfile" (porta 3000), **uma réplica**; heap do build no `Dockerfile` | registro de 2026-10-18 |
+| Banco | PostgreSQL 18 (`postgres:18-alpine`) gerenciado pelo Coolify, sem porta pública ([ADR-037](../adr/037-postgres-18-em-producao-e-alinhamento-do-dev.md)) | registro de 2026-10-18 |
+| Papéis do banco | o app conecta como `estomasystech_login` (sem superusuário e sem `BYPASSRLS`); login, plataforma e jobs usam `estomasystech_sistema` (`BYPASSRLS`); o dono `estomasystech` só migra e faz backup (§ 4.1 a 4.7) | atributos: integridade, 2026-12-30; papel em uso pelo app: [incidente de 2026-11-17](incidentes/2026-11-17-release-v0-9-1-banco-velho.md) |
+| Isolamento por clínica | RLS com `FORCE` nas 51 tabelas com política; nenhuma tabela com RLS sem política | integridade, 2026-12-30 |
+| Cifra | 0 e-mails de login, nomes, telefones, CPFs e nascimentos em claro; 0 sem índice cego | integridade, 2026-12-30 |
+| Migrações | 111 aplicadas, a última é a `0110`. O boot **não migra** (`ESTOMASYSTECH_MIGRATE_ON_BOOT=false`): quem migra é o *Release deploy*, com o dono do banco, antes de trocar a imagem (§ 4.9, [ADR-113](../adr/113-release-deploy-migra-antes-e-reverte-a-imagem.md)) | run da v0.18.2 (`SEM_PENDENCIAS`) |
+| Variáveis | 13, só de runtime: `APP_URL`, `TRUSTED_PROXY_HOPS=1`, `AUTH_SECRET`, `DATA_ENCRYPTION_KEY`, `BLIND_INDEX_PEPPER`, `CRON_SECRET`, `DATABASE_URL`, `DATABASE_SYSTEM_URL`, `ESTOMASYSTECH_MIGRATE_ON_BOOT=false`, `RESEND_API_KEY`, `EMAIL_FROM`, `ALERT_EMAIL_TO`, `GLITCHTIP_DSN`. Não existem: `ESTOMASYSTECH_BOOTSTRAP_TOKEN` (removido depois do bootstrap), `GOOGLE_*` e `VIDAAS_*` (integrações ainda desligadas) | documentos; conferir a lista no Coolify na rotina mensal |
+| Fotos | volume do Coolify em `/app/uploads`, em claro no disco ([ADR-015](../adr/015-servidor-sem-cifra-de-disco.md)) | registro de 2026-10-18 |
+| Backup cifrado | `age`, banco e fotos, timer do host às 02:00 de São Paulo e antes de cada publicação; destino `r2:estomasystech-backups-age/prod` na UE (§ 5). Último com cópia externa provada pelo workflow: `20261230T112126Z`. **Pendência aberta: § 0.1** | run da v0.18.2 |
+| Restauração testada | uma vez, em 2026-10-18, sem paciente nem foto. A próxima é a de janeiro (DEV-263, § 5.3) | § 5.3 |
+| Jobs | Scheduled Tasks do Coolify, não crontab do host (§ 7) | registro de 2026-10-18 |
+| Monitoramento | UptimeRobot em `/api/health/ready`, no painel do Coolify e no SSH; alertas do app por e-mail (§ 9) | registro de 2026-10-19 |
+| GlitchTip | serviço do Coolify (6.0), sem domínio, interface só por túnel SSH (`127.0.0.1:8001` no host), retenção de 30 dias, cadastro aberto desligado (§ 9.5) | registro de 2026-10-19 |
+| Homologação | não há staging desde 2026-12-19: validação logada em container efêmero ([ADR-124](../adr/124-eliminacao-do-ambiente-de-staging.md)) | `validacao-logada.yml` |
+| Dados | 2 clínicas; paciente real ainda não liberado | contagem de 2026-11-17 |
+| Não existe em produção | `docker-compose.glitchtip.yml`, `docker-compose.prod.yml`, `/etc/cron.d`, `/opt/estomasystech`, Caddy | registro de 2026-10-18 |
+
+**Antes de cadastrar paciente real:** parecer jurídico e art. 33 para Resend e Google (DEV-17, no Linear; a
+issue espelho #376 foi fechada por engano da sincronia em 2026-12-31, a pendência **continua aberta**) e a
+restauração testada com foto (DEV-263).
+
+### 0.1 Backup externo: o que foi corrigido e o que falta (2026-12-31)
+
+- **Corrigido (informado pelo dono):** o storage `r2-backups` apontava para o bucket e a jurisdição errados. Agora
+  aponta para `estomasystech-backups-age` no endpoint da UE, com execução confirmada.
+- **Ainda falhando (log do workflow):** às 22:26 de São Paulo do mesmo dia, o *Release deploy* da v0.19.0 parou em
+  `BACKUP_FALHOU destino fora do servidor inacessível`. Esse caminho não lê o `r2-backups`: usa
+  `/etc/estomasystech/rclone.conf` e o `BACKUP_RCLONE_DEST` de `/etc/estomasystech/backup.env`, os mesmos do timer das
+  02:00. Enquanto falhar, **nenhuma versão é publicada** e a cópia noturna provavelmente também não sai do servidor.
+- **Conferir no servidor** (nenhum comando mostra segredo):
+
+  ```bash
+  ssh vps
+  sudo rclone --config /etc/estomasystech/rclone.conf lsf --dirs-only r2:estomasystech-backups-age/prod
+  sudo grep -E '^(endpoint|region|provider)' /etc/estomasystech/rclone.conf
+  sudo grep -E '^(BACKUP_RCLONE_DEST|RCLONE_CONFIG)' /etc/estomasystech/backup.env
+  sudo journalctl -u estomasystech-backup -n 20 --no-pager
+  ```
+
+  O endpoint precisa terminar em `.eu.r2.cloudflarestorage.com`. `403` no primeiro comando é token apagado, sem acesso ao
+  bucket ou com filtro de IP diferente do servidor (§ 5.1 passo 2, § 5.4). Consertado, rode
+  `sudo systemctl start estomasystech-backup`, confira a pasta nova e só então dispare o *Release deploy*.
+- **Se o `r2-backups` for o backup nativo do Coolify:** ele **não cifra** o dump, e por isso estava desligado desde
+  2026-10-18 (§ 5). No bucket `estomasystech-backups-age` a trava de 30 dias impede apagar o que entrar em `prod/`.
+  Decida se ele fica ligado; o backup que vale para restaurar é o cifrado.
 
 ## 1. Decisões
 
@@ -358,6 +393,10 @@ proposital enquanto as migrações não têm `down`
   Com porta local fixa e a pasta de desenvolvimento deu «password authentication failed»: use porta livre e clone limpo.
 
 ## 4. Migrações
+
+> **Estado de hoje:** as etapas de RLS abaixo (§ 4.1 a 4.7) **já foram feitas** em produção, em 2026-11-17. Os trechos que
+> dizem "enquanto a `DATABASE_URL` for do dono" ou "pelo boot-migrate" descrevem o caminho até lá e valem para uma
+> instalação nova. Em produção quem migra é o *Release deploy* (§ 4.9).
 
 - **Release deploy (padrão desde o [ADR-113](../adr/113-release-deploy-migra-antes-e-reverte-a-imagem.md)):** o
   workflow migra com o dono **antes** do deploy (§ 4.9), qualquer que seja `ESTOMASYSTECH_MIGRATE_ON_BOOT`.
@@ -845,14 +884,29 @@ sudo sh -c 'set -a; . /etc/estomasystech/backup.env; set +a; BACKUP_AGE_IDENTITY
 Sem `--confirmar` o script só confere: `SHA256SUMS`, decifra os dois arquivos (chave errada sai
 com `2`) e lista o dump e o tar das fotos. Para substituir: **pare o app no Coolify** (Stop),
 repita com `--confirmar` (recria o banco, restaura o dump e troca o conteúdo do volume de fotos),
-**ligue o app** (Start; as migrações do boot alinham o schema se o backup for de versão anterior)
-e rode `POST /api/retention/run`. Com o app conectado ao banco, o `--confirmar` sai com `2` sem
+faça os dois passos do quadro abaixo, **ligue o app** (Start) e rode `POST /api/retention/run`. Com o app conectado ao banco, o `--confirmar` sai com `2` sem
 alterar nada. Saída `0` ok, `2` uso ou pré-condição (nada foi alterado), `1` falha no meio: rode de
 novo. Ao terminar, `sudo rm -rf /root/restore` (a chave privada não fica no servidor).
 
+> **Obrigatório em produção, entre o `--confirmar` e o Start.** O `restore.sh` recria o banco sem os `GRANT`
+> (`--no-acl`). O app conecta como `estomasystech_login` e, sem eles, responde `42501 permission denied` em todas as telas.
+>
+> 1. Devolva as permissões, como o dono, num checkout da versão que está no ar (os dois arquivos são repetíveis):
+>
+>    ```bash
+>    cat drizzle/0075_rls-papel-aplicacao.sql drizzle/0080_rls-leitura-migracoes-aplicadas.sql \
+>      | ssh vps 'sudo docker exec -i <container do Postgres> psql -U estomasystech -d estomasystech -v ON_ERROR_STOP=1'
+>    ```
+>
+> 2. Se o backup é de versão anterior à do app, migre com o dono antes de ligar (`npm run db:migrate`, § 4): o boot
+>    não migra em produção.
+>
+> Conferência: `/api/health/ready` em `200` **e** login com a lista de pacientes aberta. Só o `ready` não prova os `GRANT`
+> das tabelas.
+
 **Desastre (servidor perdido):** provisione outro (§ 2), recrie no Coolify o app e o Postgres com
-as variáveis do cofre, instale o backup (§ 5.1, passos 3 e 4 com os nomes novos), traga a pasta mais
-recente do R2 e restaure com `--confirmar`. O RTO de 4 h cabe nisso só se o teste mensal mostrar
+as variáveis do cofre, crie os três papéis do banco (§ 4.1, passos 4 e 5), instale o backup (§ 5.1, passos 3 e 4 com os nomes novos), traga a pasta mais
+recente do R2, restaure com `--confirmar` e siga o quadro acima. O RTO de 4 h cabe nisso só se o teste mensal mostrar
 que cabe.
 
 ### 5.3 Teste de restauração (mensal)
@@ -867,6 +921,7 @@ export COMPOSE_PROJECT_NAME=estomasystech-restore APP_PORT=3100 POSTGRES_PORT=54
 export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 read -rsp "AUTH_SECRET: " AUTH_SECRET; echo; export AUTH_SECRET                       # de produção
 read -rsp "DATA_ENCRYPTION_KEY: " DATA_ENCRYPTION_KEY; echo; export DATA_ENCRYPTION_KEY   # de produção
+read -rsp "BLIND_INDEX_PEPPER: " BLIND_INDEX_PEPPER; echo; export BLIND_INDEX_PEPPER      # de produção
 docker compose up -d --build --wait
 read -rp "Access Key ID: " AK; read -rsp "Secret: " SK; echo
 RCLONE_CONFIG_R2RO_TYPE=s3 RCLONE_CONFIG_R2RO_PROVIDER=Cloudflare RCLONE_CONFIG_R2RO_REGION=auto \
@@ -877,6 +932,10 @@ docker compose stop app
 BACKUP_AGE_IDENTITY_FILE=./estomasystech-backup.key scripts/restore.sh ./<data UTC> --confirmar
 docker compose up -d --wait app
 ```
+
+Faça o checkout da **tag que está em produção** antes do `up`. O compose exige o `BLIND_INDEX_PEPPER` (sem ele o `up`
+nem começa), e a busca por CPF e telefone só funciona com o de produção. Roteiro completo, com a prova das permissões e
+das fotos e o que registrar: DEV-263 no Linear.
 
 Sem `BACKUP_DB_CONTAINER`, o script usa o `db` e o volume `uploads` desse projeto compose.
 Abra `http://localhost:3100`, entre e confira a ficha de um paciente com evolução, anamnese e
@@ -924,10 +983,14 @@ no cofre de segredos do operador; no formato compose, no `.env` com permissão `
 controle de versão. Nenhum dos dois entra no backup. Trocar uma variável no Coolify exige novo
 *Deploy* (ou *Restart*) do app.
 
+> **Regra em vigor desde 2026-12-31: depois de uma rotação, não remova a chave antiga.** Mantenha-a em
+> `DATA_ENCRYPTION_KEY_PREVIOUS` e no cofre, mesmo que o `data:reencrypt` responda "Nada pendente". A conferência do script
+> ainda não cobre todos os dados cifrados. A regra cai quando a correção (DEV-261) estiver em produção.
+
 | Segredo | Rotação | Efeito |
 | --- | --- | --- |
 | `AUTH_SECRET` | incidente ou troca de pessoal | derruba **todas** as sessões (todos logam de novo). Não afeta o dado clínico ([ADR-006](../adr/006-chave-de-dados-clinicos.md)); mantenha o valor antigo só se ainda houver dado no formato legado (antes de rodar a recifra) |
-| `DATA_ENCRYPTION_KEY` | anual ou incidente | 1) valor atual → `DATA_ENCRYPTION_KEY_PREVIOUS`; 2) novo valor em `DATA_ENCRYPTION_KEY`; 3) deploy; 4) `npm run data:reencrypt`; 5) quando o script reportar 0 pendências, remova o antigo de `_PREVIOUS`. Guarde a chave antiga no cofre enquanto houver backup (30 dias) cifrado com ela |
+| `DATA_ENCRYPTION_KEY` | anual ou incidente | 1) valor atual → `DATA_ENCRYPTION_KEY_PREVIOUS`; 2) novo valor em `DATA_ENCRYPTION_KEY`; 3) deploy; 4) `npm run data:reencrypt`; 5) quando o script reportar 0 pendências, remova o antigo de `_PREVIOUS`. **Passo 5 suspenso: veja o aviso abaixo.** Guarde a chave antiga no cofre enquanto houver backup (30 dias) cifrado com ela |
 | `BLIND_INDEX_PEPPER` | anual ou incidente | chave do índice cego da PII cifrada ([ADR-096](../adr/096-pii-cifrada-em-repouso-com-indice-cego-e-busca-por-nome-em-memoria.md), `src/lib/blind-index.ts`). **Só runtime**: o build não a exige, e em produção o app recusa subir sem ela (mínimo 32 caracteres). Rotação: 1) valor atual → `BLIND_INDEX_PEPPER_PREVIOUS`; 2) novo valor em `BLIND_INDEX_PEPPER`; 3) deploy (a busca testa o hash atual e os anteriores); 4) reindexar com o `data:reencrypt` estendido (#735 em diante); 5) remover o antigo de `_PREVIOUS`. Perda é recuperável (gera outro e reindexa decifrando o dado), mas a busca por CPF, telefone e e-mail fica fora até lá |
 | Senha do Postgres | incidente | no Coolify a senha é do recurso do banco: troque lá e atualize a `DATABASE_URL` do app, depois *Deploy*. No compose: `ALTER ROLE estomasystech PASSWORD '…'` no `db`, novo valor no `.env`, `docker compose up -d` |
 | Chave `age` do backup | incidente ou troca de operador | gere outra, troque `/etc/estomasystech/backup.pub`; guarde a privada antiga enquanto houver backup (30 dias) cifrado com ela |
@@ -974,7 +1037,7 @@ não aparece na linha do comando nem em arquivo. A imagem é `node:alpine`, ent�
   não-2xx (a execução da tarefa fica com erro no Coolify) e os logs do app (§ 9.4).
 - **Antes do primeiro disparo real:**
   - Nome da empresa em */configuracoes*: a empresa criada pela migração se chama "Clínica
-    legada" (é a única que existe hoje) e o nome vai no texto do e-mail e do `wa.me`. Renomeie
+    legada" e o nome vai no texto do e-mail e do `wa.me`. Renomeie
     quando a clínica real for cadastrada.
   - Retornos `pending` antigos: na primeira execução, cada retorno vencido há 30 dias ou mais
     recebe de uma vez a 3ª tentativa (só a mais alta cabível — COM-RN-06). Conclua ou cancele
@@ -1070,13 +1133,16 @@ Roda **uma vez**, depois da migração `0063`. **Manual**. Regras: ACE-RN-57, [A
 Manutenção feita à mão no 1º sábado de cada mês, com lembrete na agenda do operador (#381). Não é
 automática: o Coolify só é atualizado pela interface, depois de conferir o backup.
 
-1. **Backup:** confirme que o backup `age` do dia anterior chegou ao R2 (§ 5.3). Se falhou, resolva
+1. **Backup:** confirme que o backup `age` do dia anterior chegou ao R2
+   (`sudo rclone --config /etc/estomasystech/rclone.conf lsf --dirs-only r2:estomasystech-backups-age/prod | tail -3`) e
+   faça o teste de restauração do mês (§ 5.3). Se falhou, resolva
    antes de qualquer atualização.
 2. **Coolify:** atualize pela interface do Coolify. Não rode atualização às cegas nem em horário de uso.
 3. **Host (`ssh vps`):** `sudo apt update && apt list --upgradable`; verifique `/var/run/reboot-required`.
    Reinicie só em janela combinada, porque o app cai junto.
 4. **fail2ban:** `sudo fail2ban-client status sshd` (há bans ativos? algum IP conhecido?).
-5. **Firewall local:** `systemctl status fw-estomasystech --no-pager` (ativo e sem erro).
+5. **Firewall:** no painel da Hetzner, `firewall-1` aplicado ao servidor e com entrada só em 22, 80 e 443. O `ufw` do
+   servidor fica inativo (§ 0).
 6. **Monitores:** UptimeRobot verde em `/api/health/ready`; sem falha em *Scheduled Tasks → Executions* (§ 7).
 7. **Registro:** anote data, versões e resultado no handoff do mês (`.specs/archive/handoff-2026.md`).
 
