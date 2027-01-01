@@ -20,6 +20,7 @@ import {
   type PrescriptionSigningConfig,
   prescriptionSigningConfigFromEnv,
 } from '@/infrastructure/signature/signature-config';
+import { sessionActor } from '@/lib/audit-actor';
 import { assertClinicalResourceAccessible } from '@/lib/auth/clinical-resource-scope';
 import type { Session } from '@/lib/auth/session';
 import {
@@ -268,8 +269,7 @@ async function persistSignature(
     await tx.auditEvents.save(
       AuditEvent.create({
         clinicId: writeClinicId(session),
-        actorRole: session.role,
-        actorId: session.subject,
+        ...sessionActor(session),
         action: 'create',
         resourceType: RESOURCE_TYPE,
         resourceId: prescription.id,

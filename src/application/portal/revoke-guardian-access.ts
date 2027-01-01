@@ -36,14 +36,14 @@ export async function revokeGuardianAccess(
     email: EmailGateway;
   },
   patient: Patient,
-  actor: { subject: string; clinicId: string | null },
+  actor: { accountId: string; clinicId: string | null },
 ): Promise<Patient> {
   assertGuardianAccessActive(patient);
   await repos.auditEvents.save(
     AuditEvent.create({
       clinicId: actor.clinicId,
       actorRole: 'patient',
-      actorId: actor.subject,
+      actorId: actor.accountId,
       action: 'update',
       resourceType: GUARDIAN_ACCESS_REVOCATION_RESOURCE,
       resourceId: patient.id,
@@ -101,7 +101,7 @@ export async function notifyGuardianOfRevocation(
   },
   patient: Patient,
   guardianId: string,
-  actor: { subject: string; clinicId: string | null },
+  actor: { accountId: string; clinicId: string | null },
 ): Promise<void> {
   let outcome: GuardianRevocationNoticeOutcome = 'skipped';
   let recipient: string | null = null;
@@ -131,7 +131,7 @@ export async function notifyGuardianOfRevocation(
       AuditEvent.create({
         clinicId: actor.clinicId,
         actorRole: 'patient',
-        actorId: actor.subject,
+        actorId: actor.accountId,
         action: 'update',
         resourceType: GUARDIAN_REVOCATION_NOTICE_RESOURCE,
         resourceId: patient.id,

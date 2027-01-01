@@ -4,10 +4,9 @@ import { getRepositories } from '@/infrastructure/container';
 import { fail } from '@/lib/api-response';
 import { requireStaffSession } from '@/lib/auth/require-session';
 import {
-  createSessionToken,
+  accountSessionToken,
   getAuthConfig,
   SESSION_COOKIE,
-  SESSION_TTL_MS,
   type Session,
   sessionCookieOptions,
 } from '@/lib/auth/session';
@@ -71,15 +70,7 @@ export function withRenewedSession(
 ): NextResponse {
   response.cookies.set(
     SESSION_COOKIE,
-    createSessionToken(
-      authSecret,
-      Date.now() + SESSION_TTL_MS,
-      account.email,
-      account.role,
-      account.clinicId,
-      account.professionalId,
-      sessionVersion,
-    ),
+    accountSessionToken(authSecret, account, sessionVersion),
     sessionCookieOptions(),
   );
   return response;

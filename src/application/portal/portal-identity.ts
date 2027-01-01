@@ -105,8 +105,8 @@ export async function listRepresentablePatients(
 /**
  * Responsável age em nome de um paciente: o escolhido (cookie), ou o único
  * representado. Cada resolução grava `read`/`guardian-access` ANTES de seguir
- * (write-ahead): sem trilha, o responsável não acessa nada. Ator = e-mail da
- * conta do responsável; titular = paciente (`patientId`).
+ * (write-ahead): sem trilha, o responsável não acessa nada. Ator = id da
+ * conta do responsável (ADR-112); titular = paciente (`patientId`).
  */
 async function resolveGuardianPatient(
   repos: PortalRepos & { auditEvents: AuditEventRepository },
@@ -127,7 +127,7 @@ async function resolveGuardianPatient(
     AuditEvent.create({
       clinicId: session.clinicId ?? account.clinicId,
       actorRole: 'guardian',
-      actorId: session.subject,
+      actorId: account.id,
       action: 'read',
       resourceType: GUARDIAN_ACCESS_RESOURCE,
       resourceId: chosen.id,

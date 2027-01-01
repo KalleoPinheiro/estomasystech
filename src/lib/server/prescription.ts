@@ -15,6 +15,7 @@ import {
   ValidationError,
 } from '@/domain/shared/errors';
 import { getRepositories } from '@/infrastructure/container';
+import { sessionActor } from '@/lib/audit-actor';
 import { assertClinicalResourceAccessible } from '@/lib/auth/clinical-resource-scope';
 import type { Session } from '@/lib/auth/session';
 import {
@@ -256,8 +257,7 @@ export async function issuePrescriptionFor(
     await tx.auditEvents.save(
       AuditEvent.create({
         clinicId,
-        actorRole: session.role,
-        actorId: session.subject,
+        ...sessionActor(session),
         action: 'create',
         resourceType: RESOURCE_TYPE,
         resourceId: prescription.id,

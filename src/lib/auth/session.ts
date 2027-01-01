@@ -26,6 +26,7 @@ export function expiredCookieOptions() {
 const sign = (secret: string, payload: string): string =>
   createHmac('sha256', secret).update(payload).digest('hex');
 
+import type { UserAccount } from '@/domain/auth/user-account';
 import { USER_ROLES, type UserRole } from '@/domain/auth/user-role';
 
 export type { UserRole };
@@ -33,8 +34,10 @@ export { USER_ROLES };
 
 export interface Session {
   expiresAtMs: number;
-  /** Quem está logado: "local" (senha da clínica) ou o email da conta Google. */
+  /** E-mail da conta logada. Não vai para a trilha de auditoria: lá entra `accountId` (ADR-112). */
   subject: string;
+  /** Id da conta logada: o ator gravado na trilha de auditoria (ADR-112). */
+  accountId: string;
   /** Papel de acesso — um dos 6 valores do catálogo (ADR-003). */
   role: UserRole;
   /** Empresa da sessão; `null` só no papel de sistema (acesso cross-empresa). */
@@ -56,6 +59,8 @@ export function createSessionToken(
   clinicId: string | null = null,
   professionalId: string | null = null,
   sessionVersion = 0,
+  /** Sem o id da conta o token nasce recusado: não há quem gravar na trilha (ADR-112). */
+  accountId?: string,
 ): string {
   const payload = Buffer.from(
     JSON.stringify({
@@ -65,9 +70,31 @@ export function createSessionToken(
       clinicId,
       professionalId,
       sv: sessionVersion,
+      aid: accountId,
     }),
   ).toString('base64url');
   return `${payload}.${sign(secret, payload)}`;
+}
+
+/** Token de uma conta real, com a validade padrão: o que login, segundo fator e renovação emitem. */
+export function accountSessionToken(
+  secret: string,
+  account: Pick<
+    UserAccount,
+    'id' | 'email' | 'role' | 'clinicId' | 'professionalId'
+  >,
+  sessionVersion: number,
+): string {
+  return createSessionToken(
+    secret,
+    Date.now() + SESSION_TTL_MS,
+    account.email,
+    account.role,
+    account.clinicId,
+    account.professionalId,
+    sessionVersion,
+    account.id,
+  );
 }
 
 function hasValidSignature(
@@ -95,22 +122,32 @@ const isUserRole = (value: unknown): value is UserRole =>
 const isSessionVersion = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;
 
+interface TokenIdentity {
+  exp: number;
+  sub: string;
+  role: UserRole;
+  aid: string;
+}
+
+/**
+ * Validade, e-mail, papel e id da conta são obrigatórios. Cookie anterior à
+ * emenda do ADR-112 não tem o id da conta (`aid`): a pessoa entra de novo.
+ */
+const hasIdentity = (
+  parsed: Record<string, unknown>,
+): parsed is Record<string, unknown> & TokenIdentity =>
+  typeof parsed.exp === 'number' &&
+  typeof parsed.sub === 'string' &&
+  isUserRole(parsed.role) &&
+  typeof parsed.aid === 'string' &&
+  parsed.aid !== '';
+
 function parsePayload(payload: string): Session | null {
   try {
     const parsed = JSON.parse(
       Buffer.from(payload, 'base64url').toString('utf8'),
-    ) as {
-      exp?: unknown;
-      sub?: unknown;
-      role?: unknown;
-      clinicId?: unknown;
-      professionalId?: unknown;
-      sv?: unknown;
-    };
-    if (typeof parsed.exp !== 'number' || typeof parsed.sub !== 'string') {
-      return null;
-    }
-    if (!isUserRole(parsed.role)) {
+    ) as Record<string, unknown>;
+    if (!hasIdentity(parsed)) {
       return null;
     }
     if (
@@ -127,6 +164,7 @@ function parsePayload(payload: string): Session | null {
     return {
       expiresAtMs: parsed.exp,
       subject: parsed.sub,
+      accountId: parsed.aid,
       role: parsed.role,
       clinicId: parsed.clinicId ?? null,
       professionalId: parsed.professionalId ?? null,

@@ -57,6 +57,7 @@ export const RESOURCE_LABELS: Record<string, string> = {
   'clinic-letterhead': 'Timbre dos documentos',
   'clinic-cnpj-review': 'Revisão do CNPJ da clínica',
   'calendar-minimization': 'Minimização da agenda',
+  'audit-trail': 'Trilha de auditoria',
   'guardian-acting-for': 'Responsável em nome do paciente',
   'guardian-access': 'Acesso do responsável',
   'guardian-access-revocation': 'Encerramento do acesso do responsável',

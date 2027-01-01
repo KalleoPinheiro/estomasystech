@@ -19,7 +19,7 @@ import {
 } from '@/lib/auth/password';
 import { SharedRateLimiter } from '@/lib/auth/rate-limit';
 import {
-  createSessionToken,
+  accountSessionToken,
   getAuthConfig,
   SESSION_COOKIE,
   SESSION_TTL_MS,
@@ -116,7 +116,6 @@ export async function POST(request: NextRequest) {
     return ok(pending);
   }
 
-  const expiresAtMs = Date.now() + SESSION_TTL_MS;
   const response = NextResponse.json({
     success: true,
     data: { ok: true },
@@ -124,15 +123,7 @@ export async function POST(request: NextRequest) {
   });
   response.cookies.set(
     SESSION_COOKIE,
-    createSessionToken(
-      auth.secret,
-      expiresAtMs,
-      identity.subject,
-      identity.role,
-      identity.clinicId,
-      identity.professionalId,
-      identity.sessionVersion,
-    ),
+    accountSessionToken(auth.secret, identity.account, identity.sessionVersion),
     sessionCookieOptions(),
   );
   return response;
@@ -151,10 +142,8 @@ function deniedActor(account: UserAccount | undefined) {
 type AuthResult =
   | {
       account: UserAccount;
-      subject: string;
       role: UserRole;
       clinicId: string | null;
-      professionalId: string | null;
       sessionVersion: number;
     }
   | {
@@ -235,10 +224,8 @@ function singleAccountResult(matches: UserAccount[]): AuthResult {
   // padrão (fix do bug "senha sempre vira admin", RBAC-02/RBAC-04).
   return {
     account,
-    subject: account.email,
     role: account.role,
     clinicId: account.clinicId,
-    professionalId: account.professionalId,
     // Versão vigente (#194): logout/troca de senha posteriores revogam este token.
     sessionVersion: account.sessionVersion,
   };

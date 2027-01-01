@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
       await recordAuditNow(auditEvents, session, {
         action: 'delete',
         resourceType: 'session',
-        resourceId: session.subject,
+        resourceId: session.accountId,
       });
     } catch (error) {
       // Falha de auditoria nunca pode impedir o logout — indisponibilidade

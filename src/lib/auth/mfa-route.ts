@@ -4,9 +4,8 @@ import type { UserAccount } from '@/domain/auth/user-account';
 import { currentDataCipher, getRepositories } from '@/infrastructure/container';
 import { recordAuditNow } from '@/lib/audit';
 import {
-  createSessionToken,
+  accountSessionToken,
   SESSION_COOKIE,
-  SESSION_TTL_MS,
   sessionCookieOptions,
 } from '@/lib/auth/session';
 import { systemScope } from '@/lib/auth/tenant-scope';
@@ -51,15 +50,7 @@ export function sessionResponse<T>(
   const response = NextResponse.json({ success: true, data, error: null });
   response.cookies.set(
     SESSION_COOKIE,
-    createSessionToken(
-      authSecret,
-      Date.now() + SESSION_TTL_MS,
-      account.email,
-      account.role,
-      account.clinicId,
-      account.professionalId,
-      sessionVersion,
-    ),
+    accountSessionToken(authSecret, account, sessionVersion),
     sessionCookieOptions(),
   );
   return response;

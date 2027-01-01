@@ -1450,3 +1450,17 @@ tem `DATABASE_URL` já tem o banco ([ADR-009](../adr/009-recuperacao-de-emergenc
 | `0` | aplicado, ou simulado sem `--confirmar` |
 | `2` | comando ou pré-condição: flag desconhecida, `APP_URL` ausente ou sem `https://`, e-mail inválido, e-mail já usado por outra conta, nenhum Super Admin (use o § 8). Nada foi gravado |
 | `1` | falha inesperada. Banco não abriu (ex.: `DATABASE_URL` errada, banco fora do ar): `Falha ao conectar ao banco (confira DATABASE_URL): nada foi alterado.` — nenhuma transação chegou a existir. Erro no meio depois de o banco abrir: a transação foi desfeita, nada foi alterado. Em ambos os casos, corrija e rode de novo |
+
+### 10.1 Converter a trilha antiga de e-mail para id da conta (uma vez)
+
+Depois que a versão com a DEV-262 estiver em produção ([ADR-112](../adr/112-login-na-trilha-pelo-id-da-conta.md)). Antes
+não adianta: a versão anterior ainda grava e-mail. Use o mesmo túnel e clone descartável da tag do `data:reencrypt` (§ 3),
+com `DATABASE_URL`, `DATABASE_SYSTEM_URL` e `DATA_ENCRYPTION_KEY`.
+
+1. Confira que há backup do dia (`BACKUP_OK`): a troca não tem comando de volta.
+2. Simule: `npm run audit:actor-ids`. Mostra só contagens (`a converter` e `sem conta correspondente`) e não grava nada.
+3. Aplique: `npm run audit:actor-ids -- --confirmar`. Roda numa transação: ou converte tudo, ou nada muda.
+4. Rode o passo 2 de novo: `a converter=0`. O que ficou em `sem conta correspondente` é e-mail de conta que mudou ou não
+   existe mais; fica como está até a anonimização por retenção.
+
+A conversão aparece na *Trilha da plataforma* como «Trilha de auditoria». Saída `2`: falta `DATABASE_SYSTEM_URL`.

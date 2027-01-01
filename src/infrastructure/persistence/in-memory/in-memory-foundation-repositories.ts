@@ -98,6 +98,14 @@ export class InMemoryUserAccountRepository implements UserAccountRepository {
     return [...this.items.values()].find((a) => a.email === normalized) ?? null;
   }
 
+  async findEmailsByIds(ids: readonly string[]): Promise<Map<string, string>> {
+    return new Map(
+      [...this.items.values()]
+        .filter((a) => ids.includes(a.id) && !a.isAnonymized)
+        .map((a) => [a.id, a.email]),
+    );
+  }
+
   async findAllByEmail(email: string): Promise<UserAccount[]> {
     const normalized = email.trim().toLowerCase();
     return [...this.items.values()].filter((a) => a.email === normalized);

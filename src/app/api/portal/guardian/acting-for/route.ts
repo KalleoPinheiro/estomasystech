@@ -32,7 +32,7 @@ export async function PUT(request: NextRequest) {
       AuditEvent.create({
         clinicId: session.clinicId,
         actorRole: 'guardian',
-        actorId: session.subject,
+        actorId: session.accountId,
         action: 'update',
         resourceType: 'guardian-acting-for',
         resourceId: body.patientId,

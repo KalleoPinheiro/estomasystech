@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
         detail: result.purpose,
         actorOverride: {
           role: result.role,
-          id: result.email,
+          id: result.accountId,
           clinicId: result.clinicId,
         },
       });

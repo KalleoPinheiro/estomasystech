@@ -5,6 +5,7 @@ import { AuditEvent } from '@/domain/audit/audit-event';
 import { NotFoundError } from '@/domain/shared/errors';
 import { getRepositories } from '@/infrastructure/container';
 import { fail, handleRequest } from '@/lib/api-response';
+import { sessionActor } from '@/lib/audit-actor';
 import { requireStaffSession } from '@/lib/auth/require-session';
 import { clinicScope, writeClinicId } from '@/lib/auth/tenant-scope';
 import { toClinicRegistrationDto } from '@/lib/dto';
@@ -40,8 +41,7 @@ export async function POST(request: NextRequest) {
       await tx.auditEvents.save(
         AuditEvent.create({
           clinicId,
-          actorRole: guard.session.role,
-          actorId: guard.session.subject,
+          ...sessionActor(guard.session),
           action: 'update',
           resourceType: 'clinic-info',
           resourceId: clinicId,
