@@ -40,7 +40,7 @@ const openPayouts = async (month: string) =>
 
 const byPayment = (month: string, value: string) =>
   new RegExp(
-    `Recebido em ${month}, pelo dia do pagamento</p><p[^>]*>${value.replace('$', '\\$')}<`,
+    `Recebido em ${month}, pelo dia do pagamento</p><p[^>]*>R\\$ ${value}<`,
   );
 
 describe('Feature: Repasses de quem atende sozinha, pelo dia do pagamento (DEV-272)', () => {
@@ -75,7 +75,7 @@ describe('Feature: Repasses de quem atende sozinha, pelo dia do pagamento (DEV-2
   it('Dada a fatura de dezembro paga em janeiro, Quando abre janeiro, Então o valor aparece pelo dia do pagamento', async () => {
     const january = await openPayouts('2021-01');
 
-    expect(january).toMatch(byPayment('janeiro de 2021', 'R$ 150,00'));
+    expect(january).toMatch(byPayment('janeiro de 2021', '150,00'));
     expect(january).toMatch(
       /Recebido das faturas de janeiro de 2021<\/p><p[^>]*>R\$ 0,00/,
     );
@@ -84,7 +84,7 @@ describe('Feature: Repasses de quem atende sozinha, pelo dia do pagamento (DEV-2
   it('Dada a mesma fatura, Quando abre dezembro, Então o valor segue só na visão pelo mês da fatura', async () => {
     const december = await openPayouts('2020-12');
 
-    expect(december).toMatch(byPayment('dezembro de 2020', 'R$ 0,00'));
+    expect(december).toMatch(byPayment('dezembro de 2020', '0,00'));
     expect(december).toMatch(
       /Recebido das faturas de dezembro de 2020<\/p><p[^>]*>R\$ 150,00/,
     );
