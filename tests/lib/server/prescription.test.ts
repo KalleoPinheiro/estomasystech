@@ -172,7 +172,7 @@ describe('Feature: receituário emitido e congelado (#956, ADR-116)', () => {
     const [emission, ...others] = await emissionsOf(issued.id);
     expect(others).toHaveLength(0);
     expect(emission).toMatchObject({
-      actorId: 'admin@clinica.com',
+      actorId: 'conta-admin',
       actorRole: 'company_admin',
       patientId,
       detail: 'emissão de documento',

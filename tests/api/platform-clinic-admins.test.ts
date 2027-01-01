@@ -309,7 +309,7 @@ describe('Feature: Convite do primeiro Admin de Empresa pela plataforma (B1)', (
       resourceType: 'account',
       resourceId: json.data.id,
       actorRole: 'super_admin',
-      actorId: 'dono@estomasystech.app',
+      actorId: 'conta-dono-em-estomasystech.app',
       clinicId: CLINIC_B_ID,
     });
   });

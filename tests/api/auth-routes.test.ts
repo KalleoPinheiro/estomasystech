@@ -573,13 +573,12 @@ describe('Feature: Rotas de autenticação (login, logout, provedores)', () => {
       const { userAccounts, auditEvents } = await getRepositories(
         clinicScope('legacy-clinic'),
       );
-      await userAccounts.save(
-        buildUserAccount({
-          email: 'logout-audit@clinica.com',
-          passwordHash: await hashPassword('s3nh@logout'),
-          role: 'atendente',
-        }),
-      );
+      const account = buildUserAccount({
+        email: 'logout-audit@clinica.com',
+        passwordHash: await hashPassword('s3nh@logout'),
+        role: 'atendente',
+      });
+      await userAccounts.save(account);
       const loginResponse = await loginRoute.POST(
         jsonRequest(
           '/api/auth/login',
@@ -603,7 +602,7 @@ describe('Feature: Rotas de autenticação (login, logout, provedores)', () => {
       const logoutEvent = events.find(
         (event) =>
           event.resourceType === 'session' &&
-          event.actorId === 'logout-audit@clinica.com' &&
+          event.actorId === account.id &&
           event.action === 'delete',
       );
       expect(logoutEvent).toBeDefined();

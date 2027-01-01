@@ -263,7 +263,7 @@ describe('Feature: Paciente cancela e remarca a própria consulta pelo portal', 
       };
 
       expect(await findEvent()).toMatchObject({
-        actorId: PATIENT_EMAIL,
+        actorId: 'conta-remarca.paciente-em-example.com',
         actorRole: 'patient',
         action: 'update',
         detail: 'cancelada pelo paciente no portal',

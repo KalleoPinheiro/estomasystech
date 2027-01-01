@@ -226,7 +226,7 @@ describe('Feature: Detalhe e edição do cadastro pela plataforma (B4, Journey 6
             resourceType: 'clinic-info',
             resourceId: clinic.id,
             actorRole: 'super_admin',
-            actorId: 'dono@estomasystech.app',
+            actorId: 'conta-dono-em-estomasystech.app',
             clinicId: clinic.id,
           }),
         ]),

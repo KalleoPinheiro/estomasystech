@@ -30,6 +30,7 @@ describe('Feature: conteúdo do token de sessão falha fechado (#815)', () => {
     expect(verify({})).toEqual({
       expiresAtMs: NOW + 60_000,
       subject: 'ana@x.com',
+      accountId: 'conta-ana',
       role: 'atendente',
       clinicId: 'c1',
       professionalId: 'p1',

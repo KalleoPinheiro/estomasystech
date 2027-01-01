@@ -344,7 +344,7 @@ describe('Feature: retorno do PSC e prova da assinatura (#958)', () => {
     expect(more).toHaveLength(0);
     expect(audit).toMatchObject({
       action: 'create',
-      actorId: SIGNER,
+      actorId: `conta-${SIGNER.split('@')[0]}`,
       patientId,
     });
 

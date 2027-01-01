@@ -59,7 +59,7 @@ describe('Feature: Registro de auditoria best-effort (após a resposta)', () => 
     expect(auditEvents.save).toHaveBeenCalledTimes(1);
     const saved = auditEvents.save.mock.calls[0][0];
     expect(saved.actorRole).toBe('company_admin');
-    expect(saved.actorId).toBe('maria@clinica.com');
+    expect(saved.actorId).toBe('conta-maria');
     expect(saved.action).toBe('read');
     expect(saved.resourceType).toBe('anamnesis');
     expect(saved.resourceId).toBe('patient-1');
@@ -209,7 +209,7 @@ describe('Feature: Ator explícito pré-sessão (actorOverride, #71)', () => {
 
     const saved = auditEvents.save.mock.calls[0][0];
     expect(saved.actorRole).toBe('company_admin');
-    expect(saved.actorId).toBe('maria@clinica.com');
+    expect(saved.actorId).toBe('conta-maria');
     expect(saved.clinicId).toBe('legacy-clinic');
   });
 });
@@ -236,7 +236,7 @@ describe('Feature: Auditoria write-ahead em ações críticas (SEC1-20..21)', ()
 
     expect(auditEvents.save).toHaveBeenCalledTimes(1);
     const saved = auditEvents.save.mock.calls[0][0];
-    expect(saved.actorId).toBe('maria@clinica.com');
+    expect(saved.actorId).toBe('conta-maria');
     expect(saved.resourceType).toBe('export');
   });
 

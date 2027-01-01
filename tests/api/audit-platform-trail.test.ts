@@ -272,7 +272,7 @@ describe('Feature: Trilha de plataforma e trilha da clínica (B6, #210)', () => 
       expect((await clinicTrail(adminOf(clinicX.id))).filter(isEdit)).toEqual([
         expect.objectContaining({
           actorRole: 'super_admin',
-          actorId: OPERATOR,
+          actorId: 'conta-dono-em-estomasystech.app',
         }),
       ]);
     });
@@ -305,7 +305,12 @@ describe('Feature: Trilha de plataforma e trilha da clínica (B6, #210)', () => 
       trail.every((e) => e.clinicId === null || e.actorRole === 'super_admin'),
     ).toBe(true);
     for (const row of trail) {
-      expect(Object.keys(row).sort()).toEqual(
+      // actorEmail é opcional: só vem quando o id da conta resolve (ADR-112).
+      expect(
+        Object.keys(row)
+          .filter((k) => k !== 'actorEmail')
+          .sort(),
+      ).toEqual(
         [
           'id',
           'clinicId',

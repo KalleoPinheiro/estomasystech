@@ -374,7 +374,7 @@ describe('Feature: Server Action com guarda, zod, escopo e auditoria (ADR-069 §
     expect(event).toMatchObject({
       action: 'create',
       resourceType: 'patient',
-      actorId: 'company_admin@clinica.com',
+      actorId: 'conta-company_admin-em-clinica.com',
       actorRole: 'company_admin',
     });
   });

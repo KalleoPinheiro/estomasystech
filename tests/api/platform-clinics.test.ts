@@ -384,7 +384,7 @@ describe('Feature: Cadastro de clínica pela plataforma (B4, #214)', () => {
           resourceType: 'clinic',
           resourceId: clinicId,
           actorRole: 'super_admin',
-          actorId: 'dono@estomasystech.app',
+          actorId: 'conta-dono-em-estomasystech.app',
           clinicId,
         }),
         expect.objectContaining({

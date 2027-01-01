@@ -1393,7 +1393,7 @@ describe('Feature: Rotas do portal (paciente e parceiro)', () => {
       expect(event?.action).toBe('create');
       expect(event?.resourceType).toBe('appointment');
       expect(event?.actorRole).toBe('patient');
-      expect(event?.actorId).toBe(patientEmail);
+      expect(event?.actorId).toBe('conta-portal.paciente-em-example.com');
       expect(event?.detail).toBe('agendado pelo portal do paciente');
     });
 

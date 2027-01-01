@@ -87,7 +87,7 @@ describe('aviso de encerramento ao responsável (ADR-028)', () => {
     const [notice] = await noticeOf(auditEvents);
     expect(notice).toMatchObject({
       actorRole: 'patient',
-      actorId: ACTOR.subject,
+      actorId: ACTOR.accountId,
       patientId: patient.id,
     });
     expect(notice.detail).toContain('enviado');

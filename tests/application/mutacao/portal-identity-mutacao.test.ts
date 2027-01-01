@@ -298,7 +298,7 @@ describe('Feature: Identidade do portal (mutação, #406)', () => {
       expect(events[0]).toMatchObject({
         clinicId: 'clinic-1',
         actorRole: 'guardian',
-        actorId: 'resp@portal.test',
+        actorId: g.account.id,
         action: 'read',
         resourceType: GUARDIAN_ACCESS_RESOURCE,
         resourceId: only.id,

@@ -185,16 +185,17 @@ describe('Feature: POST /api/auth/set-password', () => {
   it("Dado consumo de token de convite, Quando definir a senha, Então registra evento de auditoria com detail 'invite' (#71)", async () => {
     const token = await inviteFor('audit-invite@x.com');
     const { getRepositories } = await import('@/infrastructure/container');
-    const { auditEvents } = await getRepositories(clinicScope(CLINIC_A_ID));
+    const { auditEvents, userAccounts } = await getRepositories(
+      clinicScope(CLINIC_A_ID),
+    );
+    const account = await userAccounts.findByEmail('audit-invite@x.com');
 
     const response = await setPassword(token, 'senha-forte-audit-1');
 
     expect(response.status).toBe(200);
     const events = await auditEvents.findAll();
     const event = events.find(
-      (e) =>
-        e.resourceType === 'account-password' &&
-        e.actorId === 'audit-invite@x.com',
+      (e) => e.resourceType === 'account-password' && e.actorId === account?.id,
     );
     expect(event).toBeDefined();
     expect(event?.action).toBe('update');
@@ -226,7 +227,7 @@ describe('Feature: POST /api/auth/set-password', () => {
     const event = events.find(
       (e) =>
         e.resourceType === 'account-password' &&
-        e.actorId === 'audit-reset@x.com' &&
+        e.actorId === account.id &&
         e.detail === 'reset',
     );
     expect(event).toBeDefined();
