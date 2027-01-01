@@ -46,6 +46,7 @@ interface EvolutionsSectionProps {
   /**
    * Consultas de hoje ou passadas, da mais nova (#1031): a evolução pode citar
    * uma, com a mais recente já escolhida. Sem consulta, a evolução é avulsa.
+   * Ausente quando a leitura falhou.
    */
   appointments?: DressingAppointmentOptionDto[];
   /**
@@ -85,6 +86,7 @@ const EMPTY: Record<SoapKey, string> = {
 };
 
 const EVOLUTIONS_VISIBLE_DEFAULT = 10;
+const NO_APPOINTMENTS: DressingAppointmentOptionDto[] = [];
 
 /** A consulta só entra no corpo quando escolhida: a evolução avulsa segue igual. */
 function evolutionBody(values: Record<SoapKey, string>, appointmentId: string) {
@@ -126,15 +128,33 @@ function useScrollToRecordStart(arrived: boolean) {
 }
 
 /**
- * Consulta inicial do formulário: a da URL; `null` (a mais recente) sem pedido na
- * URL; vazia quando o pedido não está na lista, para não ligar a evolução a outra.
+ * Consulta escolhida e formulário aberto. A consulta da URL é aplicada uma vez,
+ * assim que aparece na lista: se a leitura falhou e voltou em «Tentar novamente», o
+ * pedido ainda vale (DEV-267). Fora da lista fica vazia, para não ligar a evolução
+ * a outra; a escolha da pessoa nunca é trocada.
  */
-function initialAppointment(
+function useAppointmentForm(
   appointments: DressingAppointmentOptionDto[],
   requestedId: string | undefined,
-): string | null {
-  if (!requestedId) return null;
-  return appointments.find((a) => a.id === requestedId)?.id ?? '';
+) {
+  // `null` = ainda não mexeu: vale a consulta mais recente.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [appliedId, setAppliedId] = useState<string>();
+  const listed = appointments.some((a) => a.id === requestedId);
+  if (requestedId && listed && appliedId !== requestedId && chosen === null) {
+    setAppliedId(requestedId);
+    setChosen(requestedId);
+    setShowForm(true);
+  }
+  const suggested = requestedId ? '' : (appointments[0]?.id ?? '');
+  return {
+    appointmentId: chosen ?? suggested,
+    setChosen,
+    showForm,
+    setShowForm,
+    requestedMissing: Boolean(requestedId) && !listed,
+  };
 }
 
 export function EvolutionsSection({
@@ -147,22 +167,19 @@ export function EvolutionsSection({
   onRetry,
   onDirtyChange,
   dressings,
-  appointments = [],
+  appointments,
   openAppointmentId,
 }: EvolutionsSectionProps) {
   const { toast } = useToast();
   const [values, setValues] = useState(EMPTY);
-  // `null` = ainda não mexeu: vale a consulta mais recente.
-  const [chosenAppointment, setChosenAppointment] = useState<string | null>(
-    () => initialAppointment(appointments, openAppointmentId),
-  );
-  const appointmentId = chosenAppointment ?? appointments[0]?.id ?? '';
-  // Só nasce escolhida a consulta que veio da URL: o formulário já abre.
-  const [showForm, setShowForm] = useState(Boolean(chosenAppointment));
+  const {
+    appointmentId,
+    setChosen: setChosenAppointment,
+    showForm,
+    setShowForm,
+    requestedMissing,
+  } = useAppointmentForm(appointments ?? NO_APPOINTMENTS, openAppointmentId);
   const sectionRef = useScrollToRecordStart(Boolean(openAppointmentId));
-  const requestedMissing =
-    Boolean(openAppointmentId) &&
-    !appointments.some((a) => a.id === openAppointmentId);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -213,12 +230,10 @@ export function EvolutionsSection({
   return (
     <div ref={sectionRef} className="flex flex-col gap-4">
       {requestedMissing && (
-        <Alert variant="info" data-appointment-missing>
-          <AlertDescription>
-            A consulta não está na lista deste paciente. Registre a evolução
-            pelo botão «+ Nova evolução».
-          </AlertDescription>
-        </Alert>
+        <RequestedAppointmentNotice
+          failed={appointments === undefined}
+          onRetry={onRetry}
+        />
       )}
       {/* flex-wrap (#1027): em 360 px o botão descia cortado na borda direita. */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -243,7 +258,7 @@ export function EvolutionsSection({
           {draft.recovered && <DraftRecoveredAlert action="registre" />}
           {formError && <ErrorAlert message={formError} />}
           <EvolutionAppointmentSelect
-            appointments={appointments}
+            appointments={appointments ?? NO_APPOINTMENTS}
             value={appointmentId}
             onChange={setChosenAppointment}
           />
@@ -291,6 +306,32 @@ export function EvolutionsSection({
         onRetry={onRetry}
       />
     </div>
+  );
+}
+
+/** A consulta pedida não pôde ser escolhida: lista que não carregou ou sem ela. */
+function RequestedAppointmentNotice({
+  failed,
+  onRetry,
+}: {
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  if (failed) {
+    return (
+      <ErrorAlert
+        message="Não foi possível carregar as consultas deste paciente. Tente novamente para registrar a evolução nesta consulta."
+        onRetry={onRetry}
+      />
+    );
+  }
+  return (
+    <Alert variant="info" data-appointment-missing>
+      <AlertDescription>
+        A consulta não está na lista deste paciente. Registre a evolução pelo
+        botão «+ Nova evolução».
+      </AlertDescription>
+    </Alert>
   );
 }
 

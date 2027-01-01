@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
+import { ToastProvider, TooltipProvider } from '@still-void/ui/react/client';
 import {
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TodayAppointmentsCard } from '@/app/(staff)/_hoje/today-appointments';
@@ -238,6 +240,48 @@ describe('Feature: ficha aberta a partir da consulta (DEV-267)', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '+ Nova evolução' }));
     expect(await chosen()).toBe('');
+  });
+
+  it('Dado a lista que falhou, Quando a nova tentativa a traz, Então o formulário abre na consulta pedida', async () => {
+    const ficha = (over: Partial<PatientRecordClientProps>) => (
+      <ToastProvider>
+        <TooltipProvider>
+          <StaffIdentityProvider initialIdentity={identityFor('profissional')}>
+            <PatientRecordClient
+              {...props}
+              {...over}
+              initialAppointmentId="con-1"
+            />
+          </StaffIdentityProvider>
+        </TooltipProvider>
+      </ToastProvider>
+    );
+    const failed = { dressings: { data: null, error: 'Falha ao ler' } };
+    const { rerender } = render(ficha(failed));
+
+    const notice = await screen.findByText(
+      /Não foi possível carregar as consultas/,
+    );
+    expect(screen.queryByText(/não está na lista deste paciente/)).toBeNull();
+    fireEvent.click(
+      within(notice.parentElement as HTMLElement).getByRole('button', {
+        name: 'Tentar novamente',
+      }),
+    );
+    expect(router.refresh).toHaveBeenCalled();
+
+    rerender(ficha({}));
+    expect(await chosen()).toBe('con-1');
+    expect(screen.queryByText(/Não foi possível carregar/)).toBeNull();
+
+    // Uma falha depois disso não fecha o formulário nem desfaz a escolha.
+    fireEvent.change(screen.getByLabelText(/S — Subjetivo/), {
+      target: { value: 'Dor leve' },
+    });
+    rerender(ficha(failed));
+    rerender(ficha({}));
+    expect(await chosen()).toBe('con-1');
+    expect(screen.getByLabelText(/S — Subjetivo/)).toHaveValue('Dor leve');
   });
 
   it.each([
