@@ -52,7 +52,8 @@ minificado.
    (`/api/health/version` → tag → SHA) e prova que o token do Coolify consegue escrever no recurso (PATCH do
    `git_commit_sha` com o valor atual). A fumaça passa a rodar dentro do job `producao` e, se reprovar depois
    de um deploy bem-sucedido, o workflow fixa o SHA anterior, faz o deploy forçado, confere o commit, devolve
-   o recurso a `HEAD` (sempre), apaga a versão revertida de `app_releases` e roda a fumaça de novo. **O banco
+   o recurso a `HEAD` (sempre), apaga a versão revertida de `app_releases` (e a que o build gravou, se for
+   outra, DEV-265) e roda a fumaça de novo. **O banco
    fica como está** (expand/contract). O run termina **vermelho** de propósito, com a anotação
    `ROLLBACK AUTOMÁTICO EXECUTADO`. A tag e a Release só saem **depois** da fumaça verde, para não existir
    Release de versão que não está no ar.
