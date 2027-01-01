@@ -296,7 +296,8 @@ proposital enquanto as migrações não têm `down`
 0. **Release pelo Actions (`release-deploy.yml`, ADR-095 e ADR-124), caminho único:** depois do merge do PR
    `chore(release): vX.Y.Z` na `main`, dispare *Release deploy* **da `main`** com `version` (X.Y.Z) e `rollback`.
    **Não pode haver na `main` changeset pendente que suba a versão** (`patch`, `minor` ou `major`): com ele o build
-   anuncia a versão seguinte (ADR-066) e a fumaça reverte a imagem (aconteceu em 2027-01-01). Se um entrou depois do PR da
+   anuncia a versão seguinte (ADR-066) e a fumaça reverteria a imagem (aconteceu em 2027-01-01). O `validar` recusa esse
+   disparo antes do build, também no `dry_run`, e diz quais changesets sobem a versão. Se um entrou depois do PR da
    release, prepare outra versão. Changeset vazio (`--empty`) não muda a versão e não impede a publicação.
    O job `resumo-classe-3` lista as mudanças de classe 3 desde a última publicação aprovada (ADR-122). Em paralelo,
    para o **SHA exato** do disparo:
@@ -692,6 +693,7 @@ fumaça reprovar. **Preparo único do dono, antes do próximo disparo** (sem ele
 
 | Sintoma no run | O que significa | O que fazer |
 | --- | --- | --- |
+| Falha em *Conferir que o build anuncia a versão pedida* | Há na `main` changeset que sobe a versão, e o build anunciaria outra (a anotação diz qual e os arquivos) | Nada foi alterado. Prepare outra release com esses changesets (`release:prepare`) e dispare com a versão nova |
 | Falha em *Exigir a chave de migração* ou *Detectar migrações pendentes* | O preparo acima não foi feito, ou o ssh não entrou | Nada foi alterado em produção. Refaça o preparo e dispare de novo |
 | Falha em *Verificar a integridade da produção* | Uma conferência deu `FALHA` (a anotação diz qual e a contagem), **ou** o VPS tem o `ci-migrate.sh` antigo | Nada foi alterado. Cifra pendente (`sem indice cego`, `nascimento`, `em claro`): `npm run data:reencrypt` pelo dono (§ 3) e dispare de novo. `ci-migrate.sh` antigo: reinstale (passo 2, linha do `install`). RLS ou papel: não publique; abra incidente |
 | Falha em *Conferir que o rollback é possível* | Token do Coolify sem `write`, **ou** Auto Deploy ligado no app (a anotação diz qual) | Nada foi alterado. Sem `write`: dê a habilidade ao token. Com Auto Deploy ligado: desligue no app do Coolify (passo 8). Depois dispare de novo |
