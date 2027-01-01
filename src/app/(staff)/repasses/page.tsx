@@ -10,8 +10,10 @@ import {
   getClinicPayoutsFor,
   getOwnPayoutsFor,
 } from '@/lib/server/data/payouts';
+import { getSoloResultFor } from '@/lib/server/data/solo-result';
 import { requireStaffPageFor } from '@/lib/server/session';
 import { PayoutsBoard } from './payouts-board';
+import { SoloResult } from './solo-result';
 
 const NAV_LINK =
   'inline-flex size-11 items-center justify-center rounded-md border border-border-strong text-ink-2 hover:bg-surface-2';
@@ -19,23 +21,36 @@ const NAV_LINK =
 /**
  * Repasses no servidor (#547, ADR-069): o extrato do mês chega no HTML, pelo
  * papel (o Admin vê a clínica; o Profissional só o próprio extrato) e sem
- * chamar `/api`. O mês é `?month=AAAA-MM` num `Link`; fechar e cancelar repasse
- * são Server Actions (`payout-actions.ts`) com auditoria na mesma transação.
+ * chamar `/api`. O mês é `?month=AAAA-MM` num `Link` e, sem ele, o mês atual: é
+ * onde está a sessão que acabou de ser paga (DEV-268). O mês anterior, o próximo
+ * a fechar, fica a um clique. Fechar e cancelar repasse são Server Actions
+ * (`payout-actions.ts`) com auditoria na mesma transação.
  */
 export default async function PayoutsPage(props?: {
   searchParams?: Promise<{ month?: string }>;
 }) {
   const session = await requireStaffPageFor('/repasses');
+  const now = new Date();
+  const currentMonth = zonedMonthKey(now);
   const requested = (await props?.searchParams)?.month;
   const month =
-    requested && PAYOUT_PERIOD_REGEX.test(requested)
-      ? requested
-      : previousPeriod(new Date());
+    requested && PAYOUT_PERIOD_REGEX.test(requested) ? requested : currentMonth;
   const own = session.role === 'profissional';
   const { data, error } = await loadBlock(() =>
     own
       ? getOwnPayoutsFor(session, month)
       : getClinicPayoutsFor(session, month),
+  );
+  const solo = await loadBlock(async () =>
+    data ? getSoloResultFor(session, data) : null,
+  );
+  const board = data && (
+    <PayoutsBoard
+      data={data}
+      period={month}
+      periodEnded={month < currentMonth}
+      lastEndedPeriod={previousPeriod(now)}
+    />
   );
 
   return (
@@ -67,12 +82,14 @@ export default async function PayoutsPage(props?: {
 
       {error && <RefreshErrorAlert message={error} />}
 
-      {data && (
-        <PayoutsBoard
-          data={data}
-          period={month}
-          periodEnded={month < zonedMonthKey(new Date())}
-        />
+      {solo.error && <RefreshErrorAlert message={solo.error} />}
+
+      {solo.data ? (
+        <SoloResult result={solo.data} period={month}>
+          {board}
+        </SoloResult>
+      ) : (
+        board
       )}
     </div>
   );

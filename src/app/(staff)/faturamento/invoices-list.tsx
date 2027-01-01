@@ -25,6 +25,7 @@ import {
   formatCurrency,
   formatDate,
   INVOICE_STATUS_LABELS,
+  invoiceReference,
   PAYMENT_METHOD_LABELS,
 } from '@/lib/format';
 import { homonymPatientIds, listPatientName } from '@/lib/patient-name';
@@ -124,7 +125,13 @@ function InvoicesTable({
           {invoices.map((invoice) => (
             <TableRow key={invoice.id}>
               <TableCell label="Emissão" className="px-3 py-3 text-ink-2">
-                {formatDate(invoice.issuedAt)}
+                {/* Um único filho: na tabela empilhada o texto solto cairia sob o rótulo. */}
+                <span>
+                  {formatDate(invoice.issuedAt)}
+                  <span className="block whitespace-nowrap text-ink-3 text-xs">
+                    {invoiceReference(invoice.id)}
+                  </span>
+                </span>
               </TableCell>
               <TableCell
                 label="Paciente"

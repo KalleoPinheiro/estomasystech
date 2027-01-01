@@ -118,3 +118,9 @@ export interface PayoutsResponseDto {
   rows: PayoutStatementDto[];
   history: CommissionPayoutDto[];
 }
+
+/** Mês de quem atende sozinha: o que entrou e o que falta entrar (DEV-268). */
+export interface SoloResultDto {
+  receivedCents: number;
+  receivableCents: number;
+}
