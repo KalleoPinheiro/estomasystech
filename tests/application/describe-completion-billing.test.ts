@@ -92,6 +92,22 @@ describe('Feature: cobrança gerada ao concluir a consulta (DEV-268)', () => {
     });
   });
 
+  it('Dados três recebimentos parciais, Quando descreve, Então a forma é a do último, não a do segundo', async () => {
+    const completed = await complete(9_000);
+    const invoice = await invoiceOf(completed.id);
+    const amount = Money.fromCents(1_000);
+    await invoices.save(
+      invoice
+        .registerPayment({ amount, method: 'cash' })
+        .registerPayment({ amount, method: 'pix' })
+        .registerPayment({ amount, method: 'debit_card' }),
+    );
+
+    expect(await describeBilling(completed)).toMatchObject({
+      paymentMethod: 'debit_card',
+    });
+  });
+
   it('Dada sessão coberta por plano de acompanhamento, Quando conclui, Então diz que o plano cobriu, sem fatura', async () => {
     await packages.save(
       SessionPackage.create({
