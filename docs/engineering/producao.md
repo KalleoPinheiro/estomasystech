@@ -25,23 +25,23 @@ linha, atualize também a origem. *Integridade* é o passo *Verificar a integrid
 
 | Peça | Como está | De onde vem |
 | --- | --- | --- |
-| URL | `https://estomasystech.kalleopinheiro.com.br` (DNS no Registro.br, sem curinga) | fumaça, 2026-12-30 |
-| Versão em produção | **`v0.18.2`** = commit `ae18084c`, publicada em 2026-12-30 pelo *Release deploy* | run [52727521590](https://github.com/KalleoPinheiro/estomasystech/actions/runs/52727521590) |
-| Na `main`, sem publicar | **`v0.19.1`**, sem migração, rollback `redeploy` para `ae18084c`. Leva a `v0.19.0`, que não foi publicada: parou no backup em 2026-12-31 (§ 0.1) e foi revertida pela fumaça em 2027-01-01, por changeset pendente na `main` (§ 3.1) | runs [53041496150](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53041496150) e [53140118676](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53140118676) |
-| Como se publica | workflow *Release deploy* com um clique do dono no *Environment* `producao` (§ 3.1). Auto Deploy do Coolify **desligado** | preflight do run da v0.18.2 |
+| URL | `https://estomasystech.kalleopinheiro.com.br` (DNS no Registro.br, sem curinga) | fumaça, 2027-01-01 |
+| Versão em produção | **`v0.19.1`** = commit `9e46128e`, publicada em 2027-01-01 pelo *Release deploy*. Rollback: `redeploy` para `ae18084c` (`v0.18.2`) | run [53147057044](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53147057044) |
+| Na `main`, sem publicar | nada que mude o app. A `v0.19.0` não foi publicada: parou no backup em 2026-12-31 (§ 0.1) e foi revertida pela fumaça em 2027-01-01, por changeset pendente na `main` (§ 3.1); saiu dentro da `v0.19.1` | runs [53041496150](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53041496150) e [53140118676](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53140118676) |
+| Como se publica | workflow *Release deploy* com um clique do dono no *Environment* `producao` (§ 3.1). Auto Deploy do Coolify **desligado** | preflight do run da v0.19.1 |
 | Servidor | Hetzner `ubuntu-8gb-fsn1-1` (Alemanha), Ubuntu 26.04 LTS, 8 GB de RAM, 4 GB de swap | registro de 2026-10-18 |
 | Firewall | **Cloud Firewall da Hetzner** `firewall-1`: entrada só em 22, 80 e 443. O `ufw` do servidor está **inativo**, de propósito: porta publicada pelo Docker passa por fora dele (§ 2) | dono, 2026-12-31 |
 | Orquestração | Coolify (2FA, registro fechado), GitHub App ligado ao repositório | registro de 2026-10-18 |
-| Proxy | Traefik do Coolify, único na borda ([ADR-036](../adr/036-traefik-do-coolify-como-unico-proxy-de-entrada.md)); middlewares `rate-limit-app`, `rate-limit-strict` e `security-headers` (`@file`, sem CSP: o app usa nonce) | registro de 2026-10-18; TLS, HSTS e CSP na fumaça de 2026-12-30 |
+| Proxy | Traefik do Coolify, único na borda ([ADR-036](../adr/036-traefik-do-coolify-como-unico-proxy-de-entrada.md)); middlewares `rate-limit-app`, `rate-limit-strict` e `security-headers` (`@file`, sem CSP: o app usa nonce) | registro de 2026-10-18; TLS, HSTS e CSP na fumaça de 2027-01-01 |
 | App | recurso "Dockerfile" (porta 3000), **uma réplica**; heap do build no `Dockerfile` | registro de 2026-10-18 |
 | Banco | PostgreSQL 18 (`postgres:18-alpine`) gerenciado pelo Coolify, sem porta pública ([ADR-037](../adr/037-postgres-18-em-producao-e-alinhamento-do-dev.md)) | registro de 2026-10-18 |
-| Papéis do banco | o app conecta como `estomasystech_login` (sem superusuário e sem `BYPASSRLS`); login, plataforma e jobs usam `estomasystech_sistema` (`BYPASSRLS`); o dono `estomasystech` só migra e faz backup (§ 4.1 a 4.7) | atributos: integridade, 2026-12-30; papel em uso pelo app: [incidente de 2026-11-17](incidentes/2026-11-17-release-v0-9-1-banco-velho.md) |
-| Isolamento por clínica | RLS com `FORCE` nas 51 tabelas com política; nenhuma tabela com RLS sem política | integridade, 2026-12-30 |
-| Cifra | 0 e-mails de login, nomes, telefones, CPFs e nascimentos em claro; 0 sem índice cego | integridade, 2026-12-30 |
-| Migrações | 111 aplicadas, a última é a `0110`. O boot **não migra** (`ESTOMASYSTECH_MIGRATE_ON_BOOT=false`): quem migra é o *Release deploy*, com o dono do banco, antes de trocar a imagem (§ 4.9, [ADR-113](../adr/113-release-deploy-migra-antes-e-reverte-a-imagem.md)) | run da v0.18.2 (`SEM_PENDENCIAS`) |
+| Papéis do banco | o app conecta como `estomasystech_login` (sem superusuário e sem `BYPASSRLS`); login, plataforma e jobs usam `estomasystech_sistema` (`BYPASSRLS`); o dono `estomasystech` só migra e faz backup (§ 4.1 a 4.7) | atributos: integridade, 2027-01-01; papel em uso pelo app: [incidente de 2026-11-17](incidentes/2026-11-17-release-v0-9-1-banco-velho.md) |
+| Isolamento por clínica | RLS com `FORCE` nas 51 tabelas com política; nenhuma tabela com RLS sem política | integridade, 2027-01-01 |
+| Cifra | 0 e-mails de login, nomes, telefones, CPFs e nascimentos em claro; 0 sem índice cego | integridade, 2027-01-01 |
+| Migrações | 111 aplicadas, a última é a `0110`. O boot **não migra** (`ESTOMASYSTECH_MIGRATE_ON_BOOT=false`): quem migra é o *Release deploy*, com o dono do banco, antes de trocar a imagem (§ 4.9, [ADR-113](../adr/113-release-deploy-migra-antes-e-reverte-a-imagem.md)) | run da v0.19.1 (`SEM_PENDENCIAS`) |
 | Variáveis | 13, só de runtime: `APP_URL`, `TRUSTED_PROXY_HOPS=1`, `AUTH_SECRET`, `DATA_ENCRYPTION_KEY`, `BLIND_INDEX_PEPPER`, `CRON_SECRET`, `DATABASE_URL`, `DATABASE_SYSTEM_URL`, `ESTOMASYSTECH_MIGRATE_ON_BOOT=false`, `RESEND_API_KEY`, `EMAIL_FROM`, `ALERT_EMAIL_TO`, `GLITCHTIP_DSN`. Não existem: `ESTOMASYSTECH_BOOTSTRAP_TOKEN` (removido depois do bootstrap), `GOOGLE_*` e `VIDAAS_*` (integrações ainda desligadas) | documentos; conferir a lista no Coolify na rotina mensal |
 | Fotos | volume do Coolify em `/app/uploads`, em claro no disco ([ADR-015](../adr/015-servidor-sem-cifra-de-disco.md)) | registro de 2026-10-18 |
-| Backup cifrado | `age`, banco e fotos, timer do host às 02:00 de São Paulo e antes de cada publicação; destino `r2:estomasystech-backups-age/prod` na UE (§ 5). Último com cópia externa provada pelo workflow: `20270101T130910Z` (§ 0.1) | run 53140118676 |
+| Backup cifrado | `age`, banco e fotos, timer do host às 02:00 de São Paulo e antes de cada publicação; destino `r2:estomasystech-backups-age/prod` na UE (§ 5). Último com cópia externa provada pelo workflow: `20270101T143105Z` (§ 0.1) | run da v0.19.1 |
 | Restauração testada | uma vez, em 2026-10-18, sem paciente nem foto. A próxima é a de janeiro (DEV-263, § 5.3) | § 5.3 |
 | Jobs | Scheduled Tasks do Coolify, não crontab do host (§ 7) | registro de 2026-10-18 |
 | Monitoramento | UptimeRobot em `/api/health/ready`, no painel do Coolify e no SSH; alertas do app por e-mail (§ 9) | registro de 2026-10-19 |
