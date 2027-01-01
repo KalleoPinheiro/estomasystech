@@ -15,6 +15,7 @@ import {
   followUpResolutionAudit,
   toFollowUpResolution,
 } from '@/lib/server/follow-up-resolution';
+import { rolesWithAccessTo } from '@/lib/staff-pages';
 
 /**
  * Ações da tela Hoje (#548, ADR-069 § 2, ADR-075): cada uma é uma Server Action
@@ -23,11 +24,15 @@ import {
  * `defineAction`.
  */
 
+/** Cada ação usa os papéis da rota `/api` equivalente (ACE-RN-79). */
+const FOLLOW_UP_ROLES = rolesWithAccessTo('/api/follow-ups');
+const PHOTO_ROLES = rolesWithAccessTo('/api/photos');
+
 const idSchema = z.object({ id: z.string().min(1).max(100) });
 
 /** Concluir ou cancelar um retorno pendente. R4: o Profissional só age nos pacientes vinculados. */
 export const resolveFollowUp = defineAction({
-  access: { kind: 'staff' },
+  access: { kind: 'staff', roles: FOLLOW_UP_ROLES },
   input: idSchema.extend({ status: z.enum(['done', 'cancelled']) }),
   authorize: ({ input, session, scope }) =>
     authorizeFollowUpResolution(session, scope, input.id),
@@ -43,7 +48,7 @@ export const resolveFollowUp = defineAction({
  * «escalated» antecipa o retorno criando um follow-up com vencimento imediato.
  */
 export const decideTriage = defineAction({
-  access: { kind: 'staff' },
+  access: { kind: 'staff', roles: PHOTO_ROLES },
   input: idSchema.extend({ decision: z.enum(['reviewed', 'escalated']) }),
   authorize: async ({ input, session, scope }) => {
     await assertClinicalResourceAccessible(
