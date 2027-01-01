@@ -7,7 +7,6 @@ import { DispenseDressingItems } from '@/application/inventory/dispense-dressing
 import { RegisterStockMovement } from '@/application/inventory/register-stock-movement';
 import type { DressingContent } from '@/domain/clinical/dressing-record';
 import { resolveSessionProfessionalId } from '@/lib/auth/session-professional';
-import { CLINIC_STAFF_ROLES } from '@/lib/auth/staff-roles';
 import { toDressingRecordDto, toFollowUpDto } from '@/lib/dto';
 import {
   type DressingRecordBody,
@@ -15,7 +14,7 @@ import {
 } from '@/lib/patient-record-schemas';
 import { defineAction } from '@/lib/server/define-action';
 import { authorizePatientAccess } from '@/lib/server/ficha-authorization';
-import { canRoleAccess } from '@/lib/staff-pages';
+import { rolesWithAccessTo } from '@/lib/staff-pages';
 
 /**
  * Curativo em etapas na ficha (#963, T4), no molde da evolução (#552): a
@@ -23,9 +22,11 @@ import { canRoleAccess } from '@/lib/staff-pages';
  * paciente com vínculo (R4) e a autoria vem da sessão (#64).
  */
 
-const PATIENT_ROLES = CLINIC_STAFF_ROLES.filter((role) =>
-  canRoleAccess('/api/patients', role),
-);
+/**
+ * O curativo não tem rota `/api` própria: vale a família das sub-rotas do
+ * prontuário, a mesma da evolução (ACE-RN-79).
+ */
+const DRESSING_ROLES = rolesWithAccessTo('/api/patients/_/dressings');
 
 const idSchema = z.string().min(1).max(100);
 
@@ -83,7 +84,7 @@ const toContent = (body: DressingRecordBody): DressingContent => ({
 });
 
 export const addDressingRecord = defineAction({
-  access: { kind: 'staff', roles: PATIENT_ROLES },
+  access: { kind: 'staff', roles: DRESSING_ROLES },
   input: z.object({ patientId: idSchema, body: dressingRecordSchema }),
   authorize: (context) =>
     authorizePatientAccess(context, context.input.patientId),
@@ -132,7 +133,7 @@ export const addDressingRecord = defineAction({
  * a equipe confirma na ficha. Nasce pendente, ligado à consulta do curativo.
  */
 export const scheduleDressingReturn = defineAction({
-  access: { kind: 'staff', roles: PATIENT_ROLES },
+  access: { kind: 'staff', roles: DRESSING_ROLES },
   input: z.object({ patientId: idSchema, dressingRecordId: idSchema }),
   authorize: (context) =>
     authorizePatientAccess(context, context.input.patientId),

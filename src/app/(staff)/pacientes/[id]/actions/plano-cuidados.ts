@@ -13,7 +13,6 @@ import { PrescribeOutcome } from '@/application/clinical/prescribe-outcome';
 import { RecordIntervention } from '@/application/clinical/record-intervention';
 import { ResolveCarePlan } from '@/application/clinical/resolve-care-plan';
 import { resolveSessionProfessionalId } from '@/lib/auth/session-professional';
-import { CLINIC_STAFF_ROLES } from '@/lib/auth/staff-roles';
 import {
   toCarePlanDiagnosisDto,
   toCarePlanDto,
@@ -36,7 +35,7 @@ import {
   authorizeClinicalResource,
   authorizePatientAccess,
 } from '@/lib/server/ficha-authorization';
-import { canRoleAccess } from '@/lib/staff-pages';
+import { rolesWithAccessTo } from '@/lib/staff-pages';
 
 /**
  * Plano de cuidados (SAE) na ficha (#552, ADR-080): abrir, resolver e
@@ -46,16 +45,15 @@ import { canRoleAccess } from '@/lib/staff-pages';
  */
 
 const idSchema = z.string().min(1).max(100);
-const rolesFor = (api: string) =>
-  CLINIC_STAFF_ROLES.filter((role) => canRoleAccess(api, role));
 
-const PATIENT_ROLES = rolesFor('/api/patients');
-const PLAN_ROLES = rolesFor('/api/care-plans');
-const INTERVENTION_ROLES = rolesFor('/api/care-plan-interventions');
-const OUTCOME_ROLES = rolesFor('/api/care-plan-outcomes');
+/** Cada ação usa os papéis da rota `/api` equivalente (ACE-RN-79). */
+const PATIENT_PLAN_ROLES = rolesWithAccessTo('/api/patients/_/care-plans');
+const PLAN_ROLES = rolesWithAccessTo('/api/care-plans');
+const INTERVENTION_ROLES = rolesWithAccessTo('/api/care-plan-interventions');
+const OUTCOME_ROLES = rolesWithAccessTo('/api/care-plan-outcomes');
 
 export const openCarePlan = defineAction({
-  access: { kind: 'staff', roles: PATIENT_ROLES },
+  access: { kind: 'staff', roles: PATIENT_PLAN_ROLES },
   input: z.object({ patientId: idSchema, body: openCarePlanSchema }),
   authorize: (context) =>
     authorizePatientAccess(context, context.input.patientId),

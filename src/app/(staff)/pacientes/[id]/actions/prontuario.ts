@@ -6,7 +6,6 @@ import { AddEvolutionNote } from '@/application/clinical/add-evolution-note';
 import { CreateCondition } from '@/application/clinical/create-condition';
 import { ResolveCondition } from '@/application/clinical/resolve-condition';
 import { resolveSessionProfessionalId } from '@/lib/auth/session-professional';
-import { CLINIC_STAFF_ROLES } from '@/lib/auth/staff-roles';
 import { toAssessmentDto, toConditionDto, toEvolutionNoteDto } from '@/lib/dto';
 import {
   assessmentSchema,
@@ -18,7 +17,7 @@ import {
   authorizeClinicalResource,
   authorizePatientAccess,
 } from '@/lib/server/ficha-authorization';
-import { canRoleAccess } from '@/lib/staff-pages';
+import { rolesWithAccessTo } from '@/lib/staff-pages';
 
 /**
  * Prontuário na ficha (#552, ADR-080): condição, avaliação seriada e evolução.
@@ -26,17 +25,15 @@ import { canRoleAccess } from '@/lib/staff-pages';
  * paciente com vínculo (R4) e a autoria da evolução vem da sessão (#64).
  */
 
-const PATIENT_ROLES = CLINIC_STAFF_ROLES.filter((role) =>
-  canRoleAccess('/api/patients', role),
-);
-const CONDITION_ROLES = CLINIC_STAFF_ROLES.filter((role) =>
-  canRoleAccess('/api/conditions', role),
-);
+/** Cada ação usa os papéis da rota `/api` equivalente (ACE-RN-79). */
+const PATIENT_CONDITION_ROLES = rolesWithAccessTo('/api/patients/_/conditions');
+const CONDITION_ROLES = rolesWithAccessTo('/api/conditions');
+const EVOLUTION_ROLES = rolesWithAccessTo('/api/patients/_/evolutions');
 
 const idSchema = z.string().min(1).max(100);
 
 export const createCondition = defineAction({
-  access: { kind: 'staff', roles: PATIENT_ROLES },
+  access: { kind: 'staff', roles: PATIENT_CONDITION_ROLES },
   input: z.object({ patientId: idSchema, body: conditionSchema }),
   authorize: (context) =>
     authorizePatientAccess(context, context.input.patientId),
@@ -112,7 +109,7 @@ export const addConditionAssessment = defineAction({
 });
 
 export const addEvolutionNote = defineAction({
-  access: { kind: 'staff', roles: PATIENT_ROLES },
+  access: { kind: 'staff', roles: EVOLUTION_ROLES },
   input: z.object({ patientId: idSchema, body: evolutionSchema }),
   authorize: (context) =>
     authorizePatientAccess(context, context.input.patientId),
@@ -122,17 +119,19 @@ export const addEvolutionNote = defineAction({
       session,
       tx.userAccounts,
     );
-    const note = await new AddEvolutionNote(tx.evolutions, tx.patients).execute(
-      {
-        patientId: input.patientId,
-        appointmentId: input.body.appointmentId ?? null,
-        professionalId,
-        subjective: input.body.subjective,
-        objective: input.body.objective,
-        assessment: input.body.assessment,
-        plan: input.body.plan,
-      },
-    );
+    const note = await new AddEvolutionNote(
+      tx.evolutions,
+      tx.patients,
+      tx.appointments,
+    ).execute({
+      patientId: input.patientId,
+      appointmentId: input.body.appointmentId ?? null,
+      professionalId,
+      subjective: input.body.subjective,
+      objective: input.body.objective,
+      assessment: input.body.assessment,
+      plan: input.body.plan,
+    });
     // Nota de evolução com profissional concede/renova o vínculo (RBAC-19/20).
     if (professionalId) {
       await tx.professionalPatientLinks.ensureLink(
