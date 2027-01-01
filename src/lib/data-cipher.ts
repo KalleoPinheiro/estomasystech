@@ -30,11 +30,16 @@ const HKDF_INFO = 'estomasystech/clinical-data/v1';
 export const MIN_DATA_KEY_LENGTH = 32;
 
 const B64 = '[A-Za-z0-9_-]';
-/** iv (12 bytes) = 16 chars base64url; tag (16 bytes) = 22 chars. */
-const V1_PAYLOAD = new RegExp(
+/**
+ * iv (12 bytes) = 16 chars base64url; tag (16 bytes) = 22 chars. Os dois formatos
+ * também rodam como regex do Postgres na conferência da rotação: só use sintaxe comum aos dois.
+ */
+export const V1_PAYLOAD = new RegExp(
   `^v1\\.([0-9a-f]{8})\\.(${B64}{16})\\.(${B64}{22})\\.(${B64}+)$`,
 );
-const LEGACY_PAYLOAD = new RegExp(`^(${B64}{16})\\.(${B64}{22})\\.(${B64}+)$`);
+export const LEGACY_PAYLOAD = new RegExp(
+  `^(${B64}{16})\\.(${B64}{22})\\.(${B64}+)$`,
+);
 
 interface DataKey {
   id: string;

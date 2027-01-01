@@ -677,7 +677,7 @@ export const googleAccounts = pgTable(
     // Nulo somente para o papel de sistema, igual a user_accounts.
     clinicId: text('clinic_id').references(() => clinics.id),
     email: text('email').notNull(),
-    // Refresh token do OAuth cifrado com AES-256-GCM (chave derivada de AUTH_SECRET).
+    // Refresh token do OAuth cifrado com a chave de dados (ADR-006).
     encryptedRefreshToken: text('encrypted_refresh_token').notNull(),
     connectedAt: timestamp('connected_at', {
       withTimezone: true,

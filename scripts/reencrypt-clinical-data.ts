@@ -5,12 +5,15 @@ import { reencryptGuardianIdentity } from "@/infrastructure/persistence/drizzle/
 import { reencryptPatientIdentity } from "@/infrastructure/persistence/drizzle/reencrypt-patient-identity";
 import { blindIndexFromEnv } from "@/lib/blind-index";
 import { reencryptClinicalData } from "@/infrastructure/persistence/drizzle/reencrypt-clinical-data";
+import { findStaleCipherColumns } from "@/infrastructure/persistence/drizzle/stale-cipher-columns";
 import { dataCipherFromEnv } from "@/lib/data-cipher";
 
 /**
  * Recifra do dado clínico (#195, ADR-006): regrava com `DATA_ENCRYPTION_KEY`
  * todo texto clínico em claro, no formato legado (`AUTH_SECRET`) ou cifrado
- * com uma chave de `DATA_ENCRYPTION_KEY_PREVIOUS`. Idempotente.
+ * com uma chave de `DATA_ENCRYPTION_KEY_PREVIOUS`, mais os segredos de segundo
+ * fator, e-mail da clínica e Google Agenda. Idempotente. No fim confere o banco
+ * inteiro e sai com erro se sobrar valor fora da chave atual.
  *
  * Uso (de um checkout, apontando para o banco de produção):
  *   DATABASE_URL=... DATA_ENCRYPTION_KEY=... [DATA_ENCRYPTION_KEY_PREVIOUS=...] \
@@ -46,12 +49,15 @@ async function main(): Promise<void> {
     total += updated;
     console.log(`${table}\t${updated} linha(s) regravada(s)`);
   }
-  if (total === 0 && !process.env.DATABASE_SYSTEM_URL) {
-    // Com FORCE (#874) o dono sem BYPASSRLS enxerga zero linhas: "nada pendente" aqui não prova nada.
-    console.log("Nenhuma linha visível sem DATABASE_SYSTEM_URL: com FORCE o resultado pode estar incompleto. Defina DATABASE_SYSTEM_URL e rode de novo antes de aposentar a chave anterior.");
-  } else {
-    console.log(total === 0 ? "Nada pendente: tudo na chave atual." : `Total: ${total}. Rode de novo para confirmar 0 pendências.`);
+  // Conferência pelo catálogo, não pela lista acima: acusa também a coluna que a recifra não conhece (DEV-261).
+  const stale = await findStaleCipherColumns(db, cipher.currentKeyId);
+  for (const { table, column, count } of stale) {
+    console.error(`${table}.${column}\t${count} valor(es) fora da chave atual`);
   }
+  if (stale.length > 0) {
+    throw new Error("Ainda há dado cifrado fora da chave atual: NÃO remova a chave anterior (producao.md § 6).");
+  }
+  console.log(total === 0 ? "Nada pendente: tudo na chave atual." : `Total: ${total}. Rode de novo para confirmar 0 pendências.`);
 }
 
 main()
