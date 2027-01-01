@@ -9,10 +9,13 @@ import { formatCurrency, monthLabelPtBr } from '@/lib/format';
  */
 export function SoloResult({
   result,
+  receivedInMonthCents,
   period,
   children,
 }: {
   result: SoloResultDto;
+  /** Pagamentos com data neste mês, de qualquer fatura (DEV-272). */
+  receivedInMonthCents: number;
   period: string;
   /** O quadro de repasses, que continua acessível. */
   children: React.ReactNode;
@@ -39,6 +42,17 @@ export function SoloResult({
         </div>
         <p className="mt-3 text-ink-3 text-sm">
           Conta pelo mês em que a fatura foi emitida, não pelo dia do pagamento.
+        </p>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:max-w-2xl">
+          <MetricCard
+            label={`Recebido em ${month.toLowerCase()}, pelo dia do pagamento`}
+            value={formatCurrency(receivedInMonthCents)}
+            accent="text-success"
+          />
+        </div>
+        <p className="mt-3 text-ink-3 text-sm">
+          Soma os pagamentos com data neste mês, mesmo de faturas de outros
+          meses.
         </p>
         <Link
           href="/faturamento"

@@ -10,7 +10,10 @@ import {
   getClinicPayoutsFor,
   getOwnPayoutsFor,
 } from '@/lib/server/data/payouts';
-import { getSoloResultFor } from '@/lib/server/data/solo-result';
+import {
+  getReceivedInMonthFor,
+  getSoloResultFor,
+} from '@/lib/server/data/solo-result';
 import { requireStaffPageFor } from '@/lib/server/session';
 import { PayoutsBoard } from './payouts-board';
 import { SoloResult } from './solo-result';
@@ -41,9 +44,15 @@ export default async function PayoutsPage(props?: {
       ? getOwnPayoutsFor(session, month)
       : getClinicPayoutsFor(session, month),
   );
-  const solo = await loadBlock(async () =>
-    data ? getSoloResultFor(session, data) : null,
-  );
+  const solo = await loadBlock(async () => {
+    const result = data && (await getSoloResultFor(session, data));
+    return result
+      ? {
+          result,
+          receivedInMonthCents: await getReceivedInMonthFor(session, month),
+        }
+      : null;
+  });
   const board = data && (
     <PayoutsBoard
       data={data}
@@ -85,7 +94,7 @@ export default async function PayoutsPage(props?: {
       {solo.error && <RefreshErrorAlert message={solo.error} />}
 
       {solo.data ? (
-        <SoloResult result={solo.data} period={month}>
+        <SoloResult {...solo.data} period={month}>
           {board}
         </SoloResult>
       ) : (

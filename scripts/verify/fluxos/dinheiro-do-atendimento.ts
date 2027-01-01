@@ -14,6 +14,7 @@ import { SUPER_ADMIN_STORAGE_STATE_PATH } from '../../../e2e/support/constants';
 import { shown } from '../../../e2e/support/patient-name';
 import { sessionCookie } from '../../../e2e/support/session-token';
 import { todayInClinic } from '../../../e2e/support/today-appointment';
+import { previousPeriod } from '../../../src/lib/dto';
 import type { ContextoDoFluxo, Fluxo } from './tipos';
 
 /** CPF sintético com dígitos verificadores válidos, para a empresa da profissional autônoma. */
@@ -151,14 +152,34 @@ const fluxo: Fluxo = {
     await print('faturamento-com-a-referencia');
     await fatura.getByRole('button', { name: 'Receber' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Pix' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar recebimento' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirmar recebimento' }).click();
     await expect(fatura.getByText('Paga', { exact: true })).toBeVisible();
+
+    // DEV-272: parte da venda do plano entrou no último dia do mês anterior.
+    const mesAnterior = previousPeriod(new Date());
+    const [ano, mes] = mesAnterior.split('-').map(Number);
+    const ultimoDia = `${mesAnterior}-${new Date(Date.UTC(ano, mes, 0)).getUTCDate()}`;
+    const venda = page.getByRole('row').filter({ hasText: 'Plano de acompanhamento' });
+    await venda.getByRole('button', { name: 'Receber' }).click();
+    const pagamento = page.getByRole('dialog');
+    await pagamento.getByLabel('Valor recebido (R$)').fill('150');
+    await pagamento.getByLabel('Data do pagamento').fill(ultimoDia);
+    await pagamento.getByRole('button', { name: 'Pix' }).click();
+    await expect(pagamento.getByText(/pago em/)).toBeVisible();
+    await print('pagamento-com-data');
+    await pagamento.getByRole('button', { name: 'Confirmar recebimento' }).click();
+    await expect(venda.getByText('falta R$ 250,00')).toBeVisible();
 
     await page.goto('/repasses');
     const resultado = page.locator('[data-solo-result]');
+    await expect(resultado.getByText('R$ 330,00')).toBeVisible();
+    await expect(resultado.getByText('R$ 250,00')).toBeVisible();
     await expect(resultado.getByText('R$ 180,00')).toBeVisible();
-    await expect(resultado.getByText('R$ 400,00')).toBeVisible();
     await print('resultado-da-autonoma');
+    await page.goto(`/repasses?month=${mesAnterior}`);
+    await expect(resultado.getByText('R$ 150,00')).toBeVisible();
+    await print('mes-anterior-pelo-dia-do-pagamento');
+    await page.goto('/repasses');
     await page.getByText('Ver fechamento e histórico de repasses').click();
     await expect(page.getByRole('heading', { name: 'Repasses registrados' })).toBeVisible();
     await print('repasses-da-autonoma-aberto');

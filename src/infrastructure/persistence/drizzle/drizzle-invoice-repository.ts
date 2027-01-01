@@ -6,6 +6,7 @@ import {
   gte,
   inArray,
   lt,
+  ne,
   or,
   type SQL,
   sql,
@@ -256,6 +257,27 @@ export class DrizzleInvoiceRepository implements InvoiceRepository {
       pendingCount: Number(row.pendingCount),
       cancelledCount: Number(row.cancelledCount),
     };
+  }
+
+  async sumPaymentsReceived(period: { from: Date; to: Date }): Promise<number> {
+    const [row] = await this.db
+      .select({
+        cents: sql<number>`coalesce(sum(${invoicePayments.amountCents}), 0)`,
+      })
+      .from(invoicePayments)
+      .innerJoin(invoices, eq(invoices.id, invoicePayments.invoiceId))
+      .where(
+        withTenant(
+          invoicePayments,
+          this.clinicId,
+          and(
+            ne(invoices.status, 'cancelled'),
+            gte(invoicePayments.paidAt, period.from),
+            lt(invoicePayments.paidAt, period.to),
+          ),
+        ),
+      );
+    return Number(row.cents);
   }
 }
 

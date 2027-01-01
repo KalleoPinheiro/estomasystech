@@ -24,6 +24,7 @@ export const invoiceActionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('pay'),
     method: z.enum(PAYMENT_METHODS),
+    paidAt: z.iso.datetime().optional(),
     ...payerShape,
   }),
   z.object({
@@ -65,6 +66,16 @@ function toPayer(body: {
   return { name, cpf };
 }
 
+/** Data informada do pagamento; sem ela vale o momento do registro. */
+function toPaidAt(paidAt: string | undefined): Date | undefined {
+  if (!paidAt) return undefined;
+  const date = new Date(paidAt);
+  if (date > new Date()) {
+    throw new ValidationError('A data do pagamento não pode ser futura');
+  }
+  return date;
+}
+
 /**
  * Aplica a ação à fatura. O repositório deve ser o da TRANSAÇÃO: a leitura
  * trava a linha (`FOR UPDATE`), então duas ações simultâneas na mesma fatura
@@ -81,6 +92,7 @@ export function applyInvoiceAction(
       return new PayInvoice(invoices).execute({
         id,
         method: body.method,
+        paidAt: toPaidAt(body.paidAt),
         payer: toPayer(body),
       });
     case 'pay_partial':
@@ -88,7 +100,7 @@ export function applyInvoiceAction(
         id,
         amountCents: body.amountCents,
         method: body.method,
-        paidAt: body.paidAt ? new Date(body.paidAt) : undefined,
+        paidAt: toPaidAt(body.paidAt),
         payer: toPayer(body),
       });
     case 'discount':

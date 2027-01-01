@@ -6,7 +6,12 @@ import { ErrorAlert } from '@/components/feedback';
 import { SafeForm } from '@/components/safe-form';
 import { normalizeCpf } from '@/domain/shared/cpf';
 import type { InvoiceDto } from '@/lib/dto';
-import { formatCurrency, PAYMENT_METHOD_LABELS } from '@/lib/format';
+import {
+  formatCurrency,
+  formatDate,
+  PAYMENT_METHOD_LABELS,
+} from '@/lib/format';
+import { PaymentDateField, usePaymentDate } from './payment-date-field';
 
 export interface PayerValues {
   name: string;
@@ -105,6 +110,7 @@ function PaymentConfirmation({
   patientName,
   partial,
   balanceCents,
+  paidAt,
   busy,
   onConfirm,
 }: {
@@ -115,6 +121,8 @@ function PaymentConfirmation({
   patientName?: string;
   partial: boolean;
   balanceCents: number;
+  /** Só quando o pagamento não é de hoje. */
+  paidAt?: string;
   busy: boolean;
   onConfirm: () => void;
 }) {
@@ -127,6 +135,7 @@ function PaymentConfirmation({
         Receber <strong>{formatCurrency(cents)}</strong> em{' '}
         <strong>{PAYMENT_METHOD_LABELS[method] ?? method}</strong> de{' '}
         {payerLabel(otherPayer, payerName, patientName ?? 'paciente')}
+        {paidAt && ` (pago em ${formatDate(paidAt)})`}
         {partial
           ? `; fica faltando ${formatCurrency(balanceCents - cents)}.`
           : ' e quitar a fatura.'}
@@ -151,6 +160,8 @@ export function PaymentForm({
     amountCents: number,
     method: string,
     payer: PayerValues | null,
+    /** Ausente = pago agora. */
+    paidAt?: string,
   ) => Promise<void>;
 }) {
   const [amount, setAmount] = useState(toReais(invoice.balanceCents));
@@ -160,10 +171,12 @@ export function PaymentForm({
   const [payerCpf, setPayerCpf] = useState('');
   const [payerError, setPayerError] = useState<string | null>(null);
   const [method, setMethod] = useState<string | null>(null);
+  const date = usePaymentDate();
   const cents = toCents(amount);
   const partial = cents > 0 && cents < invoice.balanceCents;
   const overBalance = cents > invoice.balanceCents;
   const invalidAmount = !(cents > 0) || overBalance;
+  const blocked = invalidAmount || !date.valid;
 
   const pay = async () => {
     if (!method) return;
@@ -176,7 +189,7 @@ export function PaymentForm({
     setPayerError(null);
     setBusy(true);
     try {
-      await onPay(cents, method, payer);
+      await onPay(cents, method, payer, ...date.paidAt);
     } finally {
       setBusy(false);
     }
@@ -214,6 +227,7 @@ export function PaymentForm({
           {formatCurrency(invoice.balanceCents - cents)}.
         </p>
       )}
+      <PaymentDateField date={date} />
       <label className="flex items-center gap-2 font-medium text-sm">
         <Checkbox
           checked={otherPayer}
@@ -232,10 +246,10 @@ export function PaymentForm({
       )}
       <PaymentMethodButtons
         method={method}
-        disabled={busy || invalidAmount}
+        disabled={busy || blocked}
         onSelect={setMethod}
       />
-      {method && !invalidAmount && (
+      {method && !blocked && (
         <PaymentConfirmation
           cents={cents}
           method={method}
@@ -244,6 +258,7 @@ export function PaymentForm({
           patientName={invoice.patientName}
           partial={partial}
           balanceCents={invoice.balanceCents}
+          paidAt={date.paidAt[0]}
           busy={busy}
           onConfirm={() => void pay()}
         />

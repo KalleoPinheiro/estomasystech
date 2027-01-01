@@ -75,6 +75,14 @@ export class InMemoryInvoiceRepository implements InvoiceRepository {
     return page.limit != null ? afterCursor.slice(0, page.limit) : afterCursor;
   }
 
+  async sumPaymentsReceived(period: { from: Date; to: Date }): Promise<number> {
+    return [...this.invoices.values()]
+      .filter((invoice) => invoice.status !== 'cancelled')
+      .flatMap((invoice) => invoice.payments)
+      .filter(({ paidAt }) => paidAt >= period.from && paidAt < period.to)
+      .reduce((sum, payment) => sum + payment.amount.cents, 0);
+  }
+
   async summarize(filter?: InvoiceFilter): Promise<InvoiceSummary> {
     const matching = [...this.invoices.values()].filter((invoice) =>
       this.matchesFilter(invoice, filter),
