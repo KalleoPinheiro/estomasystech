@@ -83,10 +83,12 @@ const RATE_LIMITED = 'Muitas requisições';
 function seedAgenda() {
   resetAgenda({
     counts: COUNTS,
+    // Como no servidor: cada consulta só vem se o status dela foi pedido.
     appointments: ({ statuses }) =>
-      statuses?.includes('cancelled')
-        ? [dto('c', 'cancelled', 'Paciente Cancelada')]
-        : [dto('s', 'scheduled', 'Paciente Agendada')],
+      [
+        dto('s', 'scheduled', 'Paciente Agendada'),
+        dto('c', 'cancelled', 'Paciente Cancelada'),
+      ].filter((a) => statuses?.some((status) => status === a.status)),
   });
 }
 
@@ -101,7 +103,7 @@ afterEach(() => {
 });
 
 describe('Feature: busca da agenda que falha (#578)', () => {
-  it('Dada a busca em 429 após marcar «Cancelada», Quando falha, Então alerta e botão no lugar da grade, sem a consulta do recorte anterior', async () => {
+  it('Dada a busca em 429 após desmarcar «Cancelada», Quando falha, Então alerta e botão no lugar da grade, sem a consulta do recorte anterior', async () => {
     seedAgenda();
     await renderAgenda();
     await screen.findByText(/Paciente Agendada/);
@@ -131,14 +133,15 @@ describe('Feature: busca da agenda que falha (#578)', () => {
     await click(screen.getByRole('button', { name: 'Tentar de novo' }));
 
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-    expect(await screen.findByText(/Paciente Cancelada/)).toBeTruthy();
-    // Chips e grade concordam: Cancelada marcada e a Agendada, do padrão, continua marcada.
+    expect(await screen.findByText(/Paciente Agendada/)).toBeTruthy();
+    expect(screen.queryByText(/Paciente Cancelada/)).toBeNull();
+    // Chips e grade concordam: Cancelada desmarcada e a Agendada, do padrão, continua marcada.
     expect(
       screen.getByRole('button', { name: /^Cancelada, 1 consulta/ }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    ).toHaveAttribute('aria-pressed', 'false');
     expect(
       screen.getByRole('button', { name: 'Agendada, 1 consulta' }),
-    ).toBeTruthy();
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('Dada só a contagem em 429, Quando abrir, Então a grade aparece, os chips mostram «—» e o alerta oferece nova tentativa', async () => {

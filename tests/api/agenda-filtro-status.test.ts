@@ -169,6 +169,7 @@ describe('Feature: Filtrar a agenda por status da consulta (#538)', () => {
 
   it('AGE-FLT-04: Dado status inválido, Quando GET, Então aplica o padrão sem erro', async () => {
     expect(await statusesOf('&status=xyz')).toEqual([
+      'cancelled',
       'completed',
       'confirmed',
       'confirmed',

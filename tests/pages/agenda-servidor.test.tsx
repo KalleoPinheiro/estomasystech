@@ -380,7 +380,9 @@ describe('Feature: Cliques seguidos em «próximo» enquanto o servidor responde
       fireEvent.click(completed);
     });
 
-    expect(agenda.replaced.at(-1)).toBe('/agenda?status=confirmed%2Cno_show');
+    expect(agenda.replaced.at(-1)).toBe(
+      '/agenda?status=confirmed%2Ccancelled%2Cno_show',
+    );
   });
 
   it('Dado o profissional escolhido, Quando tocar em «Próximo mês» antes da resposta, Então o profissional continua no endereço', async () => {

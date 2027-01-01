@@ -76,7 +76,13 @@ describe('Feature: período da agenda lido da URL (#551)', () => {
         expect(query).toEqual({
           view: 'month',
           anchor: '2026-10-15',
-          statuses: ['scheduled', 'confirmed', 'completed', 'no_show'],
+          statuses: [
+            'scheduled',
+            'confirmed',
+            'completed',
+            'cancelled',
+            'no_show',
+          ],
           professionalId: '',
         });
         expect(entry).toEqual({ recall: null, consultation: null });
@@ -126,6 +132,7 @@ describe('Feature: período da agenda lido da URL (#551)', () => {
           'scheduled',
           'confirmed',
           'completed',
+          'cancelled',
           'no_show',
         ]);
       } finally {
