@@ -1,14 +1,14 @@
 {
   "titulo": "Cadastrar um paciente e ver o evento na trilha com o ator pelo id da conta",
   "branch": "fix/dev-262-auditoria-por-id",
-  "commit": "41a260508c87b447ee617db1ad0926da7a9023a6",
-  "quando": "01/01/2027, 14:59:19",
+  "commit": "865ba5d08b20d3b9ffeb0ff6002351983f7896e3",
+  "quando": "01/01/2027, 15:53:56",
   "testes": [
     {
       "nome": "Tipos",
       "comando": "npm run typecheck",
       "ok": true,
-      "segundos": 9.73,
+      "segundos": 9.073,
       "log": "testes/tipos.log",
       "cauda": "> estomasystech@0.19.1 typecheck\n> tsc --noEmit"
     },
@@ -16,7 +16,7 @@
       "nome": "Lint",
       "comando": "npm run lint",
       "ok": true,
-      "segundos": 1.151,
+      "segundos": 1.183,
       "log": "testes/lint.log",
       "cauda": "    76 │       expect(script).toContain('APP_ENV=development');\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n  > 78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n       │                                                     ^^^^^^^^^^^^^^^^^^^^^\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:79:46 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n  > 79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n       │                                              ^^^^^^^^^^^^^^\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:80:56 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n  > 80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n       │                                                        ^^^^^^^^^^^^^^^^\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n    82 │       expect(script).toContain('node scripts/validacao-logada/run.mjs');\n  i Turn the string into a template string."
     },
@@ -24,15 +24,15 @@
       "nome": "Testes do que mudou",
       "comando": "npx vitest run --changed origin/main",
       "ok": true,
-      "segundos": 205.666,
+      "segundos": 202.051,
       "log": "testes/testes-do-que-mudou.log",
-      "cauda": " RUN  v4.1.12 /home/kalleo/Projects/estomasystech\n Test Files  1002 passed (1002)\n      Tests  11489 passed (11489)\n   Start at  14:55:45\n   Duration  204.99s (transform 70.16s, setup 194.07s, import 955.33s, tests 1422.31s, environment 185.12s)"
+      "cauda": " RUN  v4.1.12 /home/kalleo/Projects/estomasystech\n Test Files  1002 passed (1002)\n      Tests  11490 passed (11490)\n   Start at  15:50:25\n   Duration  201.38s (transform 72.81s, setup 185.92s, import 934.71s, tests 1412.16s, environment 188.98s)"
     },
     {
       "nome": "Integridade dos testes (regra 8)",
       "comando": "npm run check:testes",
       "ok": true,
-      "segundos": 0.31,
+      "segundos": 0.325,
       "log": "testes/integridade-dos-testes-regra-8.log",
       "cauda": "> estomasystech@0.19.1 check:testes\n> tsx scripts/gate/check-test-integrity.ts\nJUSTIFICADO asserção-removida-ou-alterada: tests/api/accounts-hierarchy.test.ts: expect(event.actorId).toBe('c8-admin@x.com');\nJUSTIFICADO asserção-removida-ou-alterada: tests/api/audit-platform-trail.test.ts: expect(Object.keys(row).sort()).toEqual(\nJUSTIFICADO asserção-removida-ou-alterada: tests/api/guardian-portal.test.ts: expect(event.actorId).toBe(email);\nJUSTIFICADO asserção-removida-ou-alterada: tests/api/guardian-portal.test.ts: expect(choice.actorId).toBe(email);\nJUSTIFICADO asserção-removida-ou-alterada: tests/api/portal-routes.test.ts: expect(event?.actorId).toBe(patientEmail);\nJUSTIFICADO asserção-removida-ou-alterada: tests/lib/audit.test.ts: expect(saved.actorId).toBe('maria@clinica.com');\nJUSTIFICADO asserção-removida-ou-alterada: tests/lib/audit.test.ts: expect(saved.actorId).toBe('maria@clinica.com');\nJUSTIFICADO asserção-removida-ou-alterada: tests/lib/audit.test.ts: expect(saved.actorId).toBe('maria@clinica.com');\n✓ integridade dos testes: nenhum teste enfraquecido."
     }

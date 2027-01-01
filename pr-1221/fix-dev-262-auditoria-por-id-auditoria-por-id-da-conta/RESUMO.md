@@ -2,16 +2,16 @@
 ## Evidência (skill verify): ✅ APROVADO
 
 **Fluxo:** Cadastrar um paciente e ver o evento na trilha com o ator pelo id da conta  
-**Commit:** `41a260508c87` na `fix/dev-262-auditoria-por-id`, em 01/01/2027, 14:59:19  
+**Commit:** `865ba5d08b20` na `fix/dev-262-auditoria-por-id`, em 01/01/2027, 15:53:56  
 **Dados:** sintéticos, banco em memória criado só para esta execução (nenhum dado real de paciente).
 
 ### Testes
 
 | | Verificação | Comando | Tempo | Saída |
 | --- | --- | --- | --- | --- |
-| ✅ | Tipos | `npm run typecheck` | 10 s | [log](testes/tipos.log) |
+| ✅ | Tipos | `npm run typecheck` | 9 s | [log](testes/tipos.log) |
 | ✅ | Lint | `npm run lint` | 1 s | [log](testes/lint.log) |
-| ✅ | Testes do que mudou | `npx vitest run --changed origin/main` | 206 s | [log](testes/testes-do-que-mudou.log) |
+| ✅ | Testes do que mudou | `npx vitest run --changed origin/main` | 202 s | [log](testes/testes-do-que-mudou.log) |
 | ✅ | Integridade dos testes (regra 8) | `npm run check:testes` | 0 s | [log](testes/integridade-dos-testes-regra-8.log) |
 
 ### Telas
