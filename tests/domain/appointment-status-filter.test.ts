@@ -8,11 +8,12 @@ import {
 
 describe('Feature: Filtro de status da agenda (#538)', () => {
   describe('Cenário: padrão (AGE-FLT-02)', () => {
-    it('Dado nenhum parâmetro, Quando interpretar, Então todos os status menos cancelada', () => {
+    it('Dado nenhum parâmetro, Quando interpretar, Então todos os status, inclusive cancelada', () => {
       expect(DEFAULT_STATUS_FILTER).toEqual([
         'scheduled',
         'confirmed',
         'completed',
+        'cancelled',
         'no_show',
       ]);
       expect(parseStatusFilter(null)).toEqual(DEFAULT_STATUS_FILTER);

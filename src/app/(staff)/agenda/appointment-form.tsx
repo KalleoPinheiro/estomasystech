@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ErrorAlert } from '@/components/feedback';
 import { PatientPicker } from '@/components/patient-picker';
 import { SafeForm } from '@/components/safe-form';
+import { TimeField } from '@/components/time-field';
 import {
   DEFAULT_SCHEDULE_CONFIG,
   describeSchedule,
@@ -15,6 +16,8 @@ import { clinicDayCell } from '@/lib/clinic-calendar';
 import type { ProcedureOptionDto, ProfessionalOptionDto } from '@/lib/dto';
 import { useApiQuery } from '@/lib/use-api-query';
 import { dayKey } from './calendar-grid';
+import { PastTimeNotice } from './past-time-notice';
+import { type SuggestedSlot, useSuggestedSlot } from './use-suggested-slot';
 
 export interface AppointmentFormValues {
   patientId: string;
@@ -83,10 +86,13 @@ export function AppointmentForm({
   defaultProcedure,
   onSubmit,
 }: AppointmentFormProps) {
-  const [values, setValues] = useState<AppointmentFormValues>({
+  const [openingDay] = useState(() => dayKey(defaultDate ?? clinicDayCell()));
+  // Só o que quem agenda escolheu; o resto vem da sugestão.
+  const [chosen, setChosen] = useState<Partial<SuggestedSlot>>({});
+  const [fields, setValues] = useState<
+    Omit<AppointmentFormValues, 'date' | 'startTime'>
+  >({
     patientId: defaultPatientId ?? '',
-    date: defaultDate ? dayKey(defaultDate) : dayKey(clinicDayCell()),
-    startTime: '09:00',
     durationMinutes: 60,
     procedure: defaultProcedure ?? '',
     price: '',
@@ -112,6 +118,17 @@ export function AppointmentForm({
   );
   const scheduleConfig =
     scheduleConfigProp ?? resolveScheduleConfig(scheduleData);
+
+  const { slot: suggested, unavailable } = useSuggestedSlot({
+    day: chosen.date ?? openingDay,
+    // Sem dia pedido pela tela, fica em hoje; com ele, hoje já encerrado avança.
+    dayChosen: chosen.date !== undefined || !defaultDate,
+    durationMinutes: fields.durationMinutes,
+    professionalId: fields.professionalId,
+    scheduleConfig,
+    enabled: chosen.startTime === undefined,
+  });
+  const values: AppointmentFormValues = { ...fields, ...suggested, ...chosen };
 
   // Selecionar do catálogo preenche nome, preço e duração (editáveis depois).
   const applyCatalogProcedure = (procedureId: string) => {
@@ -201,19 +218,20 @@ export function AppointmentForm({
             type="date"
             value={values.date}
             onChange={(e) =>
-              setValues((prev) => ({ ...prev, date: e.target.value }))
+              setChosen((prev) => ({ ...prev, date: e.target.value }))
             }
             className="mt-1"
           />
         </label>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: o `<input>` está dentro do TimeField. */}
         <label className="font-medium text-sm">
           Início *
-          <Input
+          <TimeField
             required
-            type="time"
             value={values.startTime}
-            onChange={(e) =>
-              setValues((prev) => ({ ...prev, startTime: e.target.value }))
+            // Escolher a hora fixa também o dia que estava na tela.
+            onChange={(startTime) =>
+              setChosen({ date: values.date, startTime })
             }
             className="mt-1"
           />
@@ -238,6 +256,13 @@ export function AppointmentForm({
           </NativeSelect>
         </label>
       </div>
+      <SuggestionNotice
+        unavailable={unavailable}
+        openingDay={openingDay}
+        chosenDate={chosen.date}
+        date={values.date}
+      />
+      <PastTimeNotice date={values.date} time={values.startTime} />
       <CatalogField
         catalog={activeCatalog}
         error={catalogError}
@@ -286,6 +311,36 @@ export function AppointmentForm({
         {saving ? 'Agendando…' : 'Agendar consulta'}
       </Button>
     </SafeForm>
+  );
+}
+
+/** Diz por que a data não é a de hoje ou por que o dia não trouxe hora (AGE-RN-33). */
+function SuggestionNotice({
+  unavailable,
+  openingDay,
+  chosenDate,
+  date,
+}: {
+  unavailable: boolean;
+  openingDay: string;
+  chosenDate: string | undefined;
+  date: string;
+}) {
+  if (unavailable) {
+    return (
+      <p className="text-ink-3 text-xs">
+        Sem horário de atendimento disponível neste dia. Escolha outra data.
+      </p>
+    );
+  }
+  if (chosenDate !== undefined || date === openingDay) {
+    return null;
+  }
+  return (
+    <p className="text-ink-3 text-xs">
+      Hoje não há mais horário de atendimento: a data já veio no próximo dia com
+      atendimento.
+    </p>
   );
 }
 

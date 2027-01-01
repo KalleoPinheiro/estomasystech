@@ -66,3 +66,16 @@ export const toPortalAppointmentDto = (
   status: appointment.status,
   cancelledBy: appointment.cancellation?.by ?? null,
 });
+
+/** Horário sugerido para a nova consulta; `null` sem horário de atendimento no período. */
+export interface NextSlotDto {
+  startsAt: string | null;
+}
+
+/** Resultado da busca por paciente na Agenda. */
+export interface PatientAppointmentsDto {
+  /** Por vir, da mais próxima para a mais distante. */
+  upcoming: AppointmentDto[];
+  /** Encerradas, da mais recente para a mais antiga. */
+  recent: AppointmentDto[];
+}

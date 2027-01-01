@@ -29,6 +29,24 @@ interface PatientPickerProps {
    * paciente criado já fica selecionado.
    */
   allowQuickCreate?: boolean;
+  /** Envia o termo no corpo (POST), para o nome não entrar na URL nem no log de acesso. */
+  termInBody?: boolean;
+}
+
+/** Caminho e corpo da busca; sem termo suficiente, nenhuma leitura. */
+function searchRequest(
+  term: string,
+  termInBody: boolean,
+): [path: string | null, body?: string] {
+  if (term.length < MIN_SEARCH_LENGTH) return [null];
+  return termInBody
+    ? [
+        '/api/patients/search',
+        JSON.stringify({ search: term, limit: PATIENT_PICKER_LIMIT }),
+      ]
+    : [
+        `/api/patients?search=${encodeURIComponent(term)}&limit=${PATIENT_PICKER_LIMIT}`,
+      ];
 }
 
 function useDebounced(value: string): string {
@@ -71,17 +89,16 @@ function SelectedPatient({
 function SearchResults({
   term,
   includeInactive,
+  termInBody,
   onPick,
 }: {
   term: string;
   includeInactive: boolean;
+  termInBody: boolean;
   onPick: (patient: PatientDto) => void;
 }) {
-  const url =
-    term.length >= MIN_SEARCH_LENGTH
-      ? `/api/patients?search=${encodeURIComponent(term)}&limit=${PATIENT_PICKER_LIMIT}`
-      : null;
-  const { data, error, isLoading } = useApiQuery<PatientDto[]>(url);
+  const [url, body] = searchRequest(term, termInBody);
+  const { data, error, isLoading } = useApiQuery<PatientDto[]>(url, body);
   if (url === null) {
     return (
       <p className="mt-1 text-ink-3 text-xs">
@@ -134,6 +151,7 @@ export function PatientPicker({
   includeInactive = false,
   selectedName = null,
   allowQuickCreate = false,
+  termInBody = false,
 }: PatientPickerProps) {
   const inputId = useId();
   const [term, setTerm] = useState('');
@@ -188,6 +206,7 @@ export function PatientPicker({
       <SearchResults
         term={debounced}
         includeInactive={includeInactive}
+        termInBody={termInBody}
         onPick={pick}
       />
       {allowQuickCreate ? (

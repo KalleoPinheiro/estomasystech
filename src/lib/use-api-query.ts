@@ -43,7 +43,26 @@ function failedQuery<T>(
   };
 }
 
-export function useApiQuery<T>(url: string | null): ApiQueryResult<T> {
+/** Identidade da consulta, só em memória: o mesmo caminho com outro corpo é outra. */
+function queryKey(path: string | null, body: string | undefined) {
+  return path !== null && body !== undefined ? `${path}#${body}` : path;
+}
+
+function readQuery<T>(path: string, body: string | undefined): Promise<T> {
+  return body === undefined
+    ? apiFetch<T>(path)
+    : apiFetch<T>(path, { method: 'POST', body });
+}
+
+/**
+ * Leitura de `path`. Com `body`, a leitura é um POST: dado pessoal (ex.: o nome
+ * buscado) vai no corpo, não na URL, que entra no log de acesso.
+ */
+export function useApiQuery<T>(
+  path: string | null,
+  body?: string,
+): ApiQueryResult<T> {
+  const url = queryKey(path, body);
   const prefetched = usePrefetched<T>(url);
   const [settled, setSettled] = useState<SettledQuery<T> | null>(() =>
     url !== null && prefetched !== undefined
@@ -69,7 +88,7 @@ export function useApiQuery<T>(url: string | null): ApiQueryResult<T> {
   const isLoading = url != null && settled?.key !== requestKey;
 
   useEffect(() => {
-    if (url == null) {
+    if (url == null || path == null) {
       return;
     }
     if (prefetchedKey.current === requestKey) {
@@ -77,7 +96,7 @@ export function useApiQuery<T>(url: string | null): ApiQueryResult<T> {
     }
     prefetchedKey.current = null;
     let cancelled = false;
-    apiFetch<T>(url)
+    readQuery<T>(path, body)
       .then((result) => {
         if (!cancelled) {
           setSettled({
@@ -97,7 +116,7 @@ export function useApiQuery<T>(url: string | null): ApiQueryResult<T> {
     return () => {
       cancelled = true;
     };
-  }, [url, requestKey]);
+  }, [url, path, body, requestKey]);
 
   const refresh = useCallback(() => setVersion((current) => current + 1), []);
 

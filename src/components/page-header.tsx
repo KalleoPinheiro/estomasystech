@@ -14,6 +14,11 @@ interface PageHeaderProps {
   leading?: React.ReactNode;
   /** Ações primárias da tela: abaixo do título no celular, à direita a partir de `sm`. */
   actions?: React.ReactNode;
+  /**
+   * Título curto e uma ação só (ex.: «Hoje»): a ação fica ao lado também no
+   * celular, e o conteúdo da tela sobe uma linha.
+   */
+  inlineActions?: boolean;
 }
 
 /**
@@ -27,11 +32,16 @@ export function PageHeader({
   stackBadge = false,
   leading,
   actions,
+  inlineActions = false,
 }: PageHeaderProps) {
   return (
     <header
       data-page-header
-      className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+      className={
+        inlineActions
+          ? 'mb-4 flex items-end justify-between gap-4 sm:mb-6'
+          : 'mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between'
+      }
     >
       <div className="min-w-0">
         {leading && <div className="mb-2">{leading}</div>}

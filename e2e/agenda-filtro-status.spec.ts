@@ -45,7 +45,7 @@ const chip = (page: import("@playwright/test").Page, name: RegExp) =>
   page.getByRole("button", { name });
 
 test.describe("agenda: filtro por status (#538)", () => {
-  test("padrão esconde canceladas, multisseleção e recorte na URL", async ({ page, request }) => {
+  test("padrão inclui canceladas, multisseleção e recorte na URL", async ({ page, request }) => {
     const seed = await seedAgenda(request);
     const name = shown(seed.patient.fullName);
     const appt = (hour: number) => page.getByRole("button", { name: `${pad(hour)}:00 ${name}`, exact: true });
@@ -58,17 +58,17 @@ test.describe("agenda: filtro por status (#538)", () => {
     await expect(appt(9)).toBeVisible();
     await expect(appt(10)).toBeVisible();
     await expect(appt(11)).toBeVisible();
-    // A célula do mês mostra 3 consultas por dia: o resto vai para "+N". O padrão
-    // não pode trazer a cancelada; ela só aparece quando o chip é marcado (abaixo).
+    // A célula do mês mostra 3 consultas por dia: o resto vai para "+N". A
+    // cancelada está no padrão, mas não toma o lugar de uma consulta ativa na célula.
     await expect(appt(13)).toHaveCount(0);
-    // A contagem inclui o que o padrão esconde.
     await expect(chip(page, /^Cancelada, 1 consulta$/)).toBeVisible();
     await expect(chip(page, /^Agendada, 1 consulta$/)).toHaveAttribute("aria-pressed", "true");
-    await expect(chip(page, /^Cancelada, 1 consulta$/)).toHaveAttribute("aria-pressed", "false");
+    await expect(chip(page, /^Cancelada, 1 consulta$/)).toHaveAttribute("aria-pressed", "true");
 
     // Multisseleção: só Confirmada e Faltou.
     await chip(page, /^Agendada/).click();
     await chip(page, /^Concluída/).click();
+    await chip(page, /^Cancelada/).click();
     await expect(appt(9)).toHaveCount(0);
     await expect(appt(11)).toHaveCount(0);
     await expect(appt(10)).toBeVisible();
@@ -97,12 +97,12 @@ test.describe("agenda: filtro por status (#538)", () => {
     await expect(page.getByText("Nenhum status marcado.")).toBeVisible();
     await page.getByRole("button", { name: "Mostrar padrão" }).click();
     await expect(chip(page, /^Agendada/)).toHaveAttribute("aria-pressed", "true");
-    await expect(chip(page, /^Cancelada/)).toHaveAttribute("aria-pressed", "false");
+    await expect(chip(page, /^Cancelada/)).toHaveAttribute("aria-pressed", "true");
     await expect(page).not.toHaveURL(/status=/);
 
     await page.goto("/agenda?status=xyz");
     await expect(chip(page, /^Agendada/)).toHaveAttribute("aria-pressed", "true");
-    await expect(chip(page, /^Cancelada/)).toHaveAttribute("aria-pressed", "false");
+    await expect(chip(page, /^Cancelada/)).toHaveAttribute("aria-pressed", "true");
   });
 
   test("clicar em «Agenda» no menu limpa o recorte da URL e volta ao padrão", async ({ page }) => {
@@ -114,7 +114,7 @@ test.describe("agenda: filtro por status (#538)", () => {
 
     await expect(page).not.toHaveURL(/status=/);
     await expect(chip(page, /^Agendada/)).toHaveAttribute("aria-pressed", "true");
-    await expect(chip(page, /^Cancelada/)).toHaveAttribute("aria-pressed", "false");
+    await expect(chip(page, /^Cancelada/)).toHaveAttribute("aria-pressed", "true");
   });
 
   for (const width of [360, 390]) {

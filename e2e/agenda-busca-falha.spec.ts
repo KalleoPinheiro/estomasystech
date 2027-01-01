@@ -50,7 +50,7 @@ function gridEntry(page: import("@playwright/test").Page, width: number, day: nu
 
 test.describe("agenda: recorte dos chips na grade (#578)", () => {
   for (const width of [360, 390, 768, 1280]) {
-    test(`marcar «Cancelada» traz o recorte dos chips e a URL o guarda (${width}px)`, async ({ page, request }) => {
+    test(`desmarcar e marcar «Cancelada» traz o recorte dos chips e a URL o guarda (${width}px)`, async ({ page, request }) => {
       const s = await seed(request);
       const name = shown(s.patient.fullName);
       await page.setViewportSize({ width, height: 900 });
@@ -60,12 +60,21 @@ test.describe("agenda: recorte dos chips na grade (#578)", () => {
       await goToMonth(page, s.day);
       await expect(gridEntry(page, width, s.day.day, `09:00 ${name}`)).toBeVisible();
 
+      // A cancelada já vem no padrão; desmarcar a tira da grade e guarda o recorte na URL.
+      await expect(gridEntry(page, width, s.day.day, `10:00 ${name}`)).toBeVisible();
+      await page.getByRole("button", { name: /^Cancelada/ }).click();
+      await expect(page.getByRole("button", { name: /^Cancelada/ })).toHaveAttribute("aria-pressed", "false");
+      await expect(page).toHaveURL(/status=scheduled%2Cconfirmed%2Ccompleted%2Cno_show/);
+      await expect(page.getByRole("button", { name: `10:00 ${name}`, exact: true })).toHaveCount(0);
+
+      // Com a Faltou desmarcada, marcar de novo deixa o recorte fora do padrão e com a cancelada.
+      await page.getByRole("button", { name: /^Faltou/ }).click();
       await page.getByRole("button", { name: /^Cancelada/ }).click();
 
       // O chip fica como o usuário o deixou e a URL guarda o recorte.
       await expect(page.getByRole("button", { name: /^Cancelada/ })).toHaveAttribute("aria-pressed", "true");
       await expect(page).toHaveURL(/status=.*cancelled/);
-      // Chips e grade concordam: Cancelada marcada, a agendada continua marcada (padrão + cancelada).
+      // Chips e grade concordam: Cancelada marcada, a agendada continua marcada.
       await expect(gridEntry(page, width, s.day.day, `10:00 ${name}`)).toBeVisible();
       await expect(page.getByRole("button", { name: /^Agendada/ })).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByRole("alert").filter({ hasText: "Não foi possível" })).toHaveCount(0);

@@ -72,6 +72,17 @@ const CompletionSummaryModal = dynamic(() =>
   import('./completion-summary').then((m) => m.CompletionSummaryModal),
 );
 
+const PatientSearchModal = dynamic(
+  () => import('./patient-search').then((m) => m.PatientSearchModal),
+  {
+    loading: () => (
+      <Modal title="Buscar paciente na agenda" onClose={() => undefined}>
+        <LoadingIndicator />
+      </Modal>
+    ),
+  },
+);
+
 function ProfessionalFilter({
   professionals,
   value,
@@ -616,6 +627,7 @@ export function AgendaScreen({
   const [selected, setSelected] = useState<AppointmentDto | null>(() =>
     linkedAppointment(appointments, entry),
   );
+  const [searching, setSearching] = useState(false);
   // Cobrança da consulta que acabou de ser concluída.
   const [receipt, setReceipt] = useState<CompletionReceipt | null>(null);
   // Entrada da lista de espera sendo agendada pelo formulário de consulta.
@@ -683,16 +695,26 @@ export function AgendaScreen({
       <PageHeader
         title="Agenda"
         actions={
-          <Button
-            type="button"
-            onClick={() => setCreatingFor(clinicDayCell())}
-            // Antes da hidratação o clique se perderia (#484): o botão fica
-            // desabilitado até responder.
-            disabled={!hydrated}
-            variant="accent"
-          >
-            + Nova consulta
-          </Button>
+          // Antes da hidratação o clique se perderia (#484): os botões ficam
+          // desabilitados até responder.
+          <>
+            <Button
+              type="button"
+              onClick={() => setSearching(true)}
+              disabled={!hydrated}
+              variant="outline"
+            >
+              Buscar paciente
+            </Button>
+            <Button
+              type="button"
+              onClick={() => setCreatingFor(clinicDayCell())}
+              disabled={!hydrated}
+              variant="accent"
+            >
+              + Nova consulta
+            </Button>
+          </>
         }
       />
 
@@ -768,6 +790,17 @@ export function AgendaScreen({
             setFromWaitlist(null);
           }}
           onSubmit={handleCreate}
+        />
+      )}
+
+      {searching && (
+        <PatientSearchModal
+          professionalName={professionalName}
+          onAppointmentClick={(appointment) => {
+            setSearching(false);
+            setSelected(appointment);
+          }}
+          onClose={() => setSearching(false)}
         />
       )}
 

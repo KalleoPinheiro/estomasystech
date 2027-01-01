@@ -1,8 +1,8 @@
 import { APPOINTMENT_STATUSES, type AppointmentStatus } from './appointment';
 
-/** Padrão da agenda (AGE-FLT-02): tudo, exceto as consultas canceladas. */
+/** Padrão da agenda (AGE-FLT-02): todos os status, a cancelada inclusive. */
 export const DEFAULT_STATUS_FILTER: readonly AppointmentStatus[] =
-  APPOINTMENT_STATUSES.filter((status) => status !== 'cancelled');
+  APPOINTMENT_STATUSES;
 
 const isStatus = (value: string): value is AppointmentStatus =>
   (APPOINTMENT_STATUSES as readonly string[]).includes(value);

@@ -57,8 +57,15 @@ function PatientActiveAction({
     return (
       <ConfirmAction
         trigger={
-          <Button type="button" variant="ghost" size="sm">
-            Desativar
+          // Ação rara e de peso menor que Prontuário e Editar: tinta apagada,
+          // sem negrito e afastada das outras duas no celular.
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="ml-auto sm:ml-0"
+          >
+            <span className="font-normal text-ink-3">Desativar</span>
           </Button>
         }
         title="Desativar paciente?"
