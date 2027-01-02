@@ -44,6 +44,8 @@ repositório é público).
 Desde 2027-01-02 a fila mora no quadro privado [EstomaSysTech - Tasks](https://github.com/users/KalleoPinheiro/projects/2), por decisão
 do dono: o plano grátis do Linear chegou ao limite de tasks. O Linear (time Dev) guarda só o histórico das concluídas.
 
+Agente com memória própria que ainda cita o Linear: atualize-a por [`memoria-github-projects.md`](memoria-github-projects.md).
+
 ### Quem guarda o quê
 
 | Lugar | Guarda | Quem escreve |
