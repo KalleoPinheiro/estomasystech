@@ -1,0 +1,39 @@
+{
+  "versao": 1,
+  "data": "2027-01-02",
+  "geradoEm": "2027-01-02T12:21:03.422Z",
+  "sha": "1554585d857c124021727f74726cc2990dea0c30",
+  "ref": "refs/heads/main",
+  "evento": "schedule",
+  "runUrl": "https://github.com/KalleoPinheiro/estomasystech/actions/runs/53295652623",
+  "aplicado": true,
+  "jobs": {
+    "integracao": "success",
+    "build-prod": "success",
+    "e2e-prod": "success",
+    "e2e-dev": "success",
+    "auditoria": "success",
+    "estado": "success"
+  },
+  "achados": [
+    {
+      "chave": "f6e4368cfc56",
+      "titulo": "Patrulha: workflow CI falhando na main",
+      "classe": null,
+      "oQue": "As últimas 1 execuções na main falharam, desde 2027-01-02. A última: https://github.com/KalleoPinheiro/estomasystech/actions/runs/53290428836",
+      "reproducao": [
+        "gh run list --workflow \"CI\" --branch main --limit 10",
+        "gh run view 53290428836 -R KalleoPinheiro/estomasystech --log-failed"
+      ],
+      "erro": null,
+      "rotulos": [
+        "patrulha",
+        "testes-CI"
+      ],
+      "issue": {
+        "acao": "criar",
+        "numero": 1259
+      }
+    }
+  ]
+}
