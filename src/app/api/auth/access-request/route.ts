@@ -5,6 +5,7 @@ import { describeFailure, fail, ok } from '@/lib/api-response';
 import { clientIp } from '@/lib/auth/client-ip';
 import { SharedRateLimiter } from '@/lib/auth/rate-limit';
 import {
+  intakeNotice,
   openIntake,
   submitAccessRequest,
 } from '@/lib/server/access-request-intake';
@@ -12,7 +13,7 @@ import {
 const MINUTE_LIMIT = new SharedRateLimiter('access-request', 5, 60_000);
 const DAY_LIMIT = new SharedRateLimiter(
   'access-request-day',
-  10,
+  3,
   24 * 60 * 60 * 1000,
 );
 
@@ -25,7 +26,7 @@ const schema = z.object({
   website: z.string().max(500).optional(),
 });
 
-/** A mesma resposta para e-mail novo, repetido, já cliente ou fora do teto do dia. */
+/** A mesma resposta para e-mail novo, repetido ou já cliente. */
 const NEUTRAL_RESPONSE = { received: true };
 
 /** Pedido de acesso da autônoma (DEV-274). Grava e envia só depois de responder. */
@@ -45,6 +46,9 @@ export async function POST(request: NextRequest) {
     const { message, status } = describeFailure(error);
     return fail(message, status);
   }
+  // Antes do limite da rede: quem não pode pedir agora não gasta a vez dela.
+  const notice = await intakeNotice();
+  if (notice) return ok({ received: false, notice });
   if (!(await DAY_LIMIT.allow(ip))) {
     return fail('Muitos pedidos hoje. Tente de novo amanhã.', 429);
   }

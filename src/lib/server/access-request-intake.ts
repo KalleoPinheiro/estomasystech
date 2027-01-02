@@ -1,6 +1,6 @@
 import 'server-only';
 import {
-  ConfirmAccessRequest,
+  confirmWithinLimits,
   findRequestByLink,
   isQueueFull,
   SubmitAccessRequest,
@@ -8,13 +8,17 @@ import {
 import { appUrlFromEnv } from '@/application/reminders/portal-url';
 import type { AccessRequest } from '@/domain/access-request/access-request';
 import { getRepositories } from '@/infrastructure/container';
-import { confirmationEmailChannel } from '@/infrastructure/email/confirmation-email-channel';
+import {
+  confirmationEmailChannel,
+  confirmationsExhausted,
+} from '@/infrastructure/email/confirmation-email-channel';
 import {
   type SharedEmailConfig,
   sharedEmailConfigFromEnv,
 } from '@/infrastructure/email/shared-email-channel';
 import { systemScope } from '@/lib/auth/tenant-scope';
 import { logError } from '@/lib/log-error';
+import { logger } from '@/lib/observability/logger';
 
 /**
  * Entrada pública do pedido de acesso (DEV-274). Único ponto sem sessão que
@@ -44,6 +48,19 @@ const accessRequests = async () =>
 
 export const isIntakeQueueFull = async (): Promise<boolean> =>
   isQueueFull(await accessRequests());
+
+/**
+ * Por que nenhum pedido entra agora; `null` = pode pedir. Não olha o e-mail: a
+ * resposta é a mesma para todos.
+ */
+export async function intakeNotice(): Promise<string | null> {
+  if (await isIntakeQueueFull()) {
+    return 'A lista de pedidos está cheia no momento. Tente de novo em alguns dias.';
+  }
+  return (await confirmationsExhausted())
+    ? 'Já enviamos todas as confirmações de hoje. Tente de novo amanhã.'
+    : null;
+}
 
 /** Depois da resposta; a falha só vai para o log, sem dado da pessoa. */
 export async function submitAccessRequest(
@@ -77,9 +94,11 @@ export async function confirmAccessRequest(
   secret: string,
   contact: { cpf: string; phone: string },
 ): Promise<void> {
-  await new ConfirmAccessRequest(await accessRequests()).execute(
+  const kept = await confirmWithinLimits(
+    await accessRequests(),
     secret,
     contact,
     new Date(),
   );
+  if (!kept) logger.info('Pedido de acesso: repetido, fica o que já esperava');
 }

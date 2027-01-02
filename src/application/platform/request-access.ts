@@ -14,6 +14,9 @@ import { ValidationError } from '@/domain/shared/errors';
 export const INVALID_LINK_MESSAGE =
   'Este link não vale mais: ele já foi usado ou passou do prazo. Faça o pedido de novo.';
 
+export const QUEUE_FULL_MESSAGE =
+  'A lista de pedidos está cheia no momento. O seu link continua valendo até o prazo dele: tente de novo mais tarde.';
+
 export const CONFIRMATION_SUBJECT =
   'EstomaSysTech: confirme o seu pedido de acesso';
 
@@ -85,11 +88,36 @@ export class ConfirmAccessRequest {
     secret: string,
     contact: { cpf: string; phone: string },
     now: Date,
-  ): Promise<void> {
+  ): Promise<AccessRequest> {
     const request = await findRequestByLink(this.requests, secret, now);
     if (!request) throw new ValidationError(INVALID_LINK_MESSAGE);
     const confirmed = request.confirm(contact, now);
     const saved = await this.requests.saveTransition(confirmed, 'pending');
     if (!saved) throw new ValidationError(INVALID_LINK_MESSAGE);
+    return confirmed;
   }
 }
+
+/**
+ * Confirma com os limites da fila conferidos na mesma trava: fila cheia recusa
+ * sem gastar o link, e fica um pedido aberto por CPF. O repetido sai da fila e
+ * a pessoa recebe a mesma resposta: o CPF dos outros pedidos não se descobre
+ * por aqui. Devolve `false` no repetido, só para o log.
+ */
+export const confirmWithinLimits = (
+  requests: AccessRequestRepository,
+  secret: string,
+  contact: { cpf: string; phone: string },
+  now: Date,
+): Promise<boolean> =>
+  requests.exclusively(async (queue) => {
+    if (await isQueueFull(queue)) throw new ValidationError(QUEUE_FULL_MESSAGE);
+    const confirmed = await new ConfirmAccessRequest(queue).execute(
+      secret,
+      contact,
+      now,
+    );
+    if (!(await queue.hasOtherConfirmedWithSameCpf(confirmed))) return true;
+    await queue.delete(confirmed.id);
+    return false;
+  });

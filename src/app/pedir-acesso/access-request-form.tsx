@@ -21,6 +21,7 @@ export function AccessRequestForm({ states }: { states: readonly string[] }) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const field = (name: keyof typeof EMPTY) => ({
     name,
@@ -35,17 +36,26 @@ export function AccessRequestForm({ states }: { states: readonly string[] }) {
     setSubmitting(true);
     setError(null);
     try {
-      await apiFetch('/api/auth/access-request', {
-        method: 'POST',
-        body: JSON.stringify(values),
-      });
-      setSent(true);
+      const result = await apiFetch<{ notice?: string }>(
+        '/api/auth/access-request',
+        { method: 'POST', body: JSON.stringify(values) },
+      );
+      setNotice(result.notice ?? null);
+      setSent(!result.notice);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao enviar o pedido');
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (notice) {
+    return (
+      <FocusedMessage title="O seu pedido não foi enviado">
+        {notice}
+      </FocusedMessage>
+    );
+  }
 
   if (sent) {
     return (

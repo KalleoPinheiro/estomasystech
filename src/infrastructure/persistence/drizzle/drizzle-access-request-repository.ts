@@ -14,6 +14,9 @@ type Row = typeof accessRequests.$inferSelect;
 /** "Empresa" do hash: quem pede acesso ainda não tem nenhuma. */
 export const ACCESS_REQUEST_INDEX_SCOPE = 'access-request';
 
+/** Trava da fila: contar e confirmar não se misturam com outra confirmação. */
+const QUEUE_LOCK = 'access-requests-queue';
+
 /**
  * Dado da plataforma (DEV-274, ADR-126): o `clinic_id` nasce nulo e só recebe a
  * empresa criada na aprovação. Só o escopo de sistema lê pelo repositório.
@@ -102,6 +105,43 @@ export class DrizzleAccessRequestRepository implements AccessRequestRepository {
       .where(and(eq(accessRequests.id, id), eq(accessRequests.status, from)))
       .returning({ id: accessRequests.id });
     return written.length > 0;
+  }
+
+  async exclusively<T>(
+    work: (requests: AccessRequestRepository) => Promise<T>,
+  ): Promise<T> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${QUEUE_LOCK}, 0))`,
+      );
+      return work(
+        new DrizzleAccessRequestRepository(
+          tx as unknown as AppDb,
+          this.cipherSource,
+          this.blindIndexSource,
+        ),
+      );
+    });
+  }
+
+  /** O CPF é cifrado e a fila tem teto: compara em memória, sem índice novo. */
+  async hasOtherConfirmedWithSameCpf(request: AccessRequest): Promise<boolean> {
+    const { cpf } = request.confirmedContact();
+    const rows = await this.db
+      .select({ cpf: accessRequests.cpf })
+      .from(accessRequests)
+      .where(
+        and(
+          eq(accessRequests.status, 'confirmed'),
+          ne(accessRequests.id, request.id),
+        ),
+      );
+    const cipher = this.cipherSource();
+    return rows.some((row) => cipher.decryptNullable(row.cpf) === cpf);
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.db.delete(accessRequests).where(eq(accessRequests.id, id));
   }
 
   async deleteExpired(cutoffs: {

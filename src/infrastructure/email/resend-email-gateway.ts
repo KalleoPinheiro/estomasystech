@@ -10,6 +10,8 @@ export interface ResendConfig {
   apiKey: string;
   /** Remetente no formato aceito pelo provedor: "Nome <endereco@dominio>" ou só o endereço. */
   from: string;
+  /** `false` = a mensagem já leva o próprio aviso de privacidade. */
+  privacyFooter?: boolean;
 }
 
 const RESEND_API_URL = 'https://api.resend.com/emails';
@@ -50,7 +52,10 @@ export class ResendEmailGateway implements EmailGateway {
         from: this.config.from,
         to: [message.to],
         subject: message.subject,
-        text: withPrivacyFooter(message.text),
+        text:
+          this.config.privacyFooter === false
+            ? message.text
+            : withPrivacyFooter(message.text),
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
