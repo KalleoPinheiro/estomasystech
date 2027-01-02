@@ -14,7 +14,7 @@ last_reviewed: 2026-11-11
 > [ADR-103](../adr/103-orquestracao-compartilhada-entre-llms.md) e o
 > [guia de convivência](../engineering/convivencia-llms.md).
 > O coordenador planeja, delega e acompanha; a revisora independente mergeia na release.
-> Nunca mergeia na `main`. Ao Kalléo só vai o que exige as mãos dele. Estado vivo: issue GitHub e Linear.
+> Nunca mergeia na `main`. Ao Kalléo só vai o que exige as mãos dele. Estado vivo: issue e quadro do GitHub Projects.
 
 Este arquivo registra combinados que antes viviam só na memória do projeto no claude.ai (sessões que o
 CLI não enxerga). Não repete o que já está em [`AGENTS.md`](../../AGENTS.md),
