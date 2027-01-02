@@ -21,6 +21,8 @@ const DEFAULT_CLINIC_DAILY_LIMIT = 50;
 const ACCESS_SHARE = 0.2;
 /** "Esqueci a senha" não exige login: uma conta só não gasta a fatia de acesso das outras. */
 const ACCESS_PER_RECIPIENT = 3;
+/** Parte da fatia de acesso que a redefinição pela tela de login usa; o resto é da equipe. */
+const SELF_SERVICE_SHARE = 0.5;
 const SENDER_NAME_MAX_LENGTH = 60;
 const BARE_ADDRESS = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
@@ -117,6 +119,10 @@ function shareOf(limit: number, kind: EmailKind): number {
   return kind === 'access' ? access : limit - access;
 }
 
+/** Metade da fatia de acesso, para cima: com uma vaga só, quem chega primeiro usa. */
+const selfServiceShareOf = (limit: number): number =>
+  Math.ceil(shareOf(limit, 'access') * SELF_SERVICE_SHARE);
+
 interface Quota {
   name: string;
   key: string;
@@ -173,7 +179,7 @@ class SharedEmailGateway implements EmailGateway {
 
   async send(message: EmailMessage): Promise<void> {
     const kind = message.kind ?? 'notice';
-    if (!(await reserve(this.quotas(kind, message.to)))) {
+    if (!(await reserve(this.quotas(kind, message)))) {
       throw new SharedEmailQuotaError(this.clinicId, kind);
     }
     await this.gateway.send({
@@ -182,7 +188,7 @@ class SharedEmailGateway implements EmailGateway {
     });
   }
 
-  private quotas(kind: EmailKind, to: string): Quota[] {
+  private quotas(kind: EmailKind, message: EmailMessage): Quota[] {
     const { clinicDailyLimit, dailyLimit } = this.config;
     const day = today();
     const shared = [
@@ -201,10 +207,27 @@ class SharedEmailGateway implements EmailGateway {
     return [
       {
         name: 'shared-email-recipient',
-        key: `${day}:${recipientKey(to)}`,
+        key: `${day}:${recipientKey(message.to)}`,
         max: ACCESS_PER_RECIPIENT,
       },
+      ...(message.selfService ? this.selfServiceQuotas(day) : []),
       ...shared,
+    ];
+  }
+
+  private selfServiceQuotas(day: string): Quota[] {
+    const { clinicDailyLimit, dailyLimit } = this.config;
+    return [
+      {
+        name: 'shared-email-clinic-self-service',
+        key: `${day}:${this.clinicId}`,
+        max: selfServiceShareOf(clinicDailyLimit),
+      },
+      {
+        name: 'shared-email-total-self-service',
+        key: `${day}:all`,
+        max: selfServiceShareOf(dailyLimit),
+      },
     ];
   }
 }

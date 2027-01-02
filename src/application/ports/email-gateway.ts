@@ -15,6 +15,8 @@ export interface EmailMessage {
   text: string;
   /** Ausente = `notice`. */
   kind?: EmailKind;
+  /** Acesso pedido na tela de login, sem ninguém da equipe no meio (ADR-125). */
+  selfService?: boolean;
   /** Para onde vai a resposta; ausente = o próprio remetente. */
   replyTo?: string;
 }

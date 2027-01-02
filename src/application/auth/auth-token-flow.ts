@@ -94,11 +94,12 @@ export class IssueAuthToken {
   /**
    * Envia e só então grava: se o envio falha, o link anterior continua valendo.
    * "Esqueci a senha" não exige login, então um pedido recusado não pode matar
-   * o link que a pessoa já recebeu. Devolve o link gerado.
+   * o link que a pessoa já recebeu. Por isso a mensagem sai como `selfService`.
+   * Devolve o link gerado.
    */
   async execute(input: IssueAuthTokenInput): Promise<string> {
     const { link, save } = this.prepare(input);
-    await this.deliver(input, link);
+    await this.deliver(input, link, true);
     await save();
     return link;
   }
@@ -130,10 +131,12 @@ export class IssueAuthToken {
   private async deliver(
     input: IssueAuthTokenInput,
     link: string,
+    selfService = false,
   ): Promise<void> {
     try {
       await this.email.send({
         kind: 'access',
+        selfService,
         to: input.account.email,
         subject: SUBJECT_BY_PURPOSE[input.purpose],
         text: `${INTRO_BY_PURPOSE[input.purpose]}\n\n${link}\n\n${VALIDITY_BY_PURPOSE[input.purpose]}`,
