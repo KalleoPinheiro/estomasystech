@@ -1,9 +1,14 @@
 import type { NextRequest } from 'next/server';
+import {
+  type PurgeServices,
+  purgeAccessRequests,
+} from '@/application/platform/access-requests';
 import { RunRetention } from '@/application/retention/run-retention';
 import { getRepositories } from '@/infrastructure/container';
 import { fail, handleRequest } from '@/lib/api-response';
 import { passwordMatches } from '@/lib/auth/session';
 import { clinicScope, systemScope } from '@/lib/auth/tenant-scope';
+import { logError } from '@/lib/log-error';
 
 /**
  * Job de retenção e anonimização (#294), pelo mesmo mecanismo do cron de
@@ -40,12 +45,29 @@ async function runRetention(provided: string) {
   return handleRequest(async () => {
     // Escopo de sistema só para listar as empresas e tratar a trilha de
     // plataforma (eventos sem empresa); o resto roda no escopo de cada uma.
-    const { clinics } = await getRepositories(systemScope());
-    const all = await clinics.findAll();
-    return new RunRetention(
+    const platform = await getRepositories(systemScope());
+    const all = await platform.clinics.findAll();
+    const accessRequests = await purgeExpiredRequests(platform);
+    const summary = await new RunRetention(
       all.map((clinic) => clinic.id),
       (clinicId) => getRepositories(clinicScope(clinicId)),
       () => getRepositories(systemScope()),
     ).execute();
+    return { ...summary, accessRequests };
   });
+}
+
+/**
+ * Pedidos de acesso vencidos (DEV-274). Falha aqui não pode impedir a retenção
+ * das empresas: fica no log, e a resposta traz `null`.
+ */
+async function purgeExpiredRequests(
+  services: PurgeServices,
+): Promise<number | null> {
+  try {
+    return await purgeAccessRequests(services);
+  } catch (error) {
+    logError('Retenção dos pedidos de acesso: falha', error);
+    return null;
+  }
 }

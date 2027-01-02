@@ -1,0 +1,128 @@
+import { and, asc, count, eq, lt, ne, or, sql } from 'drizzle-orm';
+import {
+  AccessRequest,
+  type AccessRequestStatus,
+} from '@/domain/access-request/access-request';
+import type { AccessRequestRepository } from '@/domain/access-request/access-request-repository';
+import { type BlindIndex, blindIndexFromEnv } from '@/lib/blind-index';
+import { dataCipherFromEnv, type FieldCipher } from '@/lib/data-cipher';
+import type { AppDb } from './db';
+import { accessRequests } from './schema';
+
+type Row = typeof accessRequests.$inferSelect;
+
+/** "Empresa" do hash: quem pede acesso ainda não tem nenhuma. */
+export const ACCESS_REQUEST_INDEX_SCOPE = 'access-request';
+
+/**
+ * Dado da plataforma (DEV-274, ADR-126): o `clinic_id` nasce nulo e só recebe a
+ * empresa criada na aprovação. Só o escopo de sistema lê pelo repositório.
+ */
+export class DrizzleAccessRequestRepository implements AccessRequestRepository {
+  constructor(
+    private readonly db: AppDb,
+    private readonly cipherSource: () => FieldCipher = dataCipherFromEnv,
+    private readonly blindIndexSource: () => BlindIndex = blindIndexFromEnv,
+  ) {}
+
+  async create(request: AccessRequest): Promise<void> {
+    await this.db.insert(accessRequests).values(this.toRow(request));
+  }
+
+  async findById(id: string): Promise<AccessRequest | null> {
+    const [row] = await this.db
+      .select()
+      .from(accessRequests)
+      .where(eq(accessRequests.id, id));
+    return row ? this.toRequest(row) : null;
+  }
+
+  async findVisible(): Promise<AccessRequest[]> {
+    const rows = await this.db
+      .select()
+      .from(accessRequests)
+      .where(ne(accessRequests.status, 'pending'))
+      .orderBy(asc(accessRequests.confirmedAt), asc(accessRequests.id));
+    return rows.map((row) => this.toRequest(row));
+  }
+
+  async countConfirmed(): Promise<number> {
+    const [row] = await this.db
+      .select({ total: count() })
+      .from(accessRequests)
+      .where(eq(accessRequests.status, 'confirmed'));
+    return row.total;
+  }
+
+  async saveTransition(
+    request: AccessRequest,
+    from: 'pending' | 'confirmed',
+  ): Promise<boolean> {
+    const { id, ...values } = this.toRow(request);
+    const written = await this.db
+      .update(accessRequests)
+      .set(values)
+      .where(and(eq(accessRequests.id, id), eq(accessRequests.status, from)))
+      .returning({ id: accessRequests.id });
+    return written.length > 0;
+  }
+
+  async deleteExpired(cutoffs: {
+    pending: Date;
+    settled: Date;
+  }): Promise<number> {
+    const lastChange = sql`coalesce(${accessRequests.decidedAt}, ${accessRequests.confirmedAt})`;
+    const deleted = await this.db
+      .delete(accessRequests)
+      .where(
+        or(
+          and(
+            eq(accessRequests.status, 'pending'),
+            lt(accessRequests.createdAt, cutoffs.pending),
+          ),
+          and(
+            ne(accessRequests.status, 'pending'),
+            sql`${lastChange} < ${cutoffs.settled.toISOString()}::timestamptz`,
+          ),
+        ),
+      )
+      .returning({ id: accessRequests.id });
+    return deleted.length;
+  }
+
+  private toRow(request: AccessRequest): Row {
+    const { createdClinicId, ...state } = request.toState();
+    const cipher = this.cipherSource();
+    const emailHash = this.blindIndexSource().hash(
+      ACCESS_REQUEST_INDEX_SCOPE,
+      'email',
+      state.email,
+    );
+    return {
+      ...state,
+      clinicId: createdClinicId,
+      email: cipher.encrypt(state.email),
+      emailHash: emailHash as string,
+      cpf: cipher.encryptNullable(state.cpf),
+      phone: cipher.encryptNullable(state.phone),
+      refusalNote: cipher.encryptNullable(state.refusalNote),
+    };
+  }
+
+  private toRequest({
+    emailHash: _emailHash,
+    clinicId,
+    ...row
+  }: Row): AccessRequest {
+    const cipher = this.cipherSource();
+    return AccessRequest.restore({
+      ...row,
+      createdClinicId: clinicId,
+      status: row.status as AccessRequestStatus,
+      email: cipher.decrypt(row.email),
+      cpf: cipher.decryptNullable(row.cpf),
+      phone: cipher.decryptNullable(row.phone),
+      refusalNote: cipher.decryptNullable(row.refusalNote),
+    });
+  }
+}

@@ -8,10 +8,12 @@ import { nextAuditCursor } from '@/lib/audit-cursor';
 import type { Session } from '@/lib/auth/session';
 import { clinicScope, sessionScope } from '@/lib/auth/tenant-scope';
 import {
+  type AccessRequestDto,
   type ClinicAdminDto,
   type PlatformAuditEventDto,
   type PlatformClinicDetailDto,
   type PlatformClinicSummaryDto,
+  toAccessRequestDto,
   toClinicAdminDto,
   toPlatformAuditEventDto,
   toPlatformClinicDetailDto,
@@ -116,4 +118,18 @@ export async function listPlatformAuditFor(
     ),
     nextCursor: nextAuditCursor(events, query.limit),
   };
+}
+
+/** `GET /api/platform/access-requests`: pedidos à espera e decididos (DEV-274). */
+export async function listAccessRequests(
+  session: Session,
+): Promise<AccessRequestDto[]> {
+  const { accessRequests } = await getRepositories(sessionScope(session));
+  return (await accessRequests.findVisible()).map(toAccessRequestDto);
+}
+
+/** Quantos pedidos esperam decisão, para o atalho na lista de clínicas. */
+export async function countAccessRequests(session: Session): Promise<number> {
+  const { accessRequests } = await getRepositories(sessionScope(session));
+  return accessRequests.countConfirmed();
 }

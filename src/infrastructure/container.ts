@@ -13,6 +13,7 @@ import type { ImageProcessor } from '@/application/ports/image-processor';
 import type { JobRunRepository } from '@/application/ports/job-run-repository';
 import type { PhotoStorage } from '@/application/ports/photo-storage';
 import type { TransactionManager } from '@/application/ports/transaction-manager';
+import type { AccessRequestRepository } from '@/domain/access-request/access-request-repository';
 import type { AuditEventRepository } from '@/domain/audit/audit-event-repository';
 import type { AuthTokenRepository } from '@/domain/auth/auth-token';
 import type { MfaRepository } from '@/domain/auth/mfa';
@@ -95,6 +96,7 @@ import { SharpImageProcessor } from './images/sharp-image-processor';
 import { scopeDbToClinic } from './persistence/drizzle/clinic-scoped-pool';
 import type { AppDb } from './persistence/drizzle/db';
 import { getDb, getSystemDb } from './persistence/drizzle/db';
+import { DrizzleAccessRequestRepository } from './persistence/drizzle/drizzle-access-request-repository';
 import { DrizzleAppointmentRepository } from './persistence/drizzle/drizzle-appointment-repository';
 import { DrizzleAuditEventRepository } from './persistence/drizzle/drizzle-audit-event-repository';
 import { DrizzleAuthTokenRepository } from './persistence/drizzle/drizzle-auth-token-repository';
@@ -233,6 +235,8 @@ export interface Services {
   retention: RetentionRepository;
   /** Última execução dos jobs agendados (#212); de plataforma, sem empresa. */
   jobRuns: JobRunRepository;
+  /** Pedidos de acesso (DEV-274); de plataforma, só no escopo de sistema. */
+  accessRequests: AccessRequestRepository;
   calendar: CalendarGateway;
   /** Canal da clínica do escopo (ADR-011); lança no escopo de sistema. */
   clinicChannels: ClinicChannelRepository;
@@ -603,6 +607,11 @@ export async function getRepositories(tenant: TenantScope): Promise<Services> {
     reminderLog: new DrizzleReminderLogRepository(db, tenant.clinicId),
     retention: new DrizzleRetentionRepository(db, tenant.clinicId, cipher),
     jobRuns: new DrizzleJobRunRepository(db),
+    accessRequests: new DrizzleAccessRequestRepository(
+      db,
+      currentDataCipher,
+      currentBlindIndex,
+    ),
     calendar: calendarGatewayFor(db, tenant.clinicId),
     clinicChannels,
     email: emailGatewayFor(clinicChannels, clinics, tenant.clinicId),

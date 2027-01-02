@@ -14,7 +14,9 @@ const PLATFORM_SECTIONS = [
     label: 'Clínicas',
     href: '/plataforma',
     match: (path: string) =>
-      path === '/plataforma' || path.startsWith('/plataforma/clinicas'),
+      path === '/plataforma' ||
+      path.startsWith('/plataforma/clinicas') ||
+      path.startsWith('/plataforma/pedidos'),
   },
   {
     label: 'Auditoria',
