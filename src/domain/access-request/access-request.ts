@@ -21,6 +21,9 @@ export const ACCESS_REQUEST_STATUSES = [
 export type AccessRequestStatus = (typeof ACCESS_REQUEST_STATUSES)[number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Com esta fila à espera do operador, a página pública para de aceitar pedido. */
+export const MAX_WAITING_REQUESTS = 30;
+
 /** Prazos de exclusão: não confirmado conta do pedido; os demais, da última mudança. */
 export const PENDING_RETENTION_DAYS = 7;
 export const ACCESS_REQUEST_RETENTION_DAYS = 30;
@@ -64,6 +67,14 @@ export interface AccessRequestState {
   createdClinicId: string | null;
   /** Só o operador vê; nunca vai no e-mail. */
   refusalNote: string | null;
+  /** Link que confirma o e-mail; só existe entre o envio e a confirmação. */
+  confirmation?: ConfirmationLink;
+}
+
+export interface ConfirmationLink {
+  /** O segredo só existe no e-mail. */
+  hash: string;
+  expiresAt: Date;
 }
 
 /** Dados que a criação da empresa exige, garantidos num pedido confirmado. */
@@ -121,18 +132,29 @@ export class AccessRequest {
     return new AccessRequest({ ...state });
   }
 
+  /** Liga o pedido ao link que confirma o e-mail (`issueConfirmationLink`). */
+  withConfirmation(confirmation: ConfirmationLink): AccessRequest {
+    this.assertPending();
+    return new AccessRequest({ ...this.state, confirmation });
+  }
+
   /** Dona do e-mail confirmou e completou os dados que a conta exige. */
   confirm(contact: { cpf: string; phone: string }, now: Date): AccessRequest {
-    if (this.state.status !== 'pending') {
-      throw new InvalidStatusTransitionError('Este pedido já foi confirmado');
-    }
+    this.assertPending();
     return new AccessRequest({
       ...this.state,
       status: 'confirmed',
       cpf: normalizeCpf(contact.cpf),
       phone: normalizeBrazilianPhoneOrThrow(contact.phone),
       confirmedAt: now,
+      confirmation: undefined,
     });
+  }
+
+  private assertPending(): void {
+    if (this.state.status !== 'pending') {
+      throw new InvalidStatusTransitionError('Este pedido já foi confirmado');
+    }
   }
 
   /** Aprovado: CPF e telefone passam a morar só na empresa criada. */

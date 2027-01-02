@@ -29,6 +29,11 @@ export const PUBLIC_PATHS = [
   // Fluxos de primeiro acesso e recuperação: quem os usa, por definição, não tem sessão.
   '/definir-senha',
   '/esqueci-senha',
+  // Pedido de acesso da autônoma (DEV-274): fechado por padrão; aberto, só grava pedido.
+  '/pedir-acesso',
+  '/confirmar-pedido',
+  '/api/auth/access-request',
+  '/api/auth/access-request/confirm',
   '/api/auth/login',
   '/api/auth/providers',
   '/api/auth/set-password',

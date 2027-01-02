@@ -2243,12 +2243,19 @@ export const accessRequests = pgTable(
     /** Empresa criada na aprovação. */
     clinicId: text('clinic_id').references(() => clinics.id),
     refusalNote: text('refusal_note'),
+    /** SHA-256 do link que confirma o e-mail; some na confirmação. */
+    confirmationHash: text('confirmation_hash'),
+    confirmationExpiresAt: timestamp('confirmation_expires_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
   },
   (table) => [
     // Um pedido aberto por e-mail: dois envios simultâneos não viram dois pedidos.
     uniqueIndex('uq_access_requests_open_email')
       .on(table.emailHash)
       .where(sql`${table.status} IN ('pending', 'confirmed')`),
+    uniqueIndex('uq_access_requests_confirmation').on(table.confirmationHash),
     index('idx_access_requests_status').on(table.status, table.createdAt),
     index('idx_access_requests_clinic').on(table.clinicId),
     check(

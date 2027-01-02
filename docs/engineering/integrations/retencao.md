@@ -60,7 +60,7 @@ envelope `{ success, data }`, só com contagens:
 | `waitlistExpired` | período desejado terminado | entrada `waiting` vira `expired` (AGE-RN-15); não é anonimização, é o início do prazo de 2 anos |
 | `waitlistEntries` | 2 anos após a resolução ou a expiração | paciente e observação saem (AGE-RN-14) |
 | `accounts` | 2 anos após a desativação | e-mail, senha, sessões, tokens e segundo fator saem; vale para equipe, paciente e parceiro (ACE-RN-45, EQP-RN-07). A conta anonimizada não é reativada (ACE-RN-47) |
-| `accessRequests` | 7 dias sem confirmar o e-mail; 30 dias à espera de decisão; 30 dias após a decisão | pedido de acesso **apagado** (ACE-RN-81); prazos propostos, à espera do dono |
+| `accessRequests` | 7 dias sem confirmar o e-mail; 30 dias à espera de decisão; 30 dias após a decisão | pedido de acesso **apagado** (ACE-RN-81); prazos aprovados pelo dono em 2027-01-02 |
 
 Junto com o paciente (`clinicalRecords`) também saem a descrição e o motivo do desconto das
 faturas dele (FIN-RN-13).

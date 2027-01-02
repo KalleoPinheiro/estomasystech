@@ -1,7 +1,8 @@
 import { ValidationError } from './errors';
 
 const MIN_NAME_LENGTH = 3;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Mesma regra de sempre (algo@algo.algo), escrita para ler o texto uma vez só. */
+const EMAIL_REGEX = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/;
 
 /**
  * E-mail de contato opcional (#325): vazio vira `null`; preenchido segue a
