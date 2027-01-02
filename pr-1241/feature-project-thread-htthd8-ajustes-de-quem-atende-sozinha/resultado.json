@@ -1,0 +1,73 @@
+{
+  "titulo": "Trazer de volta os primeiros passos, ver a pendência chegar e o repasse de quem saiu",
+  "branch": "feature/project-thread-htthd8",
+  "commit": "2e8964bbae38e84f06c7d6f9d1ad7b61c247fe5b",
+  "quando": "01/01/2027, 22:36:03",
+  "testes": [
+    {
+      "nome": "Tipos",
+      "comando": "npm run typecheck",
+      "ok": true,
+      "segundos": 11.35,
+      "log": "testes/tipos.log",
+      "cauda": ""
+    },
+    {
+      "nome": "Lint",
+      "comando": "npm run lint",
+      "ok": true,
+      "segundos": 2.588,
+      "log": "testes/lint.log",
+      "cauda": "    76 │       expect(script).toContain('APP_ENV=development');\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n  > 78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n       │                                                     ^^^^^^^^^^^^^^^^^^^^^\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:79:46 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n  > 79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n       │                                              ^^^^^^^^^^^^^^\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:80:56 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n  > 80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n       │                                                        ^^^^^^^^^^^^^^^^\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n    82 │       expect(script).toContain('node scripts/validacao-logada/run.mjs');\n  i Turn the string into a template string."
+    },
+    {
+      "nome": "Testes do que mudou",
+      "comando": "npx vitest run --changed origin/main",
+      "ok": true,
+      "segundos": 62.093,
+      "log": "testes/testes-do-que-mudou.log",
+      "cauda": " RUN  v4.1.12 /home/user/estomasystech\n Test Files  68 passed (68)\n      Tests  703 passed (703)\n   Start at  01:34:54\n   Duration  54.03s (transform 5.74s, setup 5.96s, import 45.16s, tests 55.19s, environment 34.48s)"
+    },
+    {
+      "nome": "Integridade dos testes (regra 8)",
+      "comando": "npm run check:testes",
+      "ok": true,
+      "segundos": 1.45,
+      "log": "testes/integridade-dos-testes-regra-8.log",
+      "cauda": "✓ integridade dos testes: nenhum teste enfraquecido."
+    }
+  ],
+  "larguras": [
+    {
+      "largura": 360,
+      "prints": [
+        "prints/360-01-primeiros-passos-ocultos.png",
+        "prints/360-02-caminho-de-volta-em-configuracoes.png",
+        "prints/360-03-primeiros-passos-de-volta.png",
+        "prints/360-04-pedido-sobe-sem-recarregar.png",
+        "prints/360-05-repasse-de-quem-saiu.png"
+      ],
+      "achados": [],
+      "transbordo": 0,
+      "erroDoFluxo": null,
+      "video": "video/fluxo-360.mp4",
+      "gif": "video/fluxo-360.gif"
+    },
+    {
+      "largura": 1280,
+      "prints": [
+        "prints/1280-01-primeiros-passos-ocultos.png",
+        "prints/1280-02-caminho-de-volta-em-configuracoes.png",
+        "prints/1280-03-primeiros-passos-de-volta.png",
+        "prints/1280-04-foco-no-link-de-mais.png",
+        "prints/1280-05-pedido-sobe-sem-recarregar.png",
+        "prints/1280-06-repasse-de-quem-saiu.png"
+      ],
+      "achados": [],
+      "transbordo": 0,
+      "erroDoFluxo": null,
+      "video": "video/fluxo-1280.mp4",
+      "gif": "video/fluxo-1280.gif"
+    }
+  ]
+}

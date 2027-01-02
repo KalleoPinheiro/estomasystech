@@ -1,0 +1,401 @@
+$ npm run lint
+
+The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+Diagnostics not shown: 27.
+Checked 2153 files in 2s. No fixes applied.
+Found 46 warnings.
+Found 1 info.
+tests/support/agenda-app.tsx:327:26 lint/complexity/noUselessFragments  FIXABLE  ━━━━━━━━━━━━━━━━━━━
+
+  i This fragment is unnecessary.
+  
+    325 │     searchParams: Promise.resolve(toSearchParams(url)),
+    326 │   });
+  > 327 │   return renderWithToast(<>{suspenseFallbacks(tree)}</>);
+        │                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    328 │ }
+    329 │ 
+  
+  i A fragment is redundant if it contains only one child, or if it is the child of a html element, and is not a keyed fragment.
+  
+  i Unsafe fix: Remove the Fragment
+  
+    327 │ ··return·renderWithToast(<>{suspenseFallbacks(tree)}</>);
+        │                          ---                       ----  
+
+src/app/(staff)/_hoje/kpi-grid.tsx:56:27 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━
+
+  ! These CSS classes should be sorted.
+  
+    54 │             <p className="text-ink-3 text-xs sm:text-sm">{card.label}</p>
+    55 │             <p
+  > 56 │               className={`font-bold text-xl sm:mt-1 tabular-nums sm:text-2xl ${card.tone}`}
+       │                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    57 │             >
+    58 │               {card.value}
+  
+  i This rule is still being actively worked on, so it may be missing features or have rough edges. Visit https://github.com/biomejs/biome/issues/1274 for more information or to report possible bugs.
+  
+  i This rule belongs to the nursery group, which means it is not yet stable and may change in the future. Visit https://biomejs.dev/linter/#nursery for more information.
+  
+  i Unsafe fix: Sort the classes.
+  
+    54 54 │               <p className="text-ink-3 text-xs sm:text-sm">{card.label}</p>
+    55 55 │               <p
+    56    │ - ··············className={`font-bold·text-xl·sm:mt-1·tabular-nums·sm:text-2xl·${card.tone}`}
+       56 │ + ··············className={`font-bold·text-xl·tabular-nums·sm:mt-1·sm:text-2xl·${card.tone}`}
+    57 57 │               >
+    58 58 │                 {card.value}
+  
+
+src/app/(staff)/pedidos-titular/data-request-actions.ts:10:8 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━
+
+  ! This import is unused.
+  
+     8 │ import type { ActionResult } from '@/lib/action-result';
+     9 │ import { writeScope } from '@/lib/auth/tenant-scope';
+  > 10 │ import { toDataSubjectRequestDto } from '@/lib/dto';
+       │        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    11 │ import { defineAction } from '@/lib/server/define-action';
+    12 │ import { readSession } from '@/lib/server/session';
+  
+  i Unused imports might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: Remove the unused imports.
+  
+     8  8 │   import type { ActionResult } from '@/lib/action-result';
+     9  9 │   import { writeScope } from '@/lib/auth/tenant-scope';
+    10    │ - import·{·toDataSubjectRequestDto·}·from·'@/lib/dto';
+    11 10 │   import { defineAction } from '@/lib/server/define-action';
+    12 11 │   import { readSession } from '@/lib/server/session';
+  
+
+src/app/(staff)/staff-layout-client.tsx:121:35 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━
+
+  ! These CSS classes should be sorted.
+  
+    119 │               1024 px até hidratar (CLS, #544). Um `flex` solto venceria esse `display: none`
+    120 │               (utilitário vence `layer(components)`): por isso só a gaveta e o desktop o levam. */}
+  > 121 │ ... <SidebarPanel className="[&[role=dialog]]:flex lg:flex max-h-[calc(100dvh-var(--staging-banner-h,0p...
+        │                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    122 │             {/* px-3 (e não p-5): a marca «EstomaSysTech» mede ~144 px e o miolo útil do menu
+    123 │                 (painel − padding − padding do corpo) ficava em 135 px, cortando-a (#535). A
+  
+  i This rule is still being actively worked on, so it may be missing features or have rough edges. Visit https://github.com/biomejs/biome/issues/1274 for more information or to report possible bugs.
+  
+  i This rule belongs to the nursery group, which means it is not yet stable and may change in the future. Visit https://biomejs.dev/linter/#nursery for more information.
+  
+  i Unsafe fix: Sort the classes.
+  
+    119 119 │                 1024 px até hidratar (CLS, #544). Um `flex` solto venceria esse `display: none`
+    120 120 │                 (utilitário vence `layer(components)`): por isso só a gaveta e o desktop o levam. */}
+    121     │ - ...SidebarPanel·className="[&[role=dialog]]:flex·lg:flex·max-h-[calc(100dvh-var(--staging-banner-h,0px)...
+        121 │ + ...<SidebarPanel·className="max-h-[calc(100dvh-var(--staging-banner-h,0px))]·w-56·shrink-0·flex-col·jus...
+    122 122 │               {/* px-3 (e não p-5): a marca «EstomaSysTech» mede ~144 px e o miolo útil do menu
+    123 123 │                   (painel − padding − padding do corpo) ficava em 135 px, cortando-a (#535). A
+  
+
+src/app/(staff)/staff-layout-client.tsx:147:23 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━
+
+  ! These CSS classes should be sorted.
+  
+    145 │             id={MAIN_CONTENT_ID}
+    146 │             tabIndex={-1}
+  > 147 │             className="min-w-0 overflow-y-visible overflow-x-clip outline-none flex-1 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[calc(5rem+env(safe-area-inset-bottom))] sm:p-6 md:pb-6 lg:p-8"
+        │                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    148 │           >
+    149 │             <div className="mb-4 flex items-center gap-3 lg:hidden">
+  
+  i This rule is still being actively worked on, so it may be missing features or have rough edges. Visit https://github.com/biomejs/biome/issues/1274 for more information or to report possible bugs.
+  
+  i This rule belongs to the nursery group, which means it is not yet stable and may change in the future. Visit https://biomejs.dev/linter/#nursery for more information.
+  
+  i Unsafe fix: Sort the classes.
+  
+    145 145 │               id={MAIN_CONTENT_ID}
+    146 146 │               tabIndex={-1}
+    147     │ - ············className="min-w-0·overflow-y-visible·overflow-x-clip·outline-none·flex-1·px-4·pt-[max(1.25rem,env(safe-area-inset-top))]·pb-[calc(5rem+env(safe-area-inset-bottom))]·sm:p-6·md:pb-6·lg:p-8"
+        147 │ + ············className="min-w-0·flex-1·overflow-x-clip·overflow-y-visible·px-4·pt-[max(1.25rem,env(safe-area-inset-top))]·pb-[calc(5rem+env(safe-area-inset-bottom))]·outline-none·sm:p-6·md:pb-6·lg:p-8"
+    148 148 │             >
+    149 149 │               <div className="mb-4 flex items-center gap-3 lg:hidden">
+  
+
+src/app/(staff)/staff-nav.tsx:43:26 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! These CSS classes should be sorted.
+  
+    41 │       className="group"
+    42 │     >
+  > 43 │       <summary className="flex min-h-6 cursor-pointer items-center gap-1 text-ink-2 text-sm hover:text-ink max-lg:min-h-11 pointer-coarse:min-h-11">
+       │                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    44 │         Mais
+    45 │         <Icon
+  
+  i This rule is still being actively worked on, so it may be missing features or have rough edges. Visit https://github.com/biomejs/biome/issues/1274 for more information or to report possible bugs.
+  
+  i This rule belongs to the nursery group, which means it is not yet stable and may change in the future. Visit https://biomejs.dev/linter/#nursery for more information.
+  
+  i Unsafe fix: Sort the classes.
+  
+     41  41 │         className="group"
+     42  42 │       >
+     43     │ - ······<summary·className="flex·min-h-6·cursor-pointer·items-center·gap-1·text-ink-2·text-sm·hover:text-ink·max-lg:min-h-11·pointer-coarse:min-h-11">
+         43 │ + ······<summary·className="flex·min-h-6·pointer-coarse:min-h-11·cursor-pointer·items-center·gap-1·text-ink-2·text-sm·hover:text-ink·max-lg:min-h-11">
+     44  44 │           Mais
+     45  45 │           <Icon
+  
+
+src/app/(staff)/staff-nav.tsx:102:23 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! These CSS classes should be sorted.
+  
+    100 │             // biome-ignore lint/suspicious/noArrayIndexKey: placeholders idênticos e estáticos
+    101 │             key={i}
+  > 102 │             className="h-6 w-full max-lg:h-8 pointer-coarse:h-8"
+        │                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    103 │             aria-hidden="true"
+    104 │           />
+  
+  i This rule is still being actively worked on, so it may be missing features or have rough edges. Visit https://github.com/biomejs/biome/issues/1274 for more information or to report possible bugs.
+  
+  i This rule belongs to the nursery group, which means it is not yet stable and may change in the future. Visit https://biomejs.dev/linter/#nursery for more information.
+  
+  i Unsafe fix: Sort the classes.
+  
+    100 100 │               // biome-ignore lint/suspicious/noArrayIndexKey: placeholders idênticos e estáticos
+    101 101 │               key={i}
+    102     │ - ············className="h-6·w-full·max-lg:h-8·pointer-coarse:h-8"
+        102 │ + ············className="h-6·pointer-coarse:h-8·w-full·max-lg:h-8"
+    103 103 │               aria-hidden="true"
+    104 104 │             />
+  
+
+src/app/(staff)/staff-nav.tsx:134:91 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! These CSS classes should be sorted.
+  
+    132 │     <Link
+    133 │       href={item.href}
+  > 134 │       className={`${active ? headerClasses.linkActive : headerClasses.link}${item.count ? ' inline-flex items-center gap-2' : ''}`}
+        │                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    135 │       aria-current={active ? 'page' : undefined}
+    136 │     >
+  
+  i This rule is still being actively worked on, so it may be missing features or have rough edges. Visit https://github.com/biomejs/biome/issues/1274 for more information or to report possible bugs.
+  
+  i This rule belongs to the nursery group, which means it is not yet stable and may change in the future. Visit https://biomejs.dev/linter/#nursery for more information.
+  
+  i Unsafe fix: Sort the classes.
+  
+    134 │ ······className={`${active·?·headerClasses.linkActive·:·headerClasses.link}${item.count·?·'·inline-flex·items-center·gap-2'·:·''}`}
+        │                                                                                            -                                       
+
+src/app/api/auth/login/route.ts:25:3 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━━━━━━━━━━━
+
+  ! Several of these imports are unused.
+  
+    23 │   getAuthConfig,
+    24 │   SESSION_COOKIE,
+  > 25 │   SESSION_TTL_MS,
+       │   ^^^^^^^^^^^^^^
+    26 │   sessionCookieOptions,
+    27 │ } from '@/lib/auth/session';
+  
+  i Unused imports might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: Remove the unused imports.
+  
+     23  23 │     getAuthConfig,
+     24  24 │     SESSION_COOKIE,
+     25     │ - ··SESSION_TTL_MS,
+     26  25 │     sessionCookieOptions,
+     27  26 │   } from '@/lib/auth/session';
+  
+
+src/components/file-picker.tsx:45:21 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! These CSS classes should be sorted.
+  
+    43 │           aria-hidden="true"
+    44 │           disabled={disabled}
+  > 45 │           className="pointer-events-none min-h-11 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--sv-accent-ink)]"
+       │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    46 │         >
+    47 │           Escolher arquivo
+  
+  i This rule is still being actively worked on, so it may be missing features or have rough edges. Visit https://github.com/biomejs/biome/issues/1274 for more information or to report possible bugs.
+  
+  i This rule belongs to the nursery group, which means it is not yet stable and may change in the future. Visit https://biomejs.dev/linter/#nursery for more information.
+  
+  i Unsafe fix: Sort the classes.
+  
+    43 43 │             aria-hidden="true"
+    44 44 │             disabled={disabled}
+    45    │ - ··········className="pointer-events-none·min-h-11·peer-focus-visible:outline-2·peer-focus-visible:outline-offset-2·peer-focus-visible:outline-[var(--sv-accent-ink)]"
+       45 │ + ··········className="pointer-events-none·min-h-11·peer-focus-visible:outline-2·peer-focus-visible:outline-[var(--sv-accent-ink)]·peer-focus-visible:outline-offset-2"
+    46 46 │           >
+    47 47 │             Escolher arquivo
+  
+
+tests/scripts/gate-config-escopo.test.ts:329:35 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━
+
+  ! Unexpected template string placeholder.
+  
+    327 │       '    if: true',
+    328 │       '  cobertura-shard:',
+  > 329 │       '    name: Cobertura (shard ${{ matrix.shard }}/4)',
+        │                                   ^^^^^^^^^^^^^^^^^^
+    330 │       ...(ifLine === null ? [] : [`    if: ${ifLine}`]),
+    331 │       '    strategy:',
+  
+  i Turn the string into a template string.
+  
+
+tests/scripts/gate-config-integrity.test.ts:256:67 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━
+
+  ! Unexpected template string placeholder.
+  
+    254 │   describe('dado os shards dos workflows', () => {
+    255 │     const CI =
+  > 256 │       '        shard: [1, 2, 3, 4]\n      run: npx vitest --shard=${{ matrix.shard }}/4\n';
+        │                                                                   ^^^^^^^^^^^^^^^^^^
+    257 │     it('quando remove shard da matriz ou diminui o total, é proibido', () => {
+    258 │       expect(
+  
+  i Turn the string into a template string.
+  
+
+tests/scripts/release-migrar-producao.test.ts:74:84 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━
+
+  ! Unexpected template string placeholder.
+  
+    72 │   aplicar) cat > "${dir}/sql-aplicado"; echo '${c.aplicar ?? 'MIGRACAO_OK'}' ;;
+    73 │   simular) cat > "${dir}/sql-simulado"; echo '${c.simular ?? 'SIMULACAO_OK'}' ;;
+  > 74 │   desfazer-versao*) ${c.desfazer ? `echo '${c.desfazer}'` : 'echo "VERSAO_DESFEITA ${ultimo#desfazer-versao }"'} ;;
+       │                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    75 │ esac
+    76 │ `,
+  
+  i Turn the string into a template string.
+  
+
+tests/scripts/seed-tema-vizinha.test.ts:38:7 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    36 │     const neighbor = await clinics.findById(NEIGHBOR_CLINIC_ID);
+    37 │     await clinics.saveTheme(
+  > 38 │       neighbor!.withTheme({ mode: 'system', accent: 'violet' }),
+       │       ^^^^^^^^^
+    39 │     );
+    40 │ 
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+     36  36 │       const neighbor = await clinics.findById(NEIGHBOR_CLINIC_ID);
+     37  37 │       await clinics.saveTheme(
+     38     │ - ······neighbor!.withTheme({·mode:·'system',·accent:·'violet'·}),
+         38 │ + ······neighbor?.withTheme({·mode:·'system',·accent:·'violet'·}),
+     39  39 │       );
+     40  40 │   
+  
+
+tests/scripts/seed-tema-vizinha.test.ts:58:7 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    56 │     const neighbor = await clinics.findById(NEIGHBOR_CLINIC_ID);
+    57 │     await clinics.saveTheme(
+  > 58 │       neighbor!.withTheme({ mode: 'light', accent: 'mint' }),
+       │       ^^^^^^^^^
+    59 │     );
+    60 │ 
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+     56  56 │       const neighbor = await clinics.findById(NEIGHBOR_CLINIC_ID);
+     57  57 │       await clinics.saveTheme(
+     58     │ - ······neighbor!.withTheme({·mode:·'light',·accent:·'mint'·}),
+         58 │ + ······neighbor?.withTheme({·mode:·'light',·accent:·'mint'·}),
+     59  59 │       );
+     60  60 │   
+  
+
+tests/scripts/seed-tema-vizinha.test.ts:77:7 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    76 │     await main.clinics.saveTheme(
+  > 77 │       mainClinic!.withTheme({ mode: 'dark', accent: 'cyan' }),
+       │       ^^^^^^^^^^^
+    78 │     );
+    79 │ 
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+     75  75 │   
+     76  76 │       await main.clinics.saveTheme(
+     77     │ - ······mainClinic!.withTheme({·mode:·'dark',·accent:·'cyan'·}),
+         77 │ + ······mainClinic?.withTheme({·mode:·'dark',·accent:·'cyan'·}),
+     78  78 │       );
+     79  79 │   
+  
+
+tests/scripts/validacao-logada.test.ts:77:54 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━
+
+  ! Unexpected template string placeholder.
+  
+    75 │       expect(script).toContain('"migrations":"ok"');
+    76 │       expect(script).toContain('APP_ENV=development');
+  > 77 │       expect(script).toContain('DATA_ENCRYPTION_KEY="${DATA_ENCRYPTION_KEY}"');
+       │                                                      ^^^^^^^^^^^^^^^^^^^^^^
+    78 │       expect(script).toContain('BLIND_INDEX_PEPPER="${BLIND_INDEX_PEPPER}"');
+    79 │       expect(script).toContain('AUTH_SECRET="${AUTH_SECRET}"');
+  
+  i Turn the string into a template string.
+  
+
+tests/scripts/validacao-logada.test.ts:78:53 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━
+
+  ! Unexpected template string placeholder.
+  
+    76 │       expect(script).toContain('APP_ENV=development');
+    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY="${DATA_ENCRYPTION_KEY}"');
+  > 78 │       expect(script).toContain('BLIND_INDEX_PEPPER="${BLIND_INDEX_PEPPER}"');
+       │                                                     ^^^^^^^^^^^^^^^^^^^^^
+    79 │       expect(script).toContain('AUTH_SECRET="${AUTH_SECRET}"');
+    80 │       expect(script).toContain('STAGING_SEED_PASSWORD="${SEED_PASSWORD}"');
+  
+  i Turn the string into a template string.
+  
+
+tests/scripts/validacao-logada.test.ts:79:46 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━
+
+  ! Unexpected template string placeholder.
+  
+    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY="${DATA_ENCRYPTION_KEY}"');
+    78 │       expect(script).toContain('BLIND_INDEX_PEPPER="${BLIND_INDEX_PEPPER}"');
+  > 79 │       expect(script).toContain('AUTH_SECRET="${AUTH_SECRET}"');
+       │                                              ^^^^^^^^^^^^^^
+    80 │       expect(script).toContain('STAGING_SEED_PASSWORD="${SEED_PASSWORD}"');
+    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');
+  
+  i Turn the string into a template string.
+  
+
+tests/scripts/validacao-logada.test.ts:80:56 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━
+
+  ! Unexpected template string placeholder.
+  
+    78 │       expect(script).toContain('BLIND_INDEX_PEPPER="${BLIND_INDEX_PEPPER}"');
+    79 │       expect(script).toContain('AUTH_SECRET="${AUTH_SECRET}"');
+  > 80 │       expect(script).toContain('STAGING_SEED_PASSWORD="${SEED_PASSWORD}"');
+       │                                                        ^^^^^^^^^^^^^^^^
+    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');
+    82 │       expect(script).toContain('node scripts/validacao-logada/run.mjs');
+  
+  i Turn the string into a template string.
+  
+
+
+exit 0

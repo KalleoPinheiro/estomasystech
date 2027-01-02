@@ -1,0 +1,25 @@
+▲ Next.js 16.5.2
+- Local:         http://localhost:3000
+- Network:       http://192.0.2.2:3000
+✓ Ready in 142ms
+✓ Running next.config.ts took 76ms
+⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+{"time":"2027-01-02T01:35:54.759Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 965b5aef-5102-4b73-977b-0948f94c2e39)","requestId":"421299f0-3d06-4dcf-9632-7f85b6c3edbb","error":{"name":"TypeError","message":"fetch failed","cause":{"name":"Error","message":"getaddrinfo ENOTFOUND api.resend.com","stack":"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)","code":"ENOTFOUND"}}}
+{"time":"2027-01-02T01:35:57.726Z","level":"info","msg":"[e-mail desativado] Para pa***@e2e.estomasystech.test — EstomaSysTech — defina sua senha de acesso","requestId":"53b32e28-b976-4cc2-a41c-7769312d4173"}
+{"time":"2027-01-02T01:35:58.160Z","level":"info","msg":"[e-mail desativado] Para au***@estomasystech.test — Há um pedido novo de titular de dados","requestId":"3a69526c-0600-4d1f-b90a-b0e9d811c487"}
+{"time":"2027-01-02T01:35:58.706Z","level":"info","msg":"web-vital","requestId":"ef5cf75b-5c97-481c-a81b-a8739617f05e","metric":"FCP","value":33.8,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T01:35:58.706Z","level":"info","msg":"web-vital","requestId":"ef5cf75b-5c97-481c-a81b-a8739617f05e","metric":"TTFB","value":215.5,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T01:35:58.706Z","level":"info","msg":"web-vital","requestId":"ef5cf75b-5c97-481c-a81b-a8739617f05e","metric":"LCP","value":76.4,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T01:35:58.706Z","level":"info","msg":"web-vital","requestId":"ef5cf75b-5c97-481c-a81b-a8739617f05e","metric":"CLS","value":0,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T01:35:58.706Z","level":"info","msg":"web-vital","requestId":"ef5cf75b-5c97-481c-a81b-a8739617f05e","metric":"INP","value":8,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T01:35:58.711Z","level":"info","msg":"web-vital","requestId":"2ac9b1df-be33-4794-9013-55a594b7ab09","metric":"CLS","value":0,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T01:35:58.711Z","level":"info","msg":"web-vital","requestId":"2ac9b1df-be33-4794-9013-55a594b7ab09","metric":"LCP","value":57.8,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T01:36:01.267Z","level":"info","msg":"[e-mail desativado] Para pa***@e2e.estomasystech.test — EstomaSysTech — defina sua senha de acesso","requestId":"8f820d81-cff5-4c0e-a780-c19e93789dcd"}
+{"time":"2027-01-02T01:36:01.634Z","level":"info","msg":"[e-mail desativado] Para au***@estomasystech.test — Há um pedido novo de titular de dados","requestId":"27da4ca0-b2c2-473e-a4e6-ea21cabc4061"}
+{"time":"2027-01-02T01:36:02.207Z","level":"info","msg":"web-vital","requestId":"667a1f02-54ea-4df7-9bd2-6ea2a6917e60","metric":"FCP","value":52.5,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T01:36:02.207Z","level":"info","msg":"web-vital","requestId":"667a1f02-54ea-4df7-9bd2-6ea2a6917e60","metric":"TTFB","value":49.5,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T01:36:02.207Z","level":"info","msg":"web-vital","requestId":"667a1f02-54ea-4df7-9bd2-6ea2a6917e60","metric":"LCP","value":119.7,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T01:36:02.207Z","level":"info","msg":"web-vital","requestId":"667a1f02-54ea-4df7-9bd2-6ea2a6917e60","metric":"CLS","value":0,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T01:36:02.207Z","level":"info","msg":"web-vital","requestId":"667a1f02-54ea-4df7-9bd2-6ea2a6917e60","metric":"INP","value":8,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T01:36:02.213Z","level":"info","msg":"web-vital","requestId":"ab38643c-e1ee-490b-83f4-f36893aa0a34","metric":"CLS","value":0,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T01:36:02.213Z","level":"info","msg":"web-vital","requestId":"ab38643c-e1ee-490b-83f4-f36893aa0a34","metric":"LCP","value":72.5,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}

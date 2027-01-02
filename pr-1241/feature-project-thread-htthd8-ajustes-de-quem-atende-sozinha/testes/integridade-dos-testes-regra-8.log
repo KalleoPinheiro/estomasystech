@@ -1,0 +1,5 @@
+$ npm run check:testes
+
+✓ integridade dos testes: nenhum teste enfraquecido.
+
+exit 0
