@@ -1,0 +1,27 @@
+▲ Next.js 16.5.2
+- Local:         http://localhost:3000
+- Network:       http://192.0.2.2:3000
+✓ Ready in 182ms
+✓ Running next.config.ts took 53ms
+⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+{"time":"2027-01-02T11:00:12.655Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 3bee6f14-635e-474a-924f-927d2b0c6976)","requestId":"fc0ddda4-52ce-4d83-b467-f1761d697769","error":{"name":"TypeError","message":"fetch failed","cause":{"name":"Error","message":"getaddrinfo ENOTFOUND api.resend.com","stack":"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)","code":"ENOTFOUND"}}}
+{"time":"2027-01-02T11:00:16.051Z","level":"info","msg":"web-vital","requestId":"74d69831-6938-49dd-8e2b-8471df68224f","metric":"FCP","value":396,"rating":"good","route":"/configuracoes/horarios","width":350,"role":"company_admin"}
+{"time":"2027-01-02T11:00:16.052Z","level":"info","msg":"web-vital","requestId":"74d69831-6938-49dd-8e2b-8471df68224f","metric":"TTFB","value":245,"rating":"good","route":"/configuracoes/horarios","width":350,"role":"company_admin"}
+{"time":"2027-01-02T11:00:16.052Z","level":"info","msg":"web-vital","requestId":"74d69831-6938-49dd-8e2b-8471df68224f","metric":"LCP","value":396,"rating":"good","route":"/configuracoes/horarios","width":350,"role":"company_admin"}
+{"time":"2027-01-02T11:00:16.058Z","level":"info","msg":"web-vital","requestId":"8aedc86a-65f6-4e72-b920-8c73a5f0be3f","metric":"INP","value":24,"rating":"good","route":"/configuracoes/horarios","width":350,"role":"company_admin"}
+{"time":"2027-01-02T11:00:16.058Z","level":"info","msg":"web-vital","requestId":"8aedc86a-65f6-4e72-b920-8c73a5f0be3f","metric":"CLS","value":0,"rating":"good","route":"/configuracoes/horarios","width":350,"role":"company_admin"}
+{"time":"2027-01-02T11:00:16.881Z","level":"info","msg":"web-vital","requestId":"7ef7e82b-e9a5-4726-8d16-6414c7664851","metric":"FCP","value":172,"rating":"good","route":"/profissionais","width":350,"role":"company_admin"}
+{"time":"2027-01-02T11:00:16.881Z","level":"info","msg":"web-vital","requestId":"7ef7e82b-e9a5-4726-8d16-6414c7664851","metric":"TTFB","value":43.8,"rating":"good","route":"/profissionais","width":350,"role":"company_admin"}
+{"time":"2027-01-02T11:00:16.881Z","level":"info","msg":"web-vital","requestId":"7ef7e82b-e9a5-4726-8d16-6414c7664851","metric":"LCP","value":172,"rating":"good","route":"/profissionais","width":350,"role":"company_admin"}
+{"time":"2027-01-02T11:00:16.886Z","level":"info","msg":"web-vital","requestId":"54128045-aa5d-4e98-9895-fa20d4c37006","metric":"INP","value":48,"rating":"good","route":"/profissionais","width":350,"role":"company_admin"}
+{"time":"2027-01-02T11:00:16.887Z","level":"info","msg":"web-vital","requestId":"54128045-aa5d-4e98-9895-fa20d4c37006","metric":"CLS","value":0,"rating":"good","route":"/profissionais","width":350,"role":"company_admin"}
+{"time":"2027-01-02T11:00:18.568Z","level":"info","msg":"web-vital","requestId":"52fc7805-acd2-4b86-a9ef-ac5c810eeec2","metric":"INP","value":40,"rating":"good","route":"/configuracoes/horarios","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T11:00:18.568Z","level":"info","msg":"web-vital","requestId":"52fc7805-acd2-4b86-a9ef-ac5c810eeec2","metric":"CLS","value":0,"rating":"good","route":"/configuracoes/horarios","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T11:00:18.577Z","level":"info","msg":"web-vital","requestId":"d0f0b235-e7ef-4340-97a9-dd0327978493","metric":"FCP","value":160,"rating":"good","route":"/configuracoes/horarios","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T11:00:18.577Z","level":"info","msg":"web-vital","requestId":"d0f0b235-e7ef-4340-97a9-dd0327978493","metric":"TTFB","value":28.5,"rating":"good","route":"/configuracoes/horarios","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T11:00:18.577Z","level":"info","msg":"web-vital","requestId":"d0f0b235-e7ef-4340-97a9-dd0327978493","metric":"LCP","value":160,"rating":"good","route":"/configuracoes/horarios","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T11:00:19.495Z","level":"info","msg":"web-vital","requestId":"7d091c74-2bd1-4901-bb4a-cad26a4e505b","metric":"FCP","value":192,"rating":"good","route":"/profissionais","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T11:00:19.495Z","level":"info","msg":"web-vital","requestId":"7d091c74-2bd1-4901-bb4a-cad26a4e505b","metric":"TTFB","value":39,"rating":"good","route":"/profissionais","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T11:00:19.495Z","level":"info","msg":"web-vital","requestId":"7d091c74-2bd1-4901-bb4a-cad26a4e505b","metric":"LCP","value":192,"rating":"good","route":"/profissionais","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T11:00:19.502Z","level":"info","msg":"web-vital","requestId":"4426df90-c2e3-4380-bfae-3ad4b5da4d95","metric":"INP","value":56,"rating":"good","route":"/profissionais","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T11:00:19.502Z","level":"info","msg":"web-vital","requestId":"4426df90-c2e3-4380-bfae-3ad4b5da4d95","metric":"CLS","value":0,"rating":"good","route":"/profissionais","width":1300,"role":"company_admin"}
