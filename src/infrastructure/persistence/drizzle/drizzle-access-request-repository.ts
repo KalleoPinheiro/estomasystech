@@ -1,4 +1,4 @@
-import { and, asc, count, eq, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, lt, ne, or, sql } from 'drizzle-orm';
 import {
   AccessRequest,
   type AccessRequestStatus,
@@ -27,6 +27,43 @@ export class DrizzleAccessRequestRepository implements AccessRequestRepository {
 
   async create(request: AccessRequest): Promise<void> {
     await this.db.insert(accessRequests).values(this.toRow(request));
+  }
+
+  async replacePending(request: AccessRequest): Promise<boolean> {
+    const row = this.toRow(request);
+    return this.db.transaction(async (tx) => {
+      await tx
+        .delete(accessRequests)
+        .where(
+          and(
+            eq(accessRequests.emailHash, row.emailHash),
+            eq(accessRequests.status, 'pending'),
+          ),
+        );
+      const written = await tx
+        .insert(accessRequests)
+        .values(row)
+        .onConflictDoNothing()
+        .returning({ id: accessRequests.id });
+      return written.length > 0;
+    });
+  }
+
+  async findPendingByConfirmation(
+    confirmationHash: string,
+    now: Date,
+  ): Promise<AccessRequest | null> {
+    const [row] = await this.db
+      .select()
+      .from(accessRequests)
+      .where(
+        and(
+          eq(accessRequests.confirmationHash, confirmationHash),
+          eq(accessRequests.status, 'pending'),
+          gt(accessRequests.confirmationExpiresAt, now),
+        ),
+      );
+    return row ? this.toRequest(row) : null;
   }
 
   async findById(id: string): Promise<AccessRequest | null> {
@@ -91,7 +128,7 @@ export class DrizzleAccessRequestRepository implements AccessRequestRepository {
   }
 
   private toRow(request: AccessRequest): Row {
-    const { createdClinicId, ...state } = request.toState();
+    const { createdClinicId, confirmation, ...state } = request.toState();
     const cipher = this.cipherSource();
     const emailHash = this.blindIndexSource().hash(
       ACCESS_REQUEST_INDEX_SCOPE,
@@ -101,6 +138,8 @@ export class DrizzleAccessRequestRepository implements AccessRequestRepository {
     return {
       ...state,
       clinicId: createdClinicId,
+      confirmationHash: confirmation?.hash ?? null,
+      confirmationExpiresAt: confirmation?.expiresAt ?? null,
       email: cipher.encrypt(state.email),
       emailHash: emailHash as string,
       cpf: cipher.encryptNullable(state.cpf),
@@ -112,12 +151,15 @@ export class DrizzleAccessRequestRepository implements AccessRequestRepository {
   private toRequest({
     emailHash: _emailHash,
     clinicId,
+    confirmationHash: hash,
+    confirmationExpiresAt: expiresAt,
     ...row
   }: Row): AccessRequest {
     const cipher = this.cipherSource();
     return AccessRequest.restore({
       ...row,
       createdClinicId: clinicId,
+      confirmation: hash && expiresAt ? { hash, expiresAt } : undefined,
       status: row.status as AccessRequestStatus,
       email: cipher.decrypt(row.email),
       cpf: cipher.decryptNullable(row.cpf),

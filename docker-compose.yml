@@ -49,6 +49,8 @@ services:
       SHARED_EMAIL_ADDRESS: ${SHARED_EMAIL_ADDRESS:-}
       SHARED_EMAIL_DAILY_LIMIT: ${SHARED_EMAIL_DAILY_LIMIT:-}
       SHARED_EMAIL_CLINIC_DAILY_LIMIT: ${SHARED_EMAIL_CLINIC_DAILY_LIMIT:-}
+      # Abre a página pública /pedir-acesso (ACE-RN-82). Vazio = fechada.
+      ACCESS_REQUEST_CONTACT_EMAIL: ${ACCESS_REQUEST_CONTACT_EMAIL:-}
       # Libera POST /api/auth/bootstrap enquanto a instalação não tem nenhuma conta.
       ESTOMASYSTECH_BOOTSTRAP_TOKEN: ${ESTOMASYSTECH_BOOTSTRAP_TOKEN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}

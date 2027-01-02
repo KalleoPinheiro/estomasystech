@@ -27,6 +27,8 @@ const SYSTEM_SCOPE_ALLOWLIST: Record<string, string> = {
     'sem sessão; a clínica só é conhecida após autenticar (#125)',
   'app/api/auth/set-password/route.ts':
     'sem sessão; o token identifica a conta e sua clínica',
+  'lib/server/access-request-intake.ts':
+    'pedido de acesso (DEV-274): sem sessão e sem empresa; só toca access_requests',
   'lib/auth/mfa-route.ts':
     'segundo fator do super_admin: sem sessão; o token pendente identifica a conta (sem clínica)',
   'app/api/reminders/run/route.ts':
