@@ -50,7 +50,7 @@ linha, atualize também a origem. *Integridade* é o passo *Verificar a integrid
 | Dados | 2 clínicas; paciente real ainda não liberado | contagem de 2026-11-17 |
 | Não existe em produção | `docker-compose.glitchtip.yml`, `docker-compose.prod.yml`, `/etc/cron.d`, `/opt/estomasystech`, Caddy | registro de 2026-10-18 |
 
-**Antes de cadastrar paciente real:** parecer jurídico e art. 33 para Resend e Google (DEV-17, no Linear; a
+**Antes de cadastrar paciente real:** parecer jurídico e art. 33 para Resend e Google (DEV-17, no quadro do GitHub Projects; a
 issue espelho #376 foi fechada por engano da sincronia em 2026-12-31, a pendência **continua aberta**) e a
 restauração testada com foto (DEV-263).
 
@@ -103,7 +103,8 @@ UE, adequação recíproca Brasil ↔ UE como base e cláusulas-padrão da ANPD 
 sai cifrado (`age`) para um bucket R2 com jurisdição **UE** ([ADR-040](../adr/040-backup-cifrado-no-coolify-para-o-r2-na-ue.md)). **Pendência jurídica
 (bloqueia cadastrar paciente real):** a conferência da adequação na fonte primária, o mecanismo
 para Resend e Google Agenda (fora da UE) e a revisão jurídica dos cinco textos (aviso, TCLE, imagem, parceiro, direitos do titular; hoje `LEGAL_REVIEW_PENDING`, [ADR-030](../adr/030-textos-lgpd-ligados-sem-revisao-juridica.md)) e a ato da ANPD, na
-[#216](https://github.com/KalleoPinheiro/estomasystech/issues/216).
+[#216](https://github.com/KalleoPinheiro/estomasystech/issues/216). Exceção decidida pelo dono em 2027-01-02: o canal de
+e-mail compartilhado pode ser ligado antes do parecer ([ADR-125](../adr/125-canal-de-email-compartilhado.md), adendo).
 
 Decisões do dono em 2026-10-12 ([#313](https://github.com/KalleoPinheiro/estomasystech/issues/313),
 `.specs/STATE.md` AD-033):
@@ -951,7 +952,7 @@ docker compose up -d --wait app
 
 Faça o checkout da **tag que está em produção** antes do `up`. O compose exige o `BLIND_INDEX_PEPPER` (sem ele o `up`
 nem começa), e a busca por CPF e telefone só funciona com o de produção. Roteiro completo, com a prova das permissões e
-das fotos e o que registrar: DEV-263 no Linear.
+das fotos e o que registrar: DEV-263 (`#1212`).
 
 Sem `BACKUP_DB_CONTAINER`, o script usa o `db` e o volume `uploads` desse projeto compose.
 Abra `http://localhost:3100`, entre e confira a ficha de um paciente com evolução, anamnese e

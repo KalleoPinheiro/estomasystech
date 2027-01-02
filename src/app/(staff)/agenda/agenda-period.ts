@@ -36,7 +36,7 @@ export interface AgendaPeriodState extends AgendaPeriod {
 }
 
 /**
- * Período da agenda: mês (padrão), semana ou dia. A URL é a fonte da verdade
+ * Período da agenda: mês (padrão; no celular, dia), semana ou dia. A URL é a fonte da verdade
  * (#551): o servidor lê `?visao`, `?dia`, `?status` e `?profissional` e manda
  * as consultas desse recorte; aqui cada mudança vira navegação (`router.push`
  * dentro de uma transição, então a tela atual fica no lugar até a resposta
@@ -52,7 +52,7 @@ export function useAgendaPeriod(query: AgendaQuery): AgendaPeriodState {
   useEffect(() => {
     if (!pending) queued.current = null;
   }, [pending]);
-  const { view, anchor, professionalId } = query;
+  const { view, anchor, professionalId, phone } = query;
   // Chave estável dos status: o array da página é novo a cada renderização.
   const statusKey = query.statuses.join(',');
 
@@ -62,7 +62,13 @@ export function useAgendaPeriod(query: AgendaQuery): AgendaPeriodState {
     const statuses = (
       statusKey === '' ? [] : statusKey.split(',')
     ) as AgendaQuery['statuses'];
-    const current: AgendaQuery = { view, anchor, statuses, professionalId };
+    const current: AgendaQuery = {
+      view,
+      anchor,
+      statuses,
+      professionalId,
+      phone,
+    };
     const navigate = (
       next: NavigationChange,
       options: { replace?: boolean } = {},
@@ -106,5 +112,5 @@ export function useAgendaPeriod(query: AgendaQuery): AgendaPeriodState {
         });
       },
     };
-  }, [view, anchor, statusKey, professionalId, picked, pending, router]);
+  }, [view, anchor, statusKey, professionalId, phone, picked, pending, router]);
 }

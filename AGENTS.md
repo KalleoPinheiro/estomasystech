@@ -70,7 +70,7 @@ Setup e variáveis: [`onboarding.md`](docs/engineering/onboarding.md). Produçã
 Vale para qualquer agente e para o dono. Uma mudança, uma sessão, um PR. Detalhe: [ADR-109](docs/adr/109-fluxo-de-entrega-simplificado.md).
 
 1. **Branch curta a partir da `main`** (`feat/<slug>`, `fix/<slug>`, `docs/<slug>`), PR para a `main`, **já pronto**
-   (PR em rascunho roda só a política: "Gate do PR" e `ci` ficam vermelhos de propósito). Descrição com `Fixes DEV-N` e `Refs #N`; commits e squash sem palavra que fecha (pulam Homologação).
+   (PR em rascunho roda só a política: "Gate do PR" e `ci` ficam vermelhos de propósito). Descrição com `Fixes #N`; commits e squash só com `Refs #N`.
    Atualize o PR com `npm run pr:push -- <N>`: recusa branch errada e confere que o head do PR mudou.
 2. **O CI é o revisor.** Typecheck, lint, cobertura, integração, compatibilidade de migração, E2E e mutação nos
    arquivos de regra alterados. Passou, o merge entra sozinho: habilite o **auto-merge (squash)** no PR; se o PR já estiver verde (o GitHub não arma auto-merge nesse caso), o agente mergeia (squash), autorizado pelo dono em 2026-11-15 para PR comum com CI verde (classe 3 e produção seguem com o clique do dono). Não há
@@ -87,8 +87,8 @@ Vale para qualquer agente e para o dono. Uma mudança, uma sessão, um PR. Detal
    `chore(release): vX.Y.Z` pela mesma esteira, e workflow **Release deploy** (exige build + E2E completo em 3 shards
    + validação logada efêmera no SHA exato, resumo de classe 3, backup no VPS, migração, deploy no Coolify, fumaça e
    tag). Volta em minutos: [`producao.md`](docs/engineering/producao.md) § 3.1 (rollback).
-6. **Tasks no Linear, estado em um arquivo.** Fila, prioridade e estado de cada task moram no Linear (time EST); a issue do GitHub é o espelho 1:1.
-   Crie a task pelo Linear, use o id no branch (`fix/dev-213-<slug>`) e `Fixes DEV-N` + `Refs #N` só na descrição do PR. Produção e `main`: [`PROXIMOS-PASSOS.md`](.specs/archive/handoff/PROXIMOS-PASSOS.md), atualizado por quem sai. Detalhe: [`processo.md`](docs/agents/processo.md) § 2.
+6. **Tasks no GitHub Projects, estado em um arquivo.** Cada task é uma issue; fila, prioridade e estado moram no [quadro privado](https://github.com/users/KalleoPinheiro/projects/2). Assunto sensível é rascunho do quadro, nunca issue.
+   Use o número no branch (`fix/1238-<slug>`) e `Fixes #N` só na descrição do PR: o merge fecha a issue e leva a task a Homologação. Produção e `main`: [`PROXIMOS-PASSOS.md`](.specs/archive/handoff/PROXIMOS-PASSOS.md), atualizado por quem sai. Detalhe: [`processo.md`](docs/agents/processo.md) § 2.
 
 Orquestração e `/swarm` (Antigravity): [`.agents/agents/`](.agents/agents/), [`.agents/rules/swarm.md`](.agents/rules/swarm.md) e [`.agents/hooks.json`](.agents/hooks.json).
 
@@ -137,7 +137,7 @@ Leia **uma** linha. Desça para a terceira coluna só se a segunda não bastar.
 ## Agent skills
 
 [Issues](docs/agents/issue-tracker.md) · [triagem e labels](docs/agents/triage-labels.md) · [glossário e ADRs](docs/agents/domain.md) ·
-[planejamento](docs/agents/planning.md) · [processo e Linear](docs/agents/processo.md) · [corrigir achados de auditoria](docs/agents/fix-audit-issues.md)
+[planejamento](docs/agents/planning.md) · [processo e tasks](docs/agents/processo.md) · [atualizar a sua memória: Linear → GitHub Projects](docs/agents/memoria-github-projects.md) · [corrigir achados de auditoria](docs/agents/fix-audit-issues.md)
 
 <!-- BEGIN:nextjs-agent-rules -->
 

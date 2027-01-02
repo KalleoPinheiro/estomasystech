@@ -1,29 +1,21 @@
 ---
-title: "Issue tracker: Linear com espelho no GitHub"
+title: "Issue tracker: issues do GitHub, com a fila no GitHub Projects"
 status: living
 audience: [agent, dev]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-12-18
+last_reviewed: 2027-01-02
 ---
 
-# Issue tracker: Linear com espelho no GitHub
+# Issue tracker: issues do GitHub, com a fila no GitHub Projects
 
-As tasks vivem no **Linear, time EST** (fila, prioridade, estado). Cada EST tem uma issue espelho no GitHub, criada e
-mantida pela integração GitHub↔Linear; a descrição do PR leva `Fixes DEV-N` e `Refs #N`, os commits só `Refs`, e a issue fecha quando a
-EST chega a "Em produção". O ciclo de uma task, os estados e o que fazer
-sem o conector do Linear estão em [`processo.md`](processo.md) § 2.
+Cada task é uma **issue deste repositório**; estado, prioridade e frente ficam no quadro privado
+[EstomaSysTech - Tasks](https://github.com/users/KalleoPinheiro/projects/2). Task que não pode ser pública é rascunho do quadro, nunca
+issue. O ciclo, os estados e o que fazer sem acesso ao quadro estão em [`processo.md`](processo.md) § 2. O Linear guarda
+só o histórico até 2027-01-02.
 
-## Linear (conector MCP)
+## GitHub (`gh`)
 
-- **Listar a fila**: `list_issues` com `team: "EST"` e o estado (`Triage`, `Backlog`, `Planejada/Brief`, `Em andamento`, `Homologação`).
-- **Ler uma task**: `get_issue` com o id (`EST-213`) e `list_comments` para a conversa.
-- **Criar**: procure antes com `list_issues` e `query`; depois `save_issue` com `team: "EST"`, título, prioridade e labels. A issue espelho no GitHub nasce sozinha.
-- **Mudar estado ou comentar**: `save_issue` com `id` e `state`; `save_comment` para reserva e andamento.
-
-## GitHub (`gh`), para o espelho e para quem não tem o conector
-
-Use o `gh` para ler e comentar a issue espelho. Issue nova criada direto no GitHub vira EST em Triage; prefira criar
-pelo Linear.
+Nas sessões de nuvem só `gh api` (REST) funciona: use o caminho `repos/<owner>/<repo>/issues` no lugar de `gh issue`.
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
 - **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments --jq '{number, title, body, labels: [.labels[].name], comments}'` to fetch structured fields and filter via `--jq`.
@@ -48,11 +40,11 @@ GitHub shares one number space across issues and PRs, so a bare `#42` may be eit
 
 ## When a skill says "publish to the issue tracker"
 
-Crie a task no Linear (time EST); a issue espelho no GitHub vem pela integração. Sem o conector do Linear, crie a issue no GitHub.
+Crie a issue no GitHub; ela entra no quadro em Triage. Assunto que não pode ser público vira rascunho do quadro.
 
 ## When a skill says "fetch the relevant ticket"
 
-Leia a EST no Linear (`get_issue` e `list_comments`); sem o conector, `gh issue view <number> --comments`.
+`gh issue view <number> --comments`. Chave antiga `DEV-N`: ache a issue pelo campo Task do quadro.
 
 ## Wayfinding operations
 

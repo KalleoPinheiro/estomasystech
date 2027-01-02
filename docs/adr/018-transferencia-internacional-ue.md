@@ -53,7 +53,7 @@ Decisões de arquitetura que sustentam a base e valem independentemente do texto
    | Serviço | O que recebe | Tratamento |
    | --- | --- | --- |
    | Hetzner (servidor e Storage Box) | tudo, backup cifrado | UE; contrato de tratamento de dados do provedor, a anexar ao registro |
-   | Resend (e-mail) | e-mail e nome nos convites e lembretes | sede fora da UE: mecanismo do art. 33 **pendente do jurídico**; o corpo já não vai para o log (AD-028) |
+   | Resend (e-mail) | e-mail, nome e data e hora da consulta nos convites, lembretes e avisos | dados nos EUA: mecanismo do art. 33 **pendente do jurídico**; o corpo já não vai para o log (AD-028) |
    | Google Agenda (opcional) | título e horário da consulta | só quando a clínica conecta; mecanismo **pendente do jurídico**; o job de retenção apaga os eventos (AGE-RN-16) |
    | UptimeRobot | só o endereço do servidor | sem dado pessoal (decisão do dono, AD-032) |
    | GlitchTip | nada de paciente (ADR-014) | self-hosted, no próprio servidor |
