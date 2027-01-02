@@ -40,9 +40,11 @@ A profissional autônoma pede acesso e o dono aprova cada uma. O pedido existe a
    decisões simultâneas: vale a primeira, e a outra não deixa empresa sobrando.
 4. O job de retenção apaga: 7 dias sem confirmar o e-mail; 30 dias depois da confirmação, sem decisão; 30 dias depois da
    decisão. A trilha guarda só a contagem. Os prazos são proposta, à espera do dono.
+5. A posse do e-mail é provada por um link de uso único cujo hash mora no próprio pedido, não em `auth_tokens`: aquela
+   tabela exige uma conta, e aqui ainda não há nenhuma.
 
 ## Consequências
 
 - **Positivas:** o pedido não vira empresa por engano; o dado de quem foi recusado tem fim.
 - **Negativas:** `clinic_id` aqui quer dizer "empresa criada", não "empresa dona"; por isso o domínio o chama de `createdClinicId`.
-- **Reversão:** sem a página pública nenhum pedido nasce; a tabela pode sair numa migração.
+- **Reversão:** sem `ACCESS_REQUEST_CONTACT_EMAIL` a página fecha e nenhum pedido nasce; a tabela pode sair numa migração.

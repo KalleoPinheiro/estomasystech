@@ -64,6 +64,7 @@ Timeout de 10 s. Qualquer status fora de `2xx` vira erro com os primeiros 300 ca
 | --- | --- | --- |
 | clínica sem canal, compartilhado desligado | gateway nulo: nada sai, nem pela chave da plataforma | quem chamou (`delivered: false`) |
 | teto diário do compartilhado atingido | `SharedEmailQuotaError` antes de chamar o Resend | quem chamou (link no convite; `failed` no cron) e o alerta de falhas de envio |
+| confirmação do pedido de acesso (ACE-RN-82) recusada ou fora do teto | nada aparece para quem pediu; a recusa do provedor vai ao log sem dado da pessoa e devolve a vaga | log do servidor |
 | chave da clínica não decifra (chave de dados trocada sem `_PREVIOUS`) | gateway nulo e `logError` com o id da clínica, sem a chave | log do servidor |
 | sem `RESEND_API_KEY` em produção | canal da plataforma desativado; o app sobe | — |
 | sem credenciais fora de produção | `NullEmailGateway`: loga destinatário mascarado (`fu***@x.com`) e assunto; do corpo, só o link `/definir-senha` — nunca o texto (CWE-532). Com `NODE_ENV=production` nem o link sai | log do servidor |
