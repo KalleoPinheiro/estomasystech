@@ -1,7 +1,7 @@
 import 'server-only';
 import { headers } from 'next/headers';
 
-const PHONE_USER_AGENT = /iPhone|iPod|Android.+Mobile|Mobile;.+Firefox/;
+const PHONE_USER_AGENT = /iPhone|iPod|Android.+Mobile/;
 
 /**
  * O navegador diz se é celular: `Sec-CH-UA-Mobile` (Chrome, Edge, Samsung) ou,
