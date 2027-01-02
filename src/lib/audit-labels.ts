@@ -31,6 +31,7 @@ export const RESOURCE_LABELS: Record<string, string> = {
   care_plan_intervention: 'Intervenção do plano de cuidado',
   care_plan_outcome: 'Desfecho do plano de cuidado',
   care_plans: 'Planos de cuidado',
+  access_request: 'Pedido de acesso',
   clinic: 'Clínica',
   'clinic-info': 'Dados da clínica',
   clinic_channel: 'Canal de e-mail',
@@ -109,6 +110,7 @@ const RETENTION_COUNT_LABELS: Array<[string, string]> = [
   ['waitlistExpired', 'entradas da lista de espera vencidas'],
   ['waitlistEntries', 'entradas da lista de espera apagadas'],
   ['accounts', 'contas anonimizadas'],
+  ['accessRequests', 'pedidos de acesso apagados'],
   ['calendarEvents', 'eventos do Google Agenda apagados'],
 ];
 

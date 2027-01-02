@@ -1,6 +1,9 @@
 import { PrefetchedQueries } from '@/lib/prefetched-queries';
 import { loadBlock } from '@/lib/server/data/load-block';
-import { listPlatformClinics } from '@/lib/server/data/platform';
+import {
+  countAccessRequests,
+  listPlatformClinics,
+} from '@/lib/server/data/platform';
 import { requirePlatformPage } from '@/lib/server/session';
 import { PlatformClinics } from './platform-clinics';
 
@@ -12,12 +15,15 @@ import { PlatformClinics } from './platform-clinics';
  */
 export default async function PlatformPage() {
   const session = await requirePlatformPage();
-  const clinics = await loadBlock(() => listPlatformClinics(session));
+  const [clinics, requests] = await Promise.all([
+    loadBlock(() => listPlatformClinics(session)),
+    loadBlock(() => countAccessRequests(session)),
+  ]);
   return (
     <PrefetchedQueries
       entries={clinics.data ? { '/api/platform/clinics': clinics.data } : {}}
     >
-      <PlatformClinics />
+      <PlatformClinics pendingRequests={requests.data ?? 0} />
     </PrefetchedQueries>
   );
 }

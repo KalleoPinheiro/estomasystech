@@ -3,7 +3,7 @@ title: "Integração: cron de retenção e anonimização"
 status: living
 audience: [dev, ops, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-12-19
+last_reviewed: 2027-01-02
 ---
 
 # Cron de retenção (`POST /api/retention/run`)
@@ -44,6 +44,7 @@ envelope `{ success, data }`, só com contagens:
 { "clinicalRecords": 1, "photos": 3, "auditEvents": 420, "waitlistExpired": 1, "waitlistEntries": 2,
   "accounts": 0, "calendarEvents": 4,
   "platform": { "auditEvents": 15 },
+  "accessRequests": 2,
   "clinics": [
     { "clinicId": "…", "clinicalRecords": 1, "photos": 3, "auditEvents": 405, "waitlistExpired": 1,
       "waitlistEntries": 2, "accounts": 0, "calendarEvents": 4 }
@@ -59,6 +60,7 @@ envelope `{ success, data }`, só com contagens:
 | `waitlistExpired` | período desejado terminado | entrada `waiting` vira `expired` (AGE-RN-15); não é anonimização, é o início do prazo de 2 anos |
 | `waitlistEntries` | 2 anos após a resolução ou a expiração | paciente e observação saem (AGE-RN-14) |
 | `accounts` | 2 anos após a desativação | e-mail, senha, sessões, tokens e segundo fator saem; vale para equipe, paciente e parceiro (ACE-RN-45, EQP-RN-07). A conta anonimizada não é reativada (ACE-RN-47) |
+| `accessRequests` | 7 dias sem confirmar o e-mail; 30 dias à espera de decisão; 30 dias após a decisão | pedido de acesso **apagado** (ACE-RN-81); prazos propostos, à espera do dono |
 
 Junto com o paciente (`clinicalRecords`) também saem a descrição e o motivo do desconto das
 faturas dele (FIN-RN-13).
@@ -87,6 +89,7 @@ registro de que o job rodou (#323).
 | falha ao apagar o arquivo de uma foto | `200`; a foto fica pendente e volta na próxima execução |
 | falha ao apagar um evento do Google Agenda (ou ao ler a credencial) | `200`; o id do evento fica e volta na próxima execução. Sem integração configurada, nada é apagado |
 | falha na trilha de plataforma | `200`; `platform.error` genérico; detalhe no log |
+| falha ao apagar pedidos de acesso | `200`; `accessRequests` vem `null`; detalhe no log; volta na próxima execução |
 
 ## Teste local
 

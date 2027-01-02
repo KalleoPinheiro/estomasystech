@@ -4,12 +4,11 @@ import { issueNewClinicInvite } from '@/application/auth/send-invite';
 import { CreateClinic } from '@/application/platform/create-clinic';
 import { getRepositories } from '@/infrastructure/container';
 import { handleRequest } from '@/lib/api-response';
-import { recordAuditNow } from '@/lib/audit';
 import { requireStaffSession } from '@/lib/auth/require-session';
 import { clinicScope, systemScope } from '@/lib/auth/tenant-scope';
 import { toPlatformClinicDto, toUserAccountDto } from '@/lib/dto';
+import { clinicCreationAudit } from '@/lib/server/clinic-creation-audit';
 import { listPlatformClinics } from '@/lib/server/data/platform';
-import { createdAudit } from '@/lib/server/team-audit';
 
 const createSchema = z.object({
   name: z.string().max(200),
@@ -57,26 +56,7 @@ export async function POST(request: NextRequest) {
       clinicProvisioning,
     ).execute(
       { ...body, createdBy: guard.session.subject },
-      async (auditEvents, created) => {
-        await recordAuditNow(auditEvents, guard.session, {
-          action: 'create',
-          resourceType: 'clinic',
-          resourceId: created.clinic.id,
-          clinicId: created.clinic.id,
-        });
-        await recordAuditNow(auditEvents, guard.session, {
-          action: 'create',
-          resourceType: 'account',
-          resourceId: created.admin.id,
-          clinicId: created.clinic.id,
-        });
-        if (created.professional) {
-          await recordAuditNow(auditEvents, guard.session, {
-            ...createdAudit('professional', created.professional.id),
-            clinicId: created.clinic.id,
-          });
-        }
-      },
+      clinicCreationAudit(guard.session),
     );
 
     const invite = await issueNewClinicInvite(

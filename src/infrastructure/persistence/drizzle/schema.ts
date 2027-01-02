@@ -2212,3 +2212,53 @@ export const appReleases = pgTable('app_releases', {
   }).notNull(),
   notes: text('notes'),
 });
+
+/**
+ * Pedidos de acesso de quem ainda não é cliente (DEV-274, ADR-126). O
+ * `clinic_id` é nulo até a aprovação, então a política do RLS esconde o pedido
+ * de toda empresa e só o escopo de sistema o lê. E-mail, CPF, telefone e
+ * observação ficam cifrados; `email_hash` é o índice cego do e-mail.
+ */
+export const accessRequests = pgTable(
+  'access_requests',
+  {
+    id: text('id').primaryKey(),
+    fullName: text('full_name').notNull(),
+    email: text('email').notNull(),
+    emailHash: text('email_hash').notNull(),
+    registry: text('registry').notNull(),
+    status: text('status').notNull(),
+    cpf: text('cpf'),
+    phone: text('phone'),
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+    confirmedAt: timestamp('confirmed_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'date' }),
+    decidedBy: text('decided_by'),
+    /** Empresa criada na aprovação. */
+    clinicId: text('clinic_id').references(() => clinics.id),
+    refusalNote: text('refusal_note'),
+  },
+  (table) => [
+    // Um pedido aberto por e-mail: dois envios simultâneos não viram dois pedidos.
+    uniqueIndex('uq_access_requests_open_email')
+      .on(table.emailHash)
+      .where(sql`${table.status} IN ('pending', 'confirmed')`),
+    index('idx_access_requests_status').on(table.status, table.createdAt),
+    index('idx_access_requests_clinic').on(table.clinicId),
+    check(
+      'access_requests_status_check',
+      sql`${table.status} IN ('pending', 'confirmed', 'approved', 'refused')`,
+    ),
+    // CPF e telefone só existem enquanto o pedido espera decisão.
+    check(
+      'access_requests_contact_check',
+      sql`(${table.status} = 'confirmed') = (${table.cpf} IS NOT NULL) AND (${table.status} = 'confirmed') = (${table.phone} IS NOT NULL)`,
+    ),
+  ],
+);
