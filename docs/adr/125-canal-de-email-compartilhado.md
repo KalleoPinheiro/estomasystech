@@ -43,7 +43,8 @@ DEV-17.
 3. Remetente `"Nome da clínica via EstomaSysTech" <endereço>`, com o nome limpo; resposta para o e-mail de contato.
 4. Teto por **dia UTC** em `rate_limit_windows`: 50 por clínica e 90 no total, ajustáveis. 20% de cada um é só de convite e
    redefinição, para um lote de lembretes não impedir o acesso. Dessa fatia, a redefinição pedida na tela de login usa
-   até metade; a outra metade é de convite e link enviados pela equipe.
+   até metade, arredondada para cima; o resto é de convite e link enviados pela equipe. Com uma vaga só, usa quem chega
+   primeiro.
 5. Clínica suspensa não envia.
 
 ## Consequências
@@ -79,13 +80,14 @@ DEV-17.
   [região de envio](https://resend.com/docs/dashboard/domains/regions) não muda isso.
 - Ele [não assina as cláusulas-padrão da ANPD](https://resend.com/docs/knowledge-base/downloading-documents). O contrato
   padrão dele traz as cláusulas da União Europeia; se isso serve ao art. 33 da LGPD é pergunta para o parecer.
-- O canal leva nome e e-mail de paciente nos lembretes, sem procedimento nem motivo (COM-RN-01 e COM-RN-02).
+- O canal leva nome e e-mail de paciente e a data e a hora da consulta nos lembretes, sem procedimento nem motivo (COM-RN-01 e COM-RN-02).
+
+**Condição para ligar:** o aviso de privacidade corrigido já publicado em produção.
 
 **O que rever quando o parecer sair:**
 
 1. O mecanismo do art. 33 para o Resend. Sem mecanismo aceito: desligar o canal ou trocar de provedor.
-2. A seção 5 do aviso de privacidade, que diz que os prestadores fora da União Europeia só são usados com os mecanismos
-   do art. 33. Hoje isso não está confirmado para o Resend.
+2. As seções 4 e 5 do aviso de privacidade, com o mecanismo que o parecer indicar.
 3. O registro de operadores do [ADR-018](./018-transferencia-internacional-ue.md).
 
 **Como desligar:** no Coolify, apagar `SHARED_EMAIL_API_KEY` e dar *Restart* no app. A clínica sem canal próprio volta a

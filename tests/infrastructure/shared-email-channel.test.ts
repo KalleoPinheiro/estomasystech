@@ -291,6 +291,21 @@ describe('Feature: canal de e-mail compartilhado', () => {
       expect(fetchMock).toHaveBeenCalledTimes(11);
     });
 
+    it('Dadas duas empresas na tela de login, Quando a primeira passa da parte dela, Então saem 5 dela e 4 da outra', async () => {
+      turnOn();
+      const sent: number[] = [];
+      for (const clinicId of [CLINIC_A_ID, CLINIC_B_ID]) {
+        const email = await emailOf(clinicId);
+        const before = fetchMock.mock.calls.length;
+        for (let i = 0; i < 9; i += 1) {
+          const to = `pessoa${i}@${clinicId}.test`;
+          await email.send({ ...reset, to }).catch(() => undefined);
+        }
+        sent.push(fetchMock.mock.calls.length - before);
+      }
+      expect(sent).toEqual([5, 4]);
+    });
+
     it('Dados convites da equipe, Quando gastam a fatia de acesso, Então a tela de login não passa do teto', async () => {
       turnOn({ clinic: '10' });
       const a = await emailOf(CLINIC_A_ID);
