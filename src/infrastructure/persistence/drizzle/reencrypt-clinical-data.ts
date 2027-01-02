@@ -3,6 +3,7 @@ import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { FieldCipher } from '@/lib/data-cipher';
 import type { AppDb } from './db';
 import {
+  accessRequests,
   anamneses,
   appointments,
   carePlanDiagnoses,
@@ -194,6 +195,18 @@ export const CIPHERED_TABLES: readonly CipheredTable[] = [
     table: googleAccounts,
     key: googleAccounts.id,
     columns: { encryptedRefreshToken: googleAccounts.encryptedRefreshToken },
+  },
+  {
+    // Pedido de acesso de quem ainda não é cliente (DEV-274).
+    name: 'access_requests',
+    table: accessRequests,
+    key: accessRequests.id,
+    columns: {
+      email: accessRequests.email,
+      cpf: accessRequests.cpf,
+      phone: accessRequests.phone,
+      refusalNote: accessRequests.refusalNote,
+    },
   },
 ];
 

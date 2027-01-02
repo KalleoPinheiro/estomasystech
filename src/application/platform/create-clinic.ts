@@ -1,5 +1,8 @@
 import { CreateAccount } from '@/application/auth/create-account';
-import type { ClinicProvisioning } from '@/application/ports/clinic-provisioning';
+import type {
+  ClinicProvisioning,
+  ClinicProvisioningScope,
+} from '@/application/ports/clinic-provisioning';
 import type { AuditEventRepository } from '@/domain/audit/audit-event-repository';
 import type { UserAccount } from '@/domain/auth/user-account';
 import { Clinic, type ClinicProps } from '@/domain/clinic/clinic';
@@ -27,11 +30,13 @@ export interface CreatedClinic {
  * cria a clínica e o admin, contra o repositório escopado ao `tx`. Falha aqui
  * desfaz clínica e admin junto (rollback) — antes rodava depois do commit,
  * fire-and-forget, e podia deixar a ação mais crítica do super_admin sem
- * trilha.
+ * trilha. `repos` é a própria transação: quem cria a partir de um pedido de
+ * acesso o decide aqui.
  */
 export type RecordClinicCreationAudit = (
   auditEvents: AuditEventRepository,
   created: CreatedClinic,
+  repos: ClinicProvisioningScope,
 ) => Promise<void>;
 
 /**
@@ -94,7 +99,7 @@ export class CreateClinic {
           },
         );
         const created = { clinic, admin, professional };
-        await recordAudit(repos.auditEvents, created);
+        await recordAudit(repos.auditEvents, created, repos);
         return created;
       })
       .catch(rethrowCnpjViolation);

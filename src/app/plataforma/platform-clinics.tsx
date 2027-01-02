@@ -30,7 +30,12 @@ import {
  * e status do canal de e-mail (C4, #267) de cada uma. Ilha de cliente: a lista
  * já chega no HTML (`PrefetchedQueries`, #558) e só vai à API ao atualizar.
  */
-export function PlatformClinics() {
+export function PlatformClinics({
+  pendingRequests = 0,
+}: {
+  /** Pedidos de acesso à espera de decisão (DEV-274). */
+  pendingRequests?: number;
+}) {
   const { data, error, refresh } = useApiQuery<PlatformClinicSummaryDto[]>(
     '/api/platform/clinics',
   );
@@ -41,12 +46,22 @@ export function PlatformClinics() {
         title="Plataforma"
         description="Clínicas cadastradas e o Admin de Empresa de cada uma."
         actions={
-          <Link
-            href="/plataforma/clinicas/nova"
-            className="font-medium text-accent-ink text-sm hover:underline"
-          >
-            Nova clínica
-          </Link>
+          <div className="flex flex-wrap gap-4">
+            <Link
+              href="/plataforma/clinicas/pedidos"
+              className="font-medium text-accent-ink text-sm hover:underline"
+            >
+              {pendingRequests > 0
+                ? `Pedidos de acesso (${pendingRequests})`
+                : 'Pedidos de acesso'}
+            </Link>
+            <Link
+              href="/plataforma/clinicas/nova"
+              className="font-medium text-accent-ink text-sm hover:underline"
+            >
+              Nova clínica
+            </Link>
+          </div>
         }
       />
       <ClinicsContent data={data} error={error} onRetry={refresh} />
