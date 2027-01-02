@@ -39,6 +39,14 @@ const STATES =
   'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO';
 export const BRAZILIAN_STATES: readonly string[] = STATES.split(' ');
 
+/**
+ * Só o endereço, no formato que o campo de e-mail do navegador aceita: sem
+ * nome, sinais de maior e menor, espaço nem caractere invisível.
+ */
+const PLAIN_EMAIL =
+  /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
+export const isPlainEmail = (value: string): boolean => PLAIN_EMAIL.test(value);
+
 const COREN_NUMBER = /^\d{3,9}$/;
 const COREN_SEPARATORS = /[.\s]/g;
 
@@ -111,6 +119,7 @@ export class AccessRequest {
   static create(props: AccessRequestProps, now: Date): AccessRequest {
     const email = normalizeOptionalEmail(props.email);
     if (email === null) throw new ValidationError('Informe o e-mail');
+    if (!isPlainEmail(email)) throw new ValidationError('E-mail inválido');
     return new AccessRequest({
       id: newId(),
       fullName: normalizeFullName(props.fullName),

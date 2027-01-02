@@ -37,7 +37,8 @@ export function ConfirmRequestForm({ token }: { token: string }) {
     return (
       <FocusedMessage title="Pedido confirmado">
         Vamos conferir o seu COREN e responder por e-mail. Se o pedido for
-        aprovado, você recebe o convite para criar a senha.
+        aprovado, você recebe o convite para criar a senha. Se você já tinha um
+        pedido em análise, vale o primeiro.
       </FocusedMessage>
     );
   }

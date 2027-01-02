@@ -27,6 +27,16 @@ export interface AccessRequestRepository {
     request: AccessRequest,
     from: 'pending' | 'confirmed',
   ): Promise<boolean>;
+  /**
+   * Roda `work` com a fila só para ele: outra confirmação espera a vez. Erro
+   * lançado desfaz tudo o que `work` gravou.
+   */
+  exclusively<T>(
+    work: (requests: AccessRequestRepository) => Promise<T>,
+  ): Promise<T>;
+  /** Outro pedido à espera de decisão tem o mesmo CPF deste? */
+  hasOtherConfirmedWithSameCpf(request: AccessRequest): Promise<boolean>;
+  delete(id: string): Promise<void>;
   /** Apaga os vencidos e devolve quantos saíram. */
   deleteExpired(cutoffs: { pending: Date; settled: Date }): Promise<number>;
 }
