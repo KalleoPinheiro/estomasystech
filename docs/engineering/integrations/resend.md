@@ -69,7 +69,7 @@ Timeout de 10 s. Qualquer status fora de `2xx` vira erro com os primeiros 300 ca
 | sem credenciais fora de produção | `NullEmailGateway`: loga destinatário mascarado (`fu***@x.com`) e assunto; do corpo, só o link `/definir-senha` — nunca o texto (CWE-532). Com `NODE_ENV=production` nem o link sai | log do servidor |
 | API fora do ar / timeout / 4xx-5xx | a chamada lança; o bootstrap devolve `delivered: false` e `inviteUrl` | quem chamou a rota |
 | falha num lembrete (inclui e-mail recusado) | conta em `failed` no resumo da empresa, sem `reminder_log`; o lote segue e a próxima rodada tenta de novo | resposta do cron |
-| teto do plano grátis (100/dia, 3.000/mês) | os envios acima do teto voltam erro e contam `failed`, sem alarme | resposta do cron / painel Resend |
+| teto do plano grátis (100 por dia UTC, 3.000/mês, enviados e recebidos) | os envios acima do teto voltam erro e contam `failed`, sem alarme | resposta do cron / painel Resend |
 
 ## Teste local
 

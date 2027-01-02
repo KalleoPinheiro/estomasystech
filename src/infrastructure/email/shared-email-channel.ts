@@ -123,6 +123,13 @@ interface Quota {
   max: number;
 }
 
+/**
+ * O teto vale por dia UTC, como a cota do Resend: o dia entra na chave do
+ * contador. Com 24 h a partir do primeiro envio, o lote de hoje podia cair no
+ * teto do lote de ontem.
+ */
+const today = (): string => new Date().toISOString().slice(0, 10);
+
 /** O contador guarda o resumo do endereço, não o endereço. */
 const recipientKey = (to: string): string =>
   createHash('sha256').update(to.trim().toLowerCase()).digest('hex');
@@ -177,15 +184,16 @@ class SharedEmailGateway implements EmailGateway {
 
   private quotas(kind: EmailKind, to: string): Quota[] {
     const { clinicDailyLimit, dailyLimit } = this.config;
+    const day = today();
     const shared = [
       {
         name: `shared-email-clinic-${kind}`,
-        key: this.clinicId,
+        key: `${day}:${this.clinicId}`,
         max: shareOf(clinicDailyLimit, kind),
       },
       {
         name: `shared-email-total-${kind}`,
-        key: 'all',
+        key: `${day}:all`,
         max: shareOf(dailyLimit, kind),
       },
     ];
@@ -193,7 +201,7 @@ class SharedEmailGateway implements EmailGateway {
     return [
       {
         name: 'shared-email-recipient',
-        key: recipientKey(to),
+        key: `${day}:${recipientKey(to)}`,
         max: ACCESS_PER_RECIPIENT,
       },
       ...shared,

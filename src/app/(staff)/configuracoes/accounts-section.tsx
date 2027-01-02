@@ -80,6 +80,12 @@ const INVITE_HINT: Record<EmailChannelState, string> = {
     'A pessoa define a própria senha pelo link do convite. Ele sai por e-mail quando a clínica tem canal configurado; sem canal, o link aparece aqui para você copiar.',
 };
 
+/** Por que o link está na tela: o envio foi recusado ou a clínica não tem canal. */
+const manualLinkNotice = (channel: EmailChannelState): string =>
+  channel === 'configured'
+    ? 'O e-mail não saiu — envie o link manualmente.'
+    : 'E-mail desativado nesta clínica — envie o link manualmente.';
+
 /** Link que não saiu por e-mail, para o admin repassar à mão (C2, #265). */
 interface ManualLink {
   email: string;
@@ -223,6 +229,7 @@ export function AccountsSection() {
         actionError={actionError}
         actionNotice={actionNotice}
         manualLink={manualLink}
+        emailChannel={emailChannel}
       />
 
       <AccountsTable
@@ -267,11 +274,13 @@ function AccountAlerts({
   actionError,
   actionNotice,
   manualLink,
+  emailChannel,
 }: {
   error: string | null;
   actionError: string | null;
   actionNotice: string | null;
   manualLink: ManualLink | null;
+  emailChannel: EmailChannelState;
 }) {
   const errorMessage = actionError ?? error;
   return (
@@ -285,9 +294,7 @@ function AccountAlerts({
       {manualLink && (
         <Alert variant="warning" className="mb-4">
           <AlertDescription>
-            <p className="mb-2">
-              E-mail desativado nesta clínica — envie o link manualmente.
-            </p>
+            <p className="mb-2">{manualLinkNotice(emailChannel)}</p>
             <AccessLinkField
               url={manualLink.url}
               label={`Link para ${manualLink.email}`}
