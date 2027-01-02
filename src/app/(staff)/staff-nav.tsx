@@ -3,6 +3,7 @@
 import { Badge, headerClasses, Icon, Skeleton } from '@still-void/ui/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useStaffAccess, useStaffIdentity } from '@/lib/staff-access';
 import { type StaffMenuItem, staffMenuFor } from '@/lib/staff-menu';
 
@@ -13,6 +14,62 @@ const NAV_LIST = 'flex flex-col gap-3 max-lg:gap-0 pointer-coarse:gap-0';
 
 function isActive(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname.startsWith(href);
+}
+
+/**
+ * «Mais» do menu curto: entrar numa tela daqui abre a lista e sair recolhe;
+ * depois, abrir e fechar é dela. A lista continua a mesma no DOM, e o foco do
+ * teclado fica no link escolhido (DEV-273).
+ */
+function MoreItems({
+  insideMore,
+  children,
+}: {
+  insideMore: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(insideMore);
+  const [wasInside, setWasInside] = useState(insideMore);
+  if (wasInside !== insideMore) {
+    setWasInside(insideMore);
+    setOpen(insideMore);
+  }
+  return (
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="group"
+    >
+      <summary className="flex min-h-6 cursor-pointer items-center gap-1 text-ink-2 text-sm hover:text-ink max-lg:min-h-11 pointer-coarse:min-h-11">
+        Mais
+        <Icon
+          name="chevron-down"
+          className="transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className={`${NAV_LIST} mt-3 pl-3 max-lg:mt-0`}>{children}</div>
+    </details>
+  );
+}
+
+/**
+ * A pendência que chega com a tela aberta tira o link dela de «Mais» e o põe no
+ * menu: se o foco estava nele, vai junto.
+ */
+function useFocusFollowsRaisedItem(pathname: string, insideMore: boolean) {
+  const nav = useRef<HTMLElement>(null);
+  const seen = useRef({ pathname, insideMore });
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { pathname, insideMore };
+    const moved =
+      before.pathname === pathname && before.insideMore !== insideMore;
+    if (!moved || document.activeElement !== document.body) return;
+    nav.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.focus({ preventScroll: true });
+  }, [pathname, insideMore]);
+  return nav;
 }
 
 /**
@@ -29,6 +86,9 @@ export function StaffNav() {
   const can = useStaffAccess();
   const state = useStaffIdentity();
   const loading = state?.loading ?? false;
+  const { main, more } = staffMenuFor(can, state?.identity?.solo);
+  const insideMore = more.some((item) => isActive(pathname, item.href));
+  const nav = useFocusFollowsRaisedItem(pathname, insideMore);
 
   // Até saber o papel, reserva o espaço do menu em vez de mostrar 6 itens e
   // depois acrescentar o resto, o que empurrava a barra toda (#482).
@@ -48,8 +108,6 @@ export function StaffNav() {
     );
   }
 
-  const { main, more } = staffMenuFor(can, state?.identity?.solo);
-  const insideMore = more.some((item) => isActive(pathname, item.href));
   const links = (items: readonly StaffMenuItem[]) =>
     items.map((item) => (
       <NavItem
@@ -60,22 +118,10 @@ export function StaffNav() {
     ));
 
   return (
-    <nav className={NAV_LIST}>
+    <nav ref={nav} className={NAV_LIST}>
       {links(main)}
       {more.length > 0 && (
-        // `key`: entrar numa tela daqui abre a lista; depois, abrir e fechar é dela.
-        <details key={String(insideMore)} open={insideMore} className="group">
-          <summary className="flex min-h-6 cursor-pointer items-center gap-1 text-ink-2 text-sm hover:text-ink max-lg:min-h-11 pointer-coarse:min-h-11">
-            Mais
-            <Icon
-              name="chevron-down"
-              className="transition-transform group-open:rotate-180 motion-reduce:transition-none"
-            />
-          </summary>
-          <div className={`${NAV_LIST} mt-3 pl-3 max-lg:mt-0`}>
-            {links(more)}
-          </div>
-        </details>
+        <MoreItems insideMore={insideMore}>{links(more)}</MoreItems>
       )}
     </nav>
   );

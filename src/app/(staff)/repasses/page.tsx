@@ -106,8 +106,8 @@ export default async function PayoutsPage(props?: {
 
       {solo.error && <RefreshErrorAlert message={solo.error} />}
 
-      {solo.data ? (
-        <SoloResult {...solo.data} period={month}>
+      {data && solo.data ? (
+        <SoloResult {...solo.data} rows={data.rows} period={month}>
           {board}
         </SoloResult>
       ) : (

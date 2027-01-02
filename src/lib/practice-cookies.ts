@@ -14,3 +14,16 @@ export function deviceCookie(name: string, value: string | null): string {
   const maxAge = value === null ? 0 : ONE_YEAR_SECONDS;
   return `${name}=${value ?? ''}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
 }
+
+/** Grava (ou apaga, com `null`) a lembrança neste aparelho. Só no navegador. */
+export function rememberOnDevice(name: string, value: string | null): void {
+  // biome-ignore lint/suspicious/noDocumentCookie: a Cookie Store API ainda falta em navegadores que a equipe usa
+  document.cookie = deviceCookie(name, value);
+}
+
+/** Há uma lembrança com valor neste aparelho? Só no navegador. */
+export function isRememberedOnDevice(name: string): boolean {
+  return document.cookie
+    .split('; ')
+    .some((pair) => pair.startsWith(`${name}=`) && pair !== `${name}=`);
+}
