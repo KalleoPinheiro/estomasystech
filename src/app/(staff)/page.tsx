@@ -11,6 +11,7 @@ import { LowStockCard } from './_hoje/low-stock-card';
 import { MajorityCard } from './_hoje/majority-card';
 import { NewAppointmentButton } from './_hoje/new-appointment-button';
 import { PendingClosureCard } from './_hoje/pending-closure';
+import { PracticeCards } from './_hoje/practice-cards';
 import { TodayAppointmentsCard } from './_hoje/today-appointments';
 import { TriageCard } from './_hoje/triage-card';
 
@@ -50,6 +51,9 @@ export default async function DashboardPage(props?: {
           fronteiras separadas, o card que chegava por último (retornos, 405 px
           contra 118 do esqueleto) empurrava os que já estavam na tela (CLS). */}
       <Suspense fallback={<HojeSkeleton showFinance={showFinance} />}>
+        {session.role === 'company_admin' && (
+          <PracticeCards session={session} />
+        )}
         {showFinance && <KpiGrid session={session} />}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

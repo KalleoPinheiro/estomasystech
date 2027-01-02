@@ -3,7 +3,7 @@
 import { Card } from '@still-void/ui/react';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
-import { useStaffAccess } from '@/lib/staff-access';
+import { useStaffAccess, useStaffIdentity } from '@/lib/staff-access';
 import { LegacyAnchorRedirect } from './legacy-anchor-redirect';
 import { SETTINGS_SECTIONS } from './sections';
 
@@ -17,6 +17,7 @@ import { SETTINGS_SECTIONS } from './sections';
  */
 export function SettingsIndex() {
   const can = useStaffAccess();
+  const individual = useStaffIdentity()?.identity?.individual;
   const sections = SETTINGS_SECTIONS.filter(
     (section) => !section.api || can(section.api),
   );
@@ -35,7 +36,11 @@ export function SettingsIndex() {
                 >
                   {section.label}
                 </Link>
-                <p className="mt-1 text-ink-3 text-sm">{section.summary}</p>
+                <p className="mt-1 text-ink-3 text-sm">
+                  {individual && section.slug === 'dados'
+                    ? 'Seu nome, CPF e COREN, como saem nos documentos.'
+                    : section.summary}
+                </p>
               </Card>
             </li>
           ))}

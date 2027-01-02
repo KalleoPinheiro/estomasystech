@@ -13,6 +13,7 @@ import {
   clinicLogoUrl,
   type SidebarIdentityDto,
 } from '@/lib/dto';
+import { getSoloMode } from '@/lib/server/data/practice';
 import { requireStaffPage } from '@/lib/server/session';
 
 const isDefaultTheme = (theme: ClinicTheme) =>
@@ -46,6 +47,7 @@ export async function buildSidebarIdentity(
   const clinic = await clinics.findById(session.clinicId);
   const own = await userAccounts.findByEmail(session.subject);
   const logoUrl = clinicLogoUrl(clinic?.logoKey ?? null);
+  const solo = await getSoloMode(session);
   const avatarUrl = own ? accountAvatarUrl(own.id, own.avatarKey) : null;
   // Chaves só aparecem quando há imagem: a resposta sem imagem não muda.
   return {
@@ -54,6 +56,8 @@ export async function buildSidebarIdentity(
     ...(clinic && !isDefaultTheme(clinic.theme)
       ? { clinicTheme: clinic.theme }
       : {}),
+    ...(solo ? { solo } : {}),
+    ...(clinic?.kind === 'individual' ? { individual: true as const } : {}),
     account: { ...account, ...(avatarUrl ? { avatarUrl } : {}) },
   } satisfies SidebarIdentityDto;
 }

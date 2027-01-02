@@ -1,5 +1,6 @@
 import 'server-only';
 import { GetReceivedPayments } from '@/application/billing/get-received-payments';
+import { practiceOf } from '@/domain/professional/solo-practice';
 import { startOfZonedMonth } from '@/domain/shared/time-zone';
 import { getRepositories } from '@/infrastructure/container';
 import type { Session } from '@/lib/auth/session';
@@ -22,12 +23,13 @@ export async function getSoloResultFor(
   payouts: PayoutsResponseDto,
 ): Promise<SoloResultDto | null> {
   if (session.role !== 'company_admin') return null;
-  const active = payouts.rows.filter((row) => row.active);
-  if (active.length !== 1) return null;
-
   const { userAccounts } = await getRepositories(sessionScope(session));
   const own = await resolveSessionProfessionalId(session, userAccounts);
-  if (own !== active[0].professionalId) return null;
+  const members = payouts.rows.map(({ professionalId, active }) => ({
+    id: professionalId,
+    isActive: active,
+  }));
+  if (practiceOf(own, members) !== 'solo') return null;
 
   const { billing } = await buildMonthSummary(session, payouts.period);
   return {

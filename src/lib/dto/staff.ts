@@ -1,5 +1,11 @@
 import type { UserRole } from '@/domain/auth/user-role';
 import type { ClinicTheme } from '@/domain/clinic/clinic-identity';
+/** Quem atende sozinha (DEV-273): o que espera por ela e o menu curto precisa mostrar. */
+export interface SoloModeDto {
+  pendingTriage: number;
+  pendingDataRequests: number;
+}
+
 /** Identidade da sessão ativa exibida na sidebar (issue #126) — `account` é sempre a conta da sessão. */
 export interface SidebarIdentityDto {
   clinicLabel: string;
@@ -7,6 +13,10 @@ export interface SidebarIdentityDto {
   clinicLogoUrl?: string | null;
   /** Tema da clínica (#426); ausente = o padrão (segue o aparelho, violeta). */
   clinicTheme?: ClinicTheme;
+  /** Só para o Admin que é a única profissional ativa da empresa (DEV-273). */
+  solo?: SoloModeDto;
+  /** Cadastro de pessoa física (#977): CPF e COREN no lugar de CNPJ. */
+  individual?: true;
   /** `role` permite à UI escolher a visão (ex.: repasses da clínica × próprios). */
   /** `professionalId`: vínculo da conta, para a UI limitar o Profissional ao que é dele (#215). */
   account: {

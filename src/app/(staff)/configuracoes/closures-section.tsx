@@ -80,6 +80,7 @@ function useClosureActor(): ClosureActor | null {
  */
 export function ClosuresSection() {
   const actor = useClosureActor();
+  const solo = Boolean(useStaffIdentity()?.identity?.solo);
   // Sem a identidade, o formulário ofereceria "Clínica toda" e colegas ao
   // Profissional por um instante — espera em vez de piscar.
   const identityLoading = useStaffIdentity()?.loading ?? false;
@@ -103,8 +104,10 @@ export function ClosuresSection() {
     <Card as="section" className="p-5">
       <h2 className="mb-1 font-semibold text-lg">Feriados e ausências</h2>
       <p className="mb-4 text-ink-3 text-sm">
-        Dias sem atendimento da clínica toda (feriados, recesso) ou de um
-        profissional (férias, congresso). Nenhum agendamento cai nesses dias.
+        {solo
+          ? 'Dias em que você não atende: feriados, recesso, férias ou congresso.'
+          : 'Dias sem atendimento da clínica toda (feriados, recesso) ou de um profissional (férias, congresso).'}{' '}
+        Nenhum agendamento cai nesses dias.
       </p>
 
       {identityLoading ? (

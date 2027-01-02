@@ -1,16 +1,15 @@
 'use client';
 
-import { headerClasses, Skeleton } from '@still-void/ui/react';
+import { Badge, headerClasses, Icon, Skeleton } from '@still-void/ui/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  STAFF_PAGES,
-  useStaffAccess,
-  useStaffIdentity,
-} from '@/lib/staff-access';
+import { useStaffAccess, useStaffIdentity } from '@/lib/staff-access';
+import { type StaffMenuItem, staffMenuFor } from '@/lib/staff-menu';
 
 /** Itens do menu mais longo (Admin) — o espaço reservado enquanto o papel carrega. */
 const LOADING_ITEMS = 14;
+
+const NAV_LIST = 'flex flex-col gap-3 max-lg:gap-0 pointer-coarse:gap-0';
 
 function isActive(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname.startsWith(href);
@@ -22,12 +21,14 @@ function isActive(pathname: string, href: string) {
  * No toque cada link tem 44px (`globals.css`, DEV-249) e o espaço entre eles sai,
  * para a lista não crescer demais; o esqueleto ocupa a mesma altura por item.
  * Só lista as telas que o papel da sessão pode usar (#199) — Atendente e
- * Profissional não caem mais em telas que respondem 403.
+ * Profissional não caem mais em telas que respondem 403. Quem atende sozinha
+ * vê o menu curto, com o resto sob «Mais» (DEV-273).
  */
 export function StaffNav() {
   const pathname = usePathname();
   const can = useStaffAccess();
-  const loading = useStaffIdentity()?.loading ?? false;
+  const state = useStaffIdentity();
+  const loading = state?.loading ?? false;
 
   // Até saber o papel, reserva o espaço do menu em vez de mostrar 6 itens e
   // depois acrescentar o resto, o que empurrava a barra toda (#482).
@@ -47,21 +48,52 @@ export function StaffNav() {
     );
   }
 
+  const { main, more } = staffMenuFor(can, state?.identity?.solo);
+  const insideMore = more.some((item) => isActive(pathname, item.href));
+  const links = (items: readonly StaffMenuItem[]) =>
+    items.map((item) => (
+      <NavItem
+        key={item.href}
+        item={item}
+        active={isActive(pathname, item.href)}
+      />
+    ));
+
   return (
-    <nav className="flex flex-col gap-3 max-lg:gap-0 pointer-coarse:gap-0">
-      {STAFF_PAGES.filter((item) => can(item.api)).map((item) => {
-        const active = isActive(pathname, item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={active ? headerClasses.linkActive : headerClasses.link}
-            aria-current={active ? 'page' : undefined}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
+    <nav className={NAV_LIST}>
+      {links(main)}
+      {more.length > 0 && (
+        // `key`: entrar numa tela daqui abre a lista; depois, abrir e fechar é dela.
+        <details key={String(insideMore)} open={insideMore} className="group">
+          <summary className="flex min-h-6 cursor-pointer items-center gap-1 text-ink-2 text-sm hover:text-ink max-lg:min-h-11 pointer-coarse:min-h-11">
+            Mais
+            <Icon
+              name="chevron-down"
+              className="transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className={`${NAV_LIST} mt-3 pl-3 max-lg:mt-0`}>
+            {links(more)}
+          </div>
+        </details>
+      )}
     </nav>
+  );
+}
+
+function NavItem({ item, active }: { item: StaffMenuItem; active: boolean }) {
+  return (
+    <Link
+      href={item.href}
+      className={`${active ? headerClasses.linkActive : headerClasses.link}${item.count ? ' inline-flex items-center gap-2' : ''}`}
+      aria-current={active ? 'page' : undefined}
+    >
+      {item.label}
+      {item.count && (
+        <Badge variant="secondary" aria-label={`${item.count} esperando você`}>
+          {item.count}
+        </Badge>
+      )}
+    </Link>
   );
 }

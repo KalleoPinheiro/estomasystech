@@ -17,6 +17,7 @@ export const FLUXOS = {
   'ficha-do-paciente': () => import('./ficha-do-paciente'),
   'ligar-cadastro-profissional': () => import('./ligar-cadastro-profissional'),
   'menu-e-campos': () => import('./menu-e-campos'),
+  'modo-atende-sozinha': () => import('./modo-atende-sozinha'),
   'nova-consulta': () => import('./nova-consulta'),
 } as const satisfies Record<string, () => Promise<{ default: Fluxo }>>;
 

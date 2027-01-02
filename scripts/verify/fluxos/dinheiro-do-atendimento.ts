@@ -1,54 +1,22 @@
-import { randomBytes, randomInt } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
 import {
   apiGet,
-  apiPost,
   apiPut,
   createAppointment,
   createPackage,
   createPatient,
   createProcedure,
 } from '../../../e2e/support/api';
-import { SUPER_ADMIN_STORAGE_STATE_PATH } from '../../../e2e/support/constants';
 import { shown } from '../../../e2e/support/patient-name';
-import { sessionCookie } from '../../../e2e/support/session-token';
 import { todayInClinic } from '../../../e2e/support/today-appointment';
 import { previousPeriod } from '../../../src/lib/dto';
+import { entrarComoAutonoma } from './apoio-autonoma';
 import type { ContextoDoFluxo, Fluxo } from './tipos';
 
-/** CPF sintético com dígitos verificadores válidos, para a empresa da profissional autônoma. */
-function cpfSintetico(): string {
-  const base = Array.from({ length: 9 }, () => randomInt(10));
-  const digito = (numeros: number[]): number => {
-    const soma = numeros.reduce((total, n, i) => total + n * (numeros.length + 1 - i), 0);
-    return ((soma * 10) % 11) % 10;
-  };
-  const primeiro = digito(base);
-  return [...base, primeiro, digito([...base, primeiro])].join('');
-}
-
-/** Empresa nova com uma profissional só, e a sessão da conta Admin ligada a ela. */
-async function entrarComoAutonoma(page: Page, sufixo: string): Promise<string> {
-  const sessao = page.context();
-  await sessao.clearCookies();
-  const operador = JSON.parse(readFileSync(SUPER_ADMIN_STORAGE_STATE_PATH, 'utf8')) as {
-    cookies: Parameters<typeof sessao.addCookies>[0];
-  };
-  await sessao.addCookies(operador.cookies);
-  const adminEmail = `autonoma-${sufixo}@estomasystech.test`;
-  const { clinic } = await apiPost<{ clinic: { id: string } }>(page.request, '/api/platform/clinics', {
-    name: `Enfermeira Sintética ${sufixo}`,
-    kind: 'individual',
-    cpf: cpfSintetico(),
-    contactPhone: '11 3333-4444',
-    contactEmail: `contato-${sufixo}@estomasystech.test`,
-    adminEmail,
-    professionalName: `Enfermeira Sintética ${sufixo}`,
-    professionalRegistry: 'COREN-SP 268',
-  });
-  await sessao.clearCookies();
-  await sessao.addCookies([sessionCookie(adminEmail, 'company_admin', 'localhost', clinic.id)]);
+/** Autônoma com a agenda aberta o dia todo, para a consulta de hoje caber a qualquer hora. */
+async function entrarComAgendaAberta(page: Page, sufixo: string): Promise<string> {
+  const professionalId = await entrarComoAutonoma(page, sufixo);
   const grade = await apiGet<{ config: object }>(page.request, '/api/settings/schedule');
   await apiPut(page.request, '/api/settings/schedule', {
     ...grade.config,
@@ -56,8 +24,7 @@ async function entrarComoAutonoma(page: Page, sufixo: string): Promise<string> {
     startHour: 0,
     endHour: 24,
   });
-  const [profissional] = await apiGet<Array<{ id: string }>>(page.request, '/api/professionals');
-  return profissional.id;
+  return professionalId;
 }
 
 interface Atendimento {
@@ -119,7 +86,7 @@ const fluxo: Fluxo = {
     await expect(page.getByText('O fechamento fica disponível depois que o mês terminar.')).toBeVisible();
     await print('repasses-da-equipe-no-mes-atual');
 
-    const professionalId = await entrarComoAutonoma(page, sufixo);
+    const professionalId = await entrarComAgendaAberta(page, sufixo);
     const procedimento = await createProcedure(page.request);
     const nomes = {
       paga: `Paula Sintética ${sufixo}`,
