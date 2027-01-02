@@ -1,0 +1,29 @@
+
+> estomasystech@0.19.1 start
+> next start
+
+▲ Next.js 16.5.2
+- Local:         http://localhost:3000
+- Network:       http://192.0.2.2:3000
+✓ Ready in 151ms
+✓ Running next.config.ts took 128ms
+⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+{"time":"2027-01-02T03:45:48.480Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 66bff3d7-1ca8-4baa-b33a-7f8f4c98c786)","requestId":"9eb95294-65bc-4625-9de1-0f9117c50b9f","error":{"name":"TypeError","message":"fetch failed","cause":{"name":"Error","message":"getaddrinfo ENOTFOUND api.resend.com","stack":"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)","code":"ENOTFOUND"}}}
+{"time":"2027-01-02T03:45:50.655Z","level":"info","msg":"web-vital","requestId":"d5f7fbd4-de7d-4d87-85d7-7bd60003ba17","metric":"FCP","value":284,"rating":"good","route":"/configuracoes/email","width":350,"role":"company_admin"}
+{"time":"2027-01-02T03:45:50.655Z","level":"info","msg":"web-vital","requestId":"d5f7fbd4-de7d-4d87-85d7-7bd60003ba17","metric":"TTFB","value":165.1,"rating":"good","route":"/configuracoes/email","width":350,"role":"company_admin"}
+{"time":"2027-01-02T03:45:50.661Z","level":"info","msg":"web-vital","requestId":"bdc1a408-e1e3-42c7-99bf-8fb2bdfe7426","metric":"CLS","value":0,"rating":"good","route":"/configuracoes/email","width":350,"role":"company_admin"}
+{"time":"2027-01-02T03:45:50.661Z","level":"info","msg":"web-vital","requestId":"bdc1a408-e1e3-42c7-99bf-8fb2bdfe7426","metric":"LCP","value":284,"rating":"good","route":"/configuracoes/email","width":350,"role":"company_admin"}
+{"time":"2027-01-02T03:45:50.952Z","level":"info","msg":"web-vital","requestId":"c40be24f-e4a7-48a6-946e-14be7219cdbb","metric":"TTFB","value":40.9,"rating":"good","route":"/configuracoes/contas","width":350,"role":"super_admin"}
+{"time":"2027-01-02T03:45:50.952Z","level":"info","msg":"web-vital","requestId":"c40be24f-e4a7-48a6-946e-14be7219cdbb","metric":"FCP","value":120,"rating":"good","route":"/configuracoes/contas","width":350,"role":"super_admin"}
+{"time":"2027-01-02T03:45:50.952Z","level":"info","msg":"web-vital","requestId":"c40be24f-e4a7-48a6-946e-14be7219cdbb","metric":"LCP","value":120,"rating":"good","route":"/configuracoes/contas","width":350,"role":"super_admin"}
+{"time":"2027-01-02T03:45:50.960Z","level":"info","msg":"web-vital","requestId":"dab73301-4985-4021-819f-57c9a512467a","metric":"INP","value":32,"rating":"good","route":"/configuracoes/contas","width":350,"role":"super_admin"}
+{"time":"2027-01-02T03:45:50.960Z","level":"info","msg":"web-vital","requestId":"dab73301-4985-4021-819f-57c9a512467a","metric":"CLS","value":0,"rating":"good","route":"/configuracoes/contas","width":350,"role":"super_admin"}
+{"time":"2027-01-02T03:45:52.120Z","level":"info","msg":"web-vital","requestId":"7ab8b520-36fb-4165-ad17-939ef13dc07a","metric":"FCP","value":112,"rating":"good","route":"/configuracoes/email","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T03:45:52.120Z","level":"info","msg":"web-vital","requestId":"7ab8b520-36fb-4165-ad17-939ef13dc07a","metric":"TTFB","value":23.5,"rating":"good","route":"/configuracoes/email","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T03:45:52.131Z","level":"info","msg":"web-vital","requestId":"464cd874-b0db-4143-b539-61e54a7c497e","metric":"CLS","value":0,"rating":"good","route":"/configuracoes/email","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T03:45:52.131Z","level":"info","msg":"web-vital","requestId":"464cd874-b0db-4143-b539-61e54a7c497e","metric":"LCP","value":112,"rating":"good","route":"/configuracoes/email","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T03:45:52.476Z","level":"info","msg":"web-vital","requestId":"2f546736-43bd-4bb1-be25-d48f06f61d45","metric":"FCP","value":132,"rating":"good","route":"/configuracoes/contas","width":1300,"role":"super_admin"}
+{"time":"2027-01-02T03:45:52.476Z","level":"info","msg":"web-vital","requestId":"2f546736-43bd-4bb1-be25-d48f06f61d45","metric":"TTFB","value":36.1,"rating":"good","route":"/configuracoes/contas","width":1300,"role":"super_admin"}
+{"time":"2027-01-02T03:45:52.476Z","level":"info","msg":"web-vital","requestId":"2f546736-43bd-4bb1-be25-d48f06f61d45","metric":"LCP","value":132,"rating":"good","route":"/configuracoes/contas","width":1300,"role":"super_admin"}
+{"time":"2027-01-02T03:45:52.482Z","level":"info","msg":"web-vital","requestId":"fc856c6c-c12c-4702-808c-7b7d7e9ef41e","metric":"INP","value":40,"rating":"good","route":"/configuracoes/contas","width":1300,"role":"super_admin"}
+{"time":"2027-01-02T03:45:52.482Z","level":"info","msg":"web-vital","requestId":"fc856c6c-c12c-4702-808c-7b7d7e9ef41e","metric":"CLS","value":0,"rating":"good","route":"/configuracoes/contas","width":1300,"role":"super_admin"}
