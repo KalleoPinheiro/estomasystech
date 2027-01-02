@@ -3,7 +3,13 @@
 import { Badge, headerClasses, Icon, Skeleton } from '@still-void/ui/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useStaffAccess, useStaffIdentity } from '@/lib/staff-access';
 import { type StaffMenuItem, staffMenuFor } from '@/lib/staff-menu';
 
@@ -28,18 +34,15 @@ function MoreItems({
   insideMore: boolean;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(insideMore);
-  const [wasInside, setWasInside] = useState(insideMore);
-  if (wasInside !== insideMore) {
-    setWasInside(insideMore);
-    setOpen(insideMore);
-  }
+  // O `open` do React fica no valor da montagem, e quem manda depois é o DOM:
+  // ouvir `toggle` (assíncrono) reabria a lista com um evento atrasado.
+  const [initiallyOpen] = useState(insideMore);
+  const details = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    if (details.current) details.current.open = insideMore;
+  }, [insideMore]);
   return (
-    <details
-      open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="group"
-    >
+    <details ref={details} open={initiallyOpen} className="group">
       <summary className="flex min-h-6 cursor-pointer items-center gap-1 text-ink-2 text-sm hover:text-ink max-lg:min-h-11 pointer-coarse:min-h-11">
         Mais
         <Icon
