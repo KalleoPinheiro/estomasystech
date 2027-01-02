@@ -2,16 +2,16 @@
 ## Evidência (skill verify): ✅ APROVADO
 
 **Fluxo:** Busca da Agenda no celular e data do pagamento  
-**Commit:** `f885ff0b995b` na `feature/project-thread-u43yjx`, em 01/01/2027, 21:33:24  
+**Commit:** `6d9f6e9189fb` na `feature/project-thread-u43yjx`, em 01/01/2027, 21:38:41  
 **Dados:** sintéticos, banco em memória criado só para esta execução (nenhum dado real de paciente).
 
 ### Testes
 
 | | Verificação | Comando | Tempo | Saída |
 | --- | --- | --- | --- | --- |
-| ✅ | Tipos | `npm run typecheck` | 11 s | [log](testes/tipos.log) |
-| ✅ | Lint | `npm run lint` | 3 s | [log](testes/lint.log) |
-| ✅ | Testes do que mudou | `npx vitest run --changed origin/main` | 94 s | [log](testes/testes-do-que-mudou.log) |
+| ✅ | Tipos | `npm run typecheck` | 9 s | [log](testes/tipos.log) |
+| ✅ | Lint | `npm run lint` | 2 s | [log](testes/lint.log) |
+| ✅ | Testes do que mudou | `npx vitest run --changed origin/main` | 84 s | [log](testes/testes-do-que-mudou.log) |
 | ✅ | Integridade dos testes (regra 8) | `npm run check:testes` | 1 s | [log](testes/integridade-dos-testes-regra-8.log) |
 
 ### Telas

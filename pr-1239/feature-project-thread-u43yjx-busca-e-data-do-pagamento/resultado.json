@@ -1,14 +1,14 @@
 {
   "titulo": "Busca da Agenda no celular e data do pagamento",
   "branch": "feature/project-thread-u43yjx",
-  "commit": "f885ff0b995b270ed91e772b24c6ae51aa163f4a",
-  "quando": "01/01/2027, 21:33:24",
+  "commit": "6d9f6e9189fbb783e7b35acde12e400d7b66dfb9",
+  "quando": "01/01/2027, 21:38:41",
   "testes": [
     {
       "nome": "Tipos",
       "comando": "npm run typecheck",
       "ok": true,
-      "segundos": 10.69,
+      "segundos": 8.675,
       "log": "testes/tipos.log",
       "cauda": "> estomasystech@0.19.1 typecheck\n> tsc --noEmit"
     },
@@ -16,7 +16,7 @@
       "nome": "Lint",
       "comando": "npm run lint",
       "ok": true,
-      "segundos": 2.776,
+      "segundos": 2.394,
       "log": "testes/lint.log",
       "cauda": "    76 │       expect(script).toContain('APP_ENV=development');\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n  > 78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n       │                                                     ^^^^^^^^^^^^^^^^^^^^^\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:79:46 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n  > 79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n       │                                              ^^^^^^^^^^^^^^\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:80:56 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n  > 80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n       │                                                        ^^^^^^^^^^^^^^^^\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n    82 │       expect(script).toContain('node scripts/validacao-logada/run.mjs');\n  i Turn the string into a template string."
     },
@@ -24,15 +24,15 @@
       "nome": "Testes do que mudou",
       "comando": "npx vitest run --changed origin/main",
       "ok": true,
-      "segundos": 93.513,
+      "segundos": 84.104,
       "log": "testes/testes-do-que-mudou.log",
-      "cauda": " RUN  v4.1.12 /home/user/estomasystech\n Test Files  99 passed (99)\n      Tests  1132 passed (1132)\n   Start at  00:31:43\n   Duration  85.67s (transform 6.62s, setup 9.22s, import 60.66s, tests 114.46s, environment 47.67s)"
+      "cauda": " RUN  v4.1.12 /home/user/estomasystech\n Test Files  99 passed (99)\n      Tests  1132 passed (1132)\n   Start at  00:37:09\n   Duration  76.52s (transform 5.98s, setup 8.27s, import 53.15s, tests 101.37s, environment 44.36s)"
     },
     {
       "nome": "Integridade dos testes (regra 8)",
       "comando": "npm run check:testes",
       "ok": true,
-      "segundos": 1.4,
+      "segundos": 1.25,
       "log": "testes/integridade-dos-testes-regra-8.log",
       "cauda": "> estomasystech@0.19.1 check:testes\n> tsx scripts/gate/check-test-integrity.ts\n✓ integridade dos testes: nenhum teste enfraquecido."
     }

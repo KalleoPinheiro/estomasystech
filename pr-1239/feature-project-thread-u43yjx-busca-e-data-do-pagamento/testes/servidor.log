@@ -5,25 +5,25 @@
 ▲ Next.js 16.5.2
 - Local:         http://localhost:3000
 - Network:       http://192.0.2.2:3000
-✓ Ready in 114ms
-✓ Running next.config.ts took 69ms
+✓ Ready in 116ms
+✓ Running next.config.ts took 75ms
 ⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
-{"time":"2027-01-02T00:33:15.119Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 1d649812-e44e-4b20-8549-97753d371b1c)","requestId":"bdd58eb5-12f1-4c0e-8ba6-243a6f623050","error":{"name":"TypeError","message":"fetch failed","cause":{"name":"Error","message":"getaddrinfo ENOTFOUND api.resend.com","stack":"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)","code":"ENOTFOUND"}}}
-{"time":"2027-01-02T00:33:17.288Z","level":"info","msg":"web-vital","requestId":"2d0bdf8e-c024-43b2-bddd-5524e4447af8","metric":"FCP","value":284,"rating":"good","route":"/","width":350,"role":"company_admin"}
-{"time":"2027-01-02T00:33:17.288Z","level":"info","msg":"web-vital","requestId":"2d0bdf8e-c024-43b2-bddd-5524e4447af8","metric":"TTFB","value":177.6,"rating":"good","route":"/","width":350,"role":"company_admin"}
-{"time":"2027-01-02T00:33:17.291Z","level":"info","msg":"web-vital","requestId":"9aa9c125-b665-4dd2-9c2f-727146418b17","metric":"CLS","value":0,"rating":"good","route":"/","width":350,"role":"company_admin"}
-{"time":"2027-01-02T00:33:17.291Z","level":"info","msg":"web-vital","requestId":"9aa9c125-b665-4dd2-9c2f-727146418b17","metric":"LCP","value":284,"rating":"good","route":"/","width":350,"role":"company_admin"}
-{"time":"2027-01-02T00:33:19.050Z","level":"info","msg":"web-vital","requestId":"c0a686f4-c35d-4f71-9e46-2c1b6edb48e0","metric":"FCP","value":104,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
-{"time":"2027-01-02T00:33:19.051Z","level":"info","msg":"web-vital","requestId":"c0a686f4-c35d-4f71-9e46-2c1b6edb48e0","metric":"TTFB","value":52.8,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
-{"time":"2027-01-02T00:33:19.051Z","level":"info","msg":"web-vital","requestId":"c0a686f4-c35d-4f71-9e46-2c1b6edb48e0","metric":"LCP","value":104,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
-{"time":"2027-01-02T00:33:19.054Z","level":"info","msg":"web-vital","requestId":"6d8fa79c-7c32-466c-8991-d0fefe9493dd","metric":"INP","value":32,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
-{"time":"2027-01-02T00:33:19.054Z","level":"info","msg":"web-vital","requestId":"6d8fa79c-7c32-466c-8991-d0fefe9493dd","metric":"CLS","value":0.027,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
-{"time":"2027-01-02T00:33:20.713Z","level":"info","msg":"web-vital","requestId":"0c639977-2a16-40d7-aa7f-521c828fab3f","metric":"FCP","value":112,"rating":"good","route":"/","width":1300,"role":"company_admin"}
-{"time":"2027-01-02T00:33:20.713Z","level":"info","msg":"web-vital","requestId":"0c639977-2a16-40d7-aa7f-521c828fab3f","metric":"TTFB","value":30.6,"rating":"good","route":"/","width":1300,"role":"company_admin"}
-{"time":"2027-01-02T00:33:20.715Z","level":"info","msg":"web-vital","requestId":"950a592b-f523-4bc3-95f1-800c140cc7d7","metric":"CLS","value":0,"rating":"good","route":"/","width":1300,"role":"company_admin"}
-{"time":"2027-01-02T00:33:20.715Z","level":"info","msg":"web-vital","requestId":"950a592b-f523-4bc3-95f1-800c140cc7d7","metric":"LCP","value":112,"rating":"good","route":"/","width":1300,"role":"company_admin"}
-{"time":"2027-01-02T00:33:22.626Z","level":"info","msg":"web-vital","requestId":"522516f7-e276-4098-bcd4-5bc0e25ecb50","metric":"FCP","value":100,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
-{"time":"2027-01-02T00:33:22.626Z","level":"info","msg":"web-vital","requestId":"522516f7-e276-4098-bcd4-5bc0e25ecb50","metric":"TTFB","value":30.1,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
-{"time":"2027-01-02T00:33:22.626Z","level":"info","msg":"web-vital","requestId":"522516f7-e276-4098-bcd4-5bc0e25ecb50","metric":"LCP","value":100,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
-{"time":"2027-01-02T00:33:22.630Z","level":"info","msg":"web-vital","requestId":"90f011d4-550c-4abc-aa9a-c7afcd3441ec","metric":"INP","value":40,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
-{"time":"2027-01-02T00:33:22.630Z","level":"info","msg":"web-vital","requestId":"90f011d4-550c-4abc-aa9a-c7afcd3441ec","metric":"CLS","value":0.004,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T00:38:31.654Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 80ee976f-e786-4bda-acaf-77c61b053326)","requestId":"1075d696-6ae1-42db-86a3-e4c74e34e9aa","error":{"name":"TypeError","message":"fetch failed","cause":{"name":"Error","message":"getaddrinfo ENOTFOUND api.resend.com","stack":"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)","code":"ENOTFOUND"}}}
+{"time":"2027-01-02T00:38:33.684Z","level":"info","msg":"web-vital","requestId":"d8414238-620e-44d2-ac52-10648dc27982","metric":"FCP","value":272,"rating":"good","route":"/","width":350,"role":"company_admin"}
+{"time":"2027-01-02T00:38:33.684Z","level":"info","msg":"web-vital","requestId":"d8414238-620e-44d2-ac52-10648dc27982","metric":"TTFB","value":172.5,"rating":"good","route":"/","width":350,"role":"company_admin"}
+{"time":"2027-01-02T00:38:33.688Z","level":"info","msg":"web-vital","requestId":"fe4e0fc8-c5dc-42e3-baf1-b8ba9a3ee10d","metric":"CLS","value":0,"rating":"good","route":"/","width":350,"role":"company_admin"}
+{"time":"2027-01-02T00:38:33.688Z","level":"info","msg":"web-vital","requestId":"fe4e0fc8-c5dc-42e3-baf1-b8ba9a3ee10d","metric":"LCP","value":272,"rating":"good","route":"/","width":350,"role":"company_admin"}
+{"time":"2027-01-02T00:38:35.926Z","level":"info","msg":"web-vital","requestId":"9f73cb1a-b9c5-4f24-bf46-422f21a8cfc1","metric":"FCP","value":124,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T00:38:35.926Z","level":"info","msg":"web-vital","requestId":"9f73cb1a-b9c5-4f24-bf46-422f21a8cfc1","metric":"TTFB","value":49.7,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T00:38:35.926Z","level":"info","msg":"web-vital","requestId":"9f73cb1a-b9c5-4f24-bf46-422f21a8cfc1","metric":"LCP","value":124,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T00:38:35.929Z","level":"info","msg":"web-vital","requestId":"2b87c383-5de0-4586-a0d4-4f8e8a4c0bda","metric":"INP","value":40,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T00:38:35.929Z","level":"info","msg":"web-vital","requestId":"2b87c383-5de0-4586-a0d4-4f8e8a4c0bda","metric":"CLS","value":0.027,"rating":"good","route":"/agenda","width":350,"role":"company_admin"}
+{"time":"2027-01-02T00:38:37.596Z","level":"info","msg":"web-vital","requestId":"59daa314-1dbb-40c8-9ba6-46d1c43ae66b","metric":"FCP","value":124,"rating":"good","route":"/","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T00:38:37.596Z","level":"info","msg":"web-vital","requestId":"59daa314-1dbb-40c8-9ba6-46d1c43ae66b","metric":"TTFB","value":30.9,"rating":"good","route":"/","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T00:38:37.600Z","level":"info","msg":"web-vital","requestId":"db26219d-ede6-403b-bc8f-3083c1aef065","metric":"CLS","value":0,"rating":"good","route":"/","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T00:38:37.600Z","level":"info","msg":"web-vital","requestId":"db26219d-ede6-403b-bc8f-3083c1aef065","metric":"LCP","value":124,"rating":"good","route":"/","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T00:38:39.525Z","level":"info","msg":"web-vital","requestId":"27433bb9-4d5f-4226-83db-92e43a1d6e3d","metric":"FCP","value":96,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T00:38:39.525Z","level":"info","msg":"web-vital","requestId":"27433bb9-4d5f-4226-83db-92e43a1d6e3d","metric":"TTFB","value":37.8,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T00:38:39.525Z","level":"info","msg":"web-vital","requestId":"27433bb9-4d5f-4226-83db-92e43a1d6e3d","metric":"LCP","value":96,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T00:38:39.528Z","level":"info","msg":"web-vital","requestId":"63bdb790-3537-411a-b245-9fa33b56eea3","metric":"INP","value":48,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T00:38:39.528Z","level":"info","msg":"web-vital","requestId":"63bdb790-3537-411a-b245-9fa33b56eea3","metric":"CLS","value":0.004,"rating":"good","route":"/agenda","width":1300,"role":"company_admin"}

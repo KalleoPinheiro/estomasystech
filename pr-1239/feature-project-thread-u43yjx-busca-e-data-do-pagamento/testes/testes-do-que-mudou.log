@@ -6,8 +6,8 @@ $ npx vitest run --changed origin/main
 
  Test Files  99 passed (99)
       Tests  1132 passed (1132)
-   Start at  00:31:43
-   Duration  85.67s (transform 6.62s, setup 9.22s, import 60.66s, tests 114.46s, environment 47.67s)
+   Start at  00:37:09
+   Duration  76.52s (transform 5.98s, setup 8.27s, import 53.15s, tests 101.37s, environment 44.36s)
 
 
 exit 0
