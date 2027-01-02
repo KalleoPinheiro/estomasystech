@@ -44,16 +44,16 @@ export async function KpiGrid({ session }: { session: Session }) {
   return (
     <div
       data-kpi-grid
-      className="mb-5 grid grid-cols-2 gap-3 sm:mb-8 sm:gap-4 lg:grid-cols-4"
+      className="mb-4 grid grid-cols-2 gap-3 sm:mb-8 sm:gap-4 lg:grid-cols-4"
     >
       {cards.map((card) => (
         // `w-full`: no celular o link da página é `inline-flex` (alvo de toque, em
         // `globals.css`) e o card encolhia até o texto, sem ocupar a coluna.
         <Link key={card.label} href={card.href} className="w-full">
-          <Card className="h-full w-full p-4 transition-colors hover:border-accent sm:p-5">
-            <p className="text-ink-3 text-sm">{card.label}</p>
+          <Card className="h-full w-full p-3 transition-colors hover:border-accent sm:p-5">
+            <p className="text-ink-3 text-xs sm:text-sm">{card.label}</p>
             <p
-              className={`mt-1 font-bold text-xl tabular-nums sm:text-2xl ${card.tone}`}
+              className={`font-bold text-xl sm:mt-1 tabular-nums sm:text-2xl ${card.tone}`}
             >
               {card.value}
             </p>

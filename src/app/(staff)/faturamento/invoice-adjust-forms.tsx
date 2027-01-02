@@ -189,7 +189,7 @@ export function PaymentForm({
     setPayerError(null);
     setBusy(true);
     try {
-      await onPay(cents, method, payer, ...date.paidAt);
+      await onPay(cents, method, payer, ...date.paidAt());
     } finally {
       setBusy(false);
     }
@@ -258,7 +258,7 @@ export function PaymentForm({
           patientName={invoice.patientName}
           partial={partial}
           balanceCents={invoice.balanceCents}
-          paidAt={date.paidAt[0]}
+          paidAt={date.paidAt()[0]}
           busy={busy}
           onConfirm={() => void pay()}
         />

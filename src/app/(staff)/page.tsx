@@ -87,7 +87,7 @@ function KpiSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="mb-5 grid grid-cols-2 gap-3 sm:mb-8 sm:gap-4 lg:grid-cols-4"
+      className="mb-4 grid grid-cols-2 gap-3 sm:mb-8 sm:gap-4 lg:grid-cols-4"
     >
       {['a', 'b', 'c', 'd'].map((key) => (
         <CardSkeleton key={key} />
