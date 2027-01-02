@@ -9,9 +9,10 @@ import {
 } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AccessRequests } from '@/app/plataforma/clinicas/pedidos/access-requests';
-import AccessRequestsPage from '@/app/plataforma/clinicas/pedidos/page';
 import PlatformPage from '@/app/plataforma/page';
+import { AccessRequests } from '@/app/plataforma/pedidos/access-requests';
+import AccessRequestsPage from '@/app/plataforma/pedidos/page';
+import { PlatformHeader } from '@/app/plataforma/platform-header';
 import type { AccessRequestDto } from '@/lib/dto';
 import { renderWithToast } from '../support/render-with-toast';
 import { resolveServerTree } from '../support/server-page';
@@ -29,7 +30,7 @@ vi.mock('@/lib/server/data/platform', () => ({
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-  usePathname: () => '/plataforma/clinicas/pedidos',
+  usePathname: () => '/plataforma/pedidos',
 }));
 
 const request = (over: Partial<AccessRequestDto> = {}): AccessRequestDto => ({
@@ -240,8 +241,16 @@ describe('Feature: tela de pedidos de acesso (DEV-274)', () => {
 
       expect(screen.getByRole('link', { name })).toHaveAttribute(
         'href',
-        '/plataforma/clinicas/pedidos',
+        '/plataforma/pedidos',
       );
     },
   );
+
+  it('Dada a tela de pedidos, Quando abrir, Então o menu marca Clínicas', () => {
+    renderWithToast(<PlatformHeader />);
+
+    expect(
+      screen.getAllByRole('link', { current: 'page' })[0],
+    ).toHaveTextContent('Clínicas');
+  });
 });

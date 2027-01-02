@@ -48,7 +48,7 @@ export function PlatformClinics({
         actions={
           <div className="flex flex-wrap gap-4">
             <Link
-              href="/plataforma/clinicas/pedidos"
+              href="/plataforma/pedidos"
               className="font-medium text-accent-ink text-sm hover:underline"
             >
               {pendingRequests > 0
