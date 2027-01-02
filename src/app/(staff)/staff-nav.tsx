@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, headerClasses, Skeleton } from '@still-void/ui/react';
+import { Badge, headerClasses, Icon, Skeleton } from '@still-void/ui/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStaffAccess, useStaffIdentity } from '@/lib/staff-access';
@@ -64,9 +64,13 @@ export function StaffNav() {
       {links(main)}
       {more.length > 0 && (
         // `key`: entrar numa tela daqui abre a lista; depois, abrir e fechar é dela.
-        <details key={String(insideMore)} open={insideMore}>
-          <summary className="flex min-h-6 cursor-pointer items-center text-ink-2 text-sm hover:text-ink max-lg:min-h-11 pointer-coarse:min-h-11">
+        <details key={String(insideMore)} open={insideMore} className="group">
+          <summary className="flex min-h-6 cursor-pointer items-center gap-1 text-ink-2 text-sm hover:text-ink max-lg:min-h-11 pointer-coarse:min-h-11">
             Mais
+            <Icon
+              name="chevron-down"
+              className="transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
           </summary>
           <div className={`${NAV_LIST} mt-3 pl-3 max-lg:mt-0`}>
             {links(more)}

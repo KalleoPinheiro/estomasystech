@@ -11,7 +11,7 @@ async function verMenu({ page, print, largura }: ContextoDoFluxo, momento: strin
     await expect(page.getByRole('heading', { name: 'Mais', exact: true })).toBeVisible();
   } else {
     await page.goto('/auditoria');
-    await expect(page.getByRole('heading', { name: 'Auditoria', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Auditoria de prontuário' })).toBeVisible();
   }
   await print(momento);
 }
