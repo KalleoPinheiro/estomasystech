@@ -25,6 +25,7 @@ import {
   linkPortalAccount,
   unique,
 } from "./support/api";
+import { cpfSintetico } from "./support/cpf";
 import { type SlotSeed, slotForAttempt } from "./support/dates";
 import { sessionCookie } from "./support/session-token";
 import { shown } from "./support/patient-name";
@@ -421,7 +422,7 @@ async function seedReceipt(request: APIRequestContext) {
   });
   const patient = await createPatient(request, {
     fullName: `Paciente Recibo ${unique()}`,
-    cpf: "529.982.247-25",
+    cpf: cpfSintetico(),
   });
   const slot = slotForAttempt("layout-documentos-recibo", 30);
   const appointment = await createAppointment(request, {
