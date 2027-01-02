@@ -87,12 +87,9 @@ export class ConfirmAccessRequest {
     now: Date,
   ): Promise<void> {
     const request = await findRequestByLink(this.requests, secret, now);
-    const saved =
-      request !== null &&
-      (await this.requests.saveTransition(
-        request.confirm(contact, now),
-        'pending',
-      ));
+    if (!request) throw new ValidationError(INVALID_LINK_MESSAGE);
+    const confirmed = request.confirm(contact, now);
+    const saved = await this.requests.saveTransition(confirmed, 'pending');
     if (!saved) throw new ValidationError(INVALID_LINK_MESSAGE);
   }
 }
