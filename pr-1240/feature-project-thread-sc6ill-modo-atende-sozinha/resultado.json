@@ -1,0 +1,76 @@
+{
+  "titulo": "Usar o sistema atendendo sozinha e ver o menu completo voltar quando a equipe cresce",
+  "branch": "feature/project-thread-sc6ill",
+  "commit": "1276df611cd3f7a55180a06c54cf1c08c71ba061",
+  "quando": "01/01/2027, 21:56:17",
+  "testes": [
+    {
+      "nome": "Tipos",
+      "comando": "npm run typecheck",
+      "ok": true,
+      "segundos": 10.761,
+      "log": "testes/tipos.log",
+      "cauda": ""
+    },
+    {
+      "nome": "Lint",
+      "comando": "npm run lint",
+      "ok": true,
+      "segundos": 2.865,
+      "log": "testes/lint.log",
+      "cauda": "    76 │       expect(script).toContain('APP_ENV=development');\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n  > 78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n       │                                                     ^^^^^^^^^^^^^^^^^^^^^\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:79:46 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    77 │       expect(script).toContain('DATA_ENCRYPTION_KEY=\"${DATA_ENCRYPTION_KEY}\"');\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n  > 79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n       │                                              ^^^^^^^^^^^^^^\n    80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n  i Turn the string into a template string.\ntests/scripts/validacao-logada.test.ts:80:56 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━\n  ! Unexpected template string placeholder.\n    78 │       expect(script).toContain('BLIND_INDEX_PEPPER=\"${BLIND_INDEX_PEPPER}\"');\n    79 │       expect(script).toContain('AUTH_SECRET=\"${AUTH_SECRET}\"');\n  > 80 │       expect(script).toContain('STAGING_SEED_PASSWORD=\"${SEED_PASSWORD}\"');\n       │                                                        ^^^^^^^^^^^^^^^^\n    81 │       expect(script).toContain('npx tsx scripts/seed/run.ts');\n    82 │       expect(script).toContain('node scripts/validacao-logada/run.mjs');\n  i Turn the string into a template string."
+    },
+    {
+      "nome": "Testes do que mudou",
+      "comando": "npx vitest run --changed origin/main",
+      "ok": true,
+      "segundos": 314.516,
+      "log": "testes/testes-do-que-mudou.log",
+      "cauda": " RUN  v4.1.12 /home/user/estomasystech\n Test Files  305 passed (305)\n      Tests  3043 passed (3043)\n   Start at  00:50:55\n   Duration  306.12s (transform 10.86s, setup 33.66s, import 329.88s, tests 422.29s, environment 70.59s)"
+    },
+    {
+      "nome": "Integridade dos testes (regra 8)",
+      "comando": "npm run check:testes",
+      "ok": true,
+      "segundos": 1.601,
+      "log": "testes/integridade-dos-testes-regra-8.log",
+      "cauda": "✓ integridade dos testes: nenhum teste enfraquecido."
+    }
+  ],
+  "larguras": [
+    {
+      "largura": 360,
+      "prints": [
+        "prints/360-01-hoje-com-primeiros-passos.png",
+        "prints/360-02-um-passo-pronto.png",
+        "prints/360-03-menu-de-quem-atende-sozinha.png",
+        "prints/360-04-recebimentos.png",
+        "prints/360-05-configuracoes.png",
+        "prints/360-06-equipe-cresceu.png",
+        "prints/360-07-menu-da-equipe.png"
+      ],
+      "achados": [],
+      "transbordo": 0,
+      "erroDoFluxo": null,
+      "video": "video/fluxo-360.mp4",
+      "gif": "video/fluxo-360.gif"
+    },
+    {
+      "largura": 1280,
+      "prints": [
+        "prints/1280-01-hoje-com-primeiros-passos.png",
+        "prints/1280-02-um-passo-pronto.png",
+        "prints/1280-03-menu-de-quem-atende-sozinha.png",
+        "prints/1280-04-recebimentos.png",
+        "prints/1280-05-configuracoes.png",
+        "prints/1280-06-equipe-cresceu.png",
+        "prints/1280-07-menu-da-equipe.png"
+      ],
+      "achados": [],
+      "transbordo": 0,
+      "erroDoFluxo": null,
+      "video": "video/fluxo-1280.mp4",
+      "gif": "video/fluxo-1280.gif"
+    }
+  ]
+}
