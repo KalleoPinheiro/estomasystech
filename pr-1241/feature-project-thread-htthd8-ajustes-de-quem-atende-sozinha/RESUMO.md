@@ -2,14 +2,14 @@
 ## Evidência (skill verify): ✅ APROVADO
 
 **Fluxo:** Trazer de volta os primeiros passos, ver a pendência chegar e o repasse de quem saiu  
-**Commit:** `2e8964bbae38` na `feature/project-thread-htthd8`, em 01/01/2027, 22:36:03  
+**Commit:** `25752e6b7985` na `feature/project-thread-htthd8`, em 01/01/2027, 22:42:51  
 **Dados:** sintéticos, banco em memória criado só para esta execução (nenhum dado real de paciente).
 
 ### Testes
 
 | | Verificação | Comando | Tempo | Saída |
 | --- | --- | --- | --- | --- |
-| ✅ | Tipos | `npm run typecheck` | 11 s | [log](testes/tipos.log) |
+| ✅ | Tipos | `npm run typecheck` | 10 s | [log](testes/tipos.log) |
 | ✅ | Lint | `npm run lint` | 3 s | [log](testes/lint.log) |
 | ✅ | Testes do que mudou | `npx vitest run --changed origin/main` | 62 s | [log](testes/testes-do-que-mudou.log) |
 | ✅ | Integridade dos testes (regra 8) | `npm run check:testes` | 1 s | [log](testes/integridade-dos-testes-regra-8.log) |

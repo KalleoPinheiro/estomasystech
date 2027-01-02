@@ -120,16 +120,16 @@ src/app/(staff)/staff-layout-client.tsx:147:23 lint/nursery/useSortedClasses  FI
     149 149 │               <div className="mb-4 flex items-center gap-3 lg:hidden">
   
 
-src/app/(staff)/staff-nav.tsx:43:26 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━
+src/app/(staff)/staff-nav.tsx:46:26 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━
 
   ! These CSS classes should be sorted.
   
-    41 │       className="group"
-    42 │     >
-  > 43 │       <summary className="flex min-h-6 cursor-pointer items-center gap-1 text-ink-2 text-sm hover:text-ink max-lg:min-h-11 pointer-coarse:min-h-11">
+    44 │   return (
+    45 │     <details ref={details} open={initiallyOpen} className="group">
+  > 46 │       <summary className="flex min-h-6 cursor-pointer items-center gap-1 text-ink-2 text-sm hover:text-ink max-lg:min-h-11 pointer-coarse:min-h-11">
        │                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    44 │         Mais
-    45 │         <Icon
+    47 │         Mais
+    48 │         <Icon
   
   i This rule is still being actively worked on, so it may be missing features or have rough edges. Visit https://github.com/biomejs/biome/issues/1274 for more information or to report possible bugs.
   
@@ -137,24 +137,24 @@ src/app/(staff)/staff-nav.tsx:43:26 lint/nursery/useSortedClasses  FIXABLE  ━�
   
   i Unsafe fix: Sort the classes.
   
-     41  41 │         className="group"
-     42  42 │       >
-     43     │ - ······<summary·className="flex·min-h-6·cursor-pointer·items-center·gap-1·text-ink-2·text-sm·hover:text-ink·max-lg:min-h-11·pointer-coarse:min-h-11">
-         43 │ + ······<summary·className="flex·min-h-6·pointer-coarse:min-h-11·cursor-pointer·items-center·gap-1·text-ink-2·text-sm·hover:text-ink·max-lg:min-h-11">
-     44  44 │           Mais
-     45  45 │           <Icon
+     44  44 │     return (
+     45  45 │       <details ref={details} open={initiallyOpen} className="group">
+     46     │ - ······<summary·className="flex·min-h-6·cursor-pointer·items-center·gap-1·text-ink-2·text-sm·hover:text-ink·max-lg:min-h-11·pointer-coarse:min-h-11">
+         46 │ + ······<summary·className="flex·min-h-6·pointer-coarse:min-h-11·cursor-pointer·items-center·gap-1·text-ink-2·text-sm·hover:text-ink·max-lg:min-h-11">
+     47  47 │           Mais
+     48  48 │           <Icon
   
 
-src/app/(staff)/staff-nav.tsx:102:23 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━
+src/app/(staff)/staff-nav.tsx:105:23 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━
 
   ! These CSS classes should be sorted.
   
-    100 │             // biome-ignore lint/suspicious/noArrayIndexKey: placeholders idênticos e estáticos
-    101 │             key={i}
-  > 102 │             className="h-6 w-full max-lg:h-8 pointer-coarse:h-8"
+    103 │             // biome-ignore lint/suspicious/noArrayIndexKey: placeholders idênticos e estáticos
+    104 │             key={i}
+  > 105 │             className="h-6 w-full max-lg:h-8 pointer-coarse:h-8"
         │                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    103 │             aria-hidden="true"
-    104 │           />
+    106 │             aria-hidden="true"
+    107 │           />
   
   i This rule is still being actively worked on, so it may be missing features or have rough edges. Visit https://github.com/biomejs/biome/issues/1274 for more information or to report possible bugs.
   
@@ -162,24 +162,24 @@ src/app/(staff)/staff-nav.tsx:102:23 lint/nursery/useSortedClasses  FIXABLE  ━
   
   i Unsafe fix: Sort the classes.
   
-    100 100 │               // biome-ignore lint/suspicious/noArrayIndexKey: placeholders idênticos e estáticos
-    101 101 │               key={i}
-    102     │ - ············className="h-6·w-full·max-lg:h-8·pointer-coarse:h-8"
-        102 │ + ············className="h-6·pointer-coarse:h-8·w-full·max-lg:h-8"
-    103 103 │               aria-hidden="true"
-    104 104 │             />
+    103 103 │               // biome-ignore lint/suspicious/noArrayIndexKey: placeholders idênticos e estáticos
+    104 104 │               key={i}
+    105     │ - ············className="h-6·w-full·max-lg:h-8·pointer-coarse:h-8"
+        105 │ + ············className="h-6·pointer-coarse:h-8·w-full·max-lg:h-8"
+    106 106 │               aria-hidden="true"
+    107 107 │             />
   
 
-src/app/(staff)/staff-nav.tsx:134:91 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━
+src/app/(staff)/staff-nav.tsx:137:91 lint/nursery/useSortedClasses  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━
 
   ! These CSS classes should be sorted.
   
-    132 │     <Link
-    133 │       href={item.href}
-  > 134 │       className={`${active ? headerClasses.linkActive : headerClasses.link}${item.count ? ' inline-flex items-center gap-2' : ''}`}
+    135 │     <Link
+    136 │       href={item.href}
+  > 137 │       className={`${active ? headerClasses.linkActive : headerClasses.link}${item.count ? ' inline-flex items-center gap-2' : ''}`}
         │                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    135 │       aria-current={active ? 'page' : undefined}
-    136 │     >
+    138 │       aria-current={active ? 'page' : undefined}
+    139 │     >
   
   i This rule is still being actively worked on, so it may be missing features or have rough edges. Visit https://github.com/biomejs/biome/issues/1274 for more information or to report possible bugs.
   
@@ -187,7 +187,7 @@ src/app/(staff)/staff-nav.tsx:134:91 lint/nursery/useSortedClasses  FIXABLE  ━
   
   i Unsafe fix: Sort the classes.
   
-    134 │ ······className={`${active·?·headerClasses.linkActive·:·headerClasses.link}${item.count·?·'·inline-flex·items-center·gap-2'·:·''}`}
+    137 │ ······className={`${active·?·headerClasses.linkActive·:·headerClasses.link}${item.count·?·'·inline-flex·items-center·gap-2'·:·''}`}
         │                                                                                            -                                       
 
 src/app/api/auth/login/route.ts:25:3 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━━━━━━━━━━━
