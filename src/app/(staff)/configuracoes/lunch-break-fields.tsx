@@ -1,7 +1,10 @@
 'use client';
 
-import { Checkbox, Input } from '@still-void/ui/react';
+import { Checkbox } from '@still-void/ui/react';
+import { useState } from 'react';
+import { TimeField } from '@/components/time-field';
 import { fromTimeInput, toTimeInput } from '@/domain/scheduling/time-of-day';
+import { isTime24h } from '@/lib/time-input';
 
 export interface LunchBreakValue {
   startMinute: number;
@@ -9,6 +12,40 @@ export interface LunchBreakValue {
 }
 
 const DEFAULT_LUNCH: LunchBreakValue = { startMinute: 720, endMinute: 780 };
+
+/** Hora pela metade ou inexistente ("12:75") vale 0, que a grade recusa ao salvar. */
+const toMinute = (text: string): number =>
+  isTime24h(text) ? fromTimeInput(text) : 0;
+
+function LunchTimeField({
+  label,
+  minute,
+  onChange,
+}: {
+  label: string;
+  minute: number;
+  onChange: (minute: number) => void;
+}) {
+  // O que se digita não cabe em minutos enquanto está pela metade.
+  const [typed, setTyped] = useState(() => toTimeInput(minute));
+  const text = toMinute(typed) === minute ? typed : toTimeInput(minute);
+
+  return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: o `<input>` está dentro do TimeField.
+    <label className="font-medium text-sm">
+      {label}
+      <TimeField
+        required
+        value={text}
+        onChange={(next) => {
+          setTyped(next);
+          onChange(toMinute(next));
+        }}
+        className="mt-1"
+      />
+    </label>
+  );
+}
 
 /** Pausa de almoço da clínica: nenhum agendamento cai dentro dela. */
 export function LunchBreakFields({
@@ -29,33 +66,16 @@ export function LunchBreakFields({
       </label>
       {value && (
         <div className="mt-2 grid grid-cols-2 gap-3">
-          <label className="font-medium text-sm">
-            Início da pausa
-            <Input
-              type="time"
-              step={300}
-              value={toTimeInput(value.startMinute)}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  startMinute: fromTimeInput(e.target.value),
-                })
-              }
-              className="mt-1"
-            />
-          </label>
-          <label className="font-medium text-sm">
-            Fim da pausa
-            <Input
-              type="time"
-              step={300}
-              value={toTimeInput(value.endMinute)}
-              onChange={(e) =>
-                onChange({ ...value, endMinute: fromTimeInput(e.target.value) })
-              }
-              className="mt-1"
-            />
-          </label>
+          <LunchTimeField
+            label="Início da pausa"
+            minute={value.startMinute}
+            onChange={(startMinute) => onChange({ ...value, startMinute })}
+          />
+          <LunchTimeField
+            label="Fim da pausa"
+            minute={value.endMinute}
+            onChange={(endMinute) => onChange({ ...value, endMinute })}
+          />
         </div>
       )}
     </fieldset>

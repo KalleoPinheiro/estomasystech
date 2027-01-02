@@ -10,18 +10,22 @@ import {
 /**
  * Campo de hora sempre em 24h. O `<input type="time">` segue o idioma do
  * aparelho e mostra AM/PM em navegador fora do pt-BR; aqui o que se vê é o que
- * se grava. O rótulo vem de fora, como nos demais campos.
+ * se grava. O rótulo vem de fora, como nos demais campos, ou por `aria-label`.
  */
 export function TimeField({
   value,
   onChange,
   required,
+  disabled,
   className,
+  'aria-label': ariaLabel,
 }: {
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
+  disabled?: boolean;
   className?: string;
+  'aria-label'?: string;
 }) {
   return (
     <Input
@@ -33,6 +37,8 @@ export function TimeField({
       pattern={TIME_24H_PATTERN}
       size={5}
       required={required}
+      disabled={disabled}
+      aria-label={ariaLabel}
       value={value}
       onChange={(e) => onChange(maskTime24h(e.target.value))}
       onBlur={() => {

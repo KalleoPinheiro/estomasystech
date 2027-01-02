@@ -1,10 +1,11 @@
 'use client';
 
-import { Button, Checkbox, Input } from '@still-void/ui/react';
+import { Button, Checkbox } from '@still-void/ui/react';
 import { useToast } from '@still-void/ui/react/client';
 import { useState } from 'react';
 import { ErrorAlert, LoadingIndicator } from '@/components/feedback';
 import { SafeForm } from '@/components/safe-form';
+import { TimeField } from '@/components/time-field';
 import { fromTimeInput, toTimeInput } from '@/domain/scheduling/time-of-day';
 import { unwrapAction } from '@/lib/action-result';
 import type { ProfessionalDto, WeeklyWindowDto } from '@/lib/dto';
@@ -135,21 +136,19 @@ function AvailabilityEditor({
             />
             {WEEKDAYS[weekday]}
           </label>
-          <Input
-            type="time"
-            step={300}
+          <TimeField
+            required
             aria-label={`${WEEKDAYS[weekday]}: início`}
             disabled={!day.enabled}
             value={day.start}
-            onChange={(e) => update(weekday, { start: e.target.value })}
+            onChange={(start) => update(weekday, { start })}
           />
-          <Input
-            type="time"
-            step={300}
+          <TimeField
+            required
             aria-label={`${WEEKDAYS[weekday]}: fim`}
             disabled={!day.enabled}
             value={day.end}
-            onChange={(e) => update(weekday, { end: e.target.value })}
+            onChange={(end) => update(weekday, { end })}
           />
         </div>
       ))}
