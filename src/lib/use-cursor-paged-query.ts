@@ -28,11 +28,14 @@ export interface CursorPagedQueryResult<T> {
  * Lista paginada por cursor (issue #75): primeira página via effect (recarrega
  * quando a URL base muda), páginas seguintes anexadas via loadMore().
  * Com `seed`, a 1ª página da URL do `seed` não é buscada: já veio no HTML.
+ * Com `search`, cada página é um POST com o termo no corpo: dado pessoal não vai
+ * na URL, que entra no log de acesso.
  */
 export function useCursorPagedQuery<T>(
   baseUrl: string,
   pageSize: number,
   seed?: CursorPageSeed<T>,
+  search?: string,
 ): CursorPagedQueryResult<T> {
   const [items, setItems] = useState<T[] | null>(seed?.items ?? null);
   const [nextCursor, setNextCursor] = useState<string | null>(
@@ -55,15 +58,27 @@ export function useCursorPagedQuery<T>(
   // mais novo, ou duplique a página anexada.
   const requestIdRef = useRef(0);
 
-  const pageUrl = useCallback(
+  const fetchPage = useCallback(
     (cursor: string | null) => {
+      if (search !== undefined) {
+        return apiFetchPage<T>(baseUrl, {
+          method: 'POST',
+          body: JSON.stringify({
+            search,
+            limit: pageSize,
+            cursor: cursor ?? undefined,
+          }),
+        });
+      }
       const separator = baseUrl.includes('?') ? '&' : '?';
       const cursorParam = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
-      return `${baseUrl}${separator}limit=${pageSize}${cursorParam}`;
+      return apiFetchPage<T>(
+        `${baseUrl}${separator}limit=${pageSize}${cursorParam}`,
+      );
     },
-    [baseUrl, pageSize],
+    [baseUrl, pageSize, search],
   );
-  const requestKey = `${baseUrl}:${version}`;
+  const requestKey = `${baseUrl}${search === undefined ? '' : `#${search}`}:${version}`;
   const isLoading = settledKey !== requestKey;
 
   useEffect(() => {
@@ -73,7 +88,7 @@ export function useCursorPagedQuery<T>(
       return;
     }
     const requestId = ++requestIdRef.current;
-    apiFetchPage<T>(pageUrl(null))
+    fetchPage(null)
       .then((page) => {
         if (requestIdRef.current === requestId) {
           setItems(page.items);
@@ -92,14 +107,14 @@ export function useCursorPagedQuery<T>(
           setSettledKey(requestKey);
         }
       });
-  }, [pageUrl, requestKey]);
+  }, [fetchPage, requestKey]);
 
   const refresh = useCallback(() => setVersion((current) => current + 1), []);
 
   const loadMore = useCallback(() => {
     if (!nextCursor) return;
     const requestId = ++requestIdRef.current;
-    apiFetchPage<T>(pageUrl(nextCursor))
+    fetchPage(nextCursor)
       .then((page) => {
         if (requestIdRef.current !== requestId) return;
         // `nextCursor` só existe depois da 1ª página: `latest` nunca é nulo aqui.
@@ -111,7 +126,7 @@ export function useCursorPagedQuery<T>(
         if (requestIdRef.current !== requestId) return;
         setError(err instanceof Error ? err.message : 'Erro ao carregar dados');
       });
-  }, [nextCursor, pageUrl]);
+  }, [nextCursor, fetchPage]);
 
   return {
     items,

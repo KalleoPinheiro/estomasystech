@@ -178,7 +178,7 @@ test.describe("Pacientes e triagem no servidor", () => {
     await expect.poll(async () => page.getByRole("row").count()).toBeGreaterThan(rowsBefore);
 
     const photoSearch = `Server First Foto ${testInfo.project.name}`;
-    const search = page.waitForResponse((r) => r.url().includes(`/api/patients?search=${encodeURIComponent(photoSearch)}`));
+    const search = page.waitForResponse((r) => r.url().endsWith("/api/patients/search") && r.request().postDataJSON().search === photoSearch);
     await page.getByRole("searchbox", { name: /Buscar por nome, email ou telefone/ }).fill(photoSearch);
     await search;
     // A busca troca a lista do servidor pelas três da foto (nomes abreviados: «Zz S. F. F. …»).

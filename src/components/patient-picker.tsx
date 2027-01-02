@@ -29,24 +29,13 @@ interface PatientPickerProps {
    * paciente criado já fica selecionado.
    */
   allowQuickCreate?: boolean;
-  /** Envia o termo no corpo (POST), para o nome não entrar na URL nem no log de acesso. */
-  termInBody?: boolean;
 }
 
-/** Caminho e corpo da busca; sem termo suficiente, nenhuma leitura. */
-function searchRequest(
-  term: string,
-  termInBody: boolean,
-): [path: string | null, body?: string] {
-  if (term.length < MIN_SEARCH_LENGTH) return [null];
-  return termInBody
-    ? [
-        '/api/patients/search',
-        JSON.stringify({ search: term, limit: PATIENT_PICKER_LIMIT }),
-      ]
-    : [
-        `/api/patients?search=${encodeURIComponent(term)}&limit=${PATIENT_PICKER_LIMIT}`,
-      ];
+/** Corpo da busca; sem termo suficiente, nenhuma leitura. */
+function searchBody(term: string): string | undefined {
+  return term.length < MIN_SEARCH_LENGTH
+    ? undefined
+    : JSON.stringify({ search: term, limit: PATIENT_PICKER_LIMIT });
 }
 
 function useDebounced(value: string): string {
@@ -95,17 +84,19 @@ function SelectedPatient({
 function SearchResults({
   term,
   includeInactive,
-  termInBody,
   onPick,
 }: {
   term: string;
   includeInactive: boolean;
-  termInBody: boolean;
   onPick: (patient: PatientDto) => void;
 }) {
-  const [url, body] = searchRequest(term, termInBody);
-  const { data, error, isLoading } = useApiQuery<PatientDto[]>(url, body);
-  if (url === null) {
+  // O termo vai no corpo: nome não entra na URL nem no log de acesso.
+  const body = searchBody(term);
+  const { data, error, isLoading } = useApiQuery<PatientDto[]>(
+    body === undefined ? null : '/api/patients/search',
+    body,
+  );
+  if (body === undefined) {
     return (
       <p className="mt-1 text-ink-3 text-xs">
         Digite ao menos {MIN_SEARCH_LENGTH} letras do nome, e-mail ou telefone.
@@ -157,7 +148,6 @@ export function PatientPicker({
   includeInactive = false,
   selectedName = null,
   allowQuickCreate = false,
-  termInBody = false,
 }: PatientPickerProps) {
   const inputId = useId();
   const [term, setTerm] = useState('');
@@ -212,7 +202,6 @@ export function PatientPicker({
       <SearchResults
         term={debounced}
         includeInactive={includeInactive}
-        termInBody={termInBody}
         onPick={pick}
       />
       {allowQuickCreate ? (

@@ -150,8 +150,11 @@ describe('Feature: lista de pacientes lida no servidor (#549)', () => {
     expect(await screen.findByText('Beatriz Alves')).toBeInTheDocument();
     expect(screen.queryByText('Maria Souza')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/patients?search=Bea&limit=100',
-      expect.anything(),
+      '/api/patients/search',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ search: 'Bea', limit: 100 }),
+      }),
     );
   });
 

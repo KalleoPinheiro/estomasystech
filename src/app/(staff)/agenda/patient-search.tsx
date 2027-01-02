@@ -96,7 +96,6 @@ export function PatientSearchModal({
           value={patientId}
           onChange={setPatientId}
           includeInactive
-          termInBody
         />
         {error && <ErrorAlert message={error} onRetry={refresh} />}
         {patientId && !data && !error && <LoadingIndicator />}

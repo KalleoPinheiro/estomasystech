@@ -125,6 +125,7 @@ async function openQuickForm(fetchMock: ReturnType<typeof vi.fn>) {
 const quickFetch = (duplicates: unknown) =>
   vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input) === '/api/patients/duplicates') return ok(duplicates);
+    if (String(input) === '/api/patients/search') return ok([]);
     if (init?.method === 'POST') {
       return ok({ id: 'p-novo', fullName: 'Ana Rápida', active: true });
     }
@@ -203,6 +204,7 @@ describe('Feature: cadastro rápido com paciente repetido (#992)', () => {
         if (String(input) === '/api/patients/duplicates') {
           throw new Error('rede caiu');
         }
+        if (String(input) === '/api/patients/search') return ok([]);
         if (init?.method === 'POST') {
           return ok({ id: 'p-novo', fullName: 'Ana Rápida', active: true });
         }

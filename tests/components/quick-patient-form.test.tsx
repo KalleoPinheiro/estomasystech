@@ -53,7 +53,8 @@ describe('Cadastro rápido no seletor de paciente (#972)', () => {
 
   it('busca sem resultado → cadastra rápido e o paciente fica selecionado', async () => {
     const fetchMock = vi.fn(
-      async (_input: RequestInfo | URL, init?: RequestInit) => {
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input) === '/api/patients/search') return ok([]);
         if (init?.method === 'POST') {
           return ok({ id: 'p-novo', fullName: 'Ana Rápida', active: true });
         }

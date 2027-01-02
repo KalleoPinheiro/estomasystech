@@ -50,8 +50,11 @@ describe('PatientPicker (#197)', () => {
     );
 
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/patients?search=Zuleica&limit=20',
-      expect.anything(),
+      '/api/patients/search',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ search: 'Zuleica', limit: 20 }),
+      }),
     );
     expect(screen.queryByText('Zuleica Inativa')).not.toBeInTheDocument();
     expect(screen.getByTestId('value')).toHaveTextContent('p-150');
