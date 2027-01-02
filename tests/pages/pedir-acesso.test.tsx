@@ -55,7 +55,9 @@ describe('Feature: telas públicas do pedido de acesso (DEV-274)', () => {
   it('Dada a página aberta, Então traz o aviso de privacidade com o contato, sem falar de preço', async () => {
     const { container } = render(await RequestAccessPage());
     expect(screen.getByText(/dados@plataforma.test/)).toBeTruthy();
-    expect(container.querySelector('#privacidade')).not.toBeNull();
+    expect(container.querySelector('#privacidade')?.textContent).toMatch(
+      /Kalléo Pinheiro, do EstomaSysTech, é o responsável/,
+    );
     expect(container.textContent).not.toMatch(
       /R\$|grátis|gratuit|dias de teste/i,
     );

@@ -39,7 +39,8 @@ A profissional autônoma pede acesso e o dono aprova cada uma. O pedido existe a
 3. Aprovar usa a mesma criação de empresa do cadastro manual (ACE-RN-74), na mesma transação que decide o pedido. Duas
    decisões simultâneas: vale a primeira, e a outra não deixa empresa sobrando.
 4. O job de retenção apaga: 7 dias sem confirmar o e-mail; 30 dias depois da confirmação, sem decisão; 30 dias depois da
-   decisão. A trilha guarda só a contagem. Os prazos são proposta, à espera do dono.
+   decisão. A trilha guarda só a contagem. Prazos aprovados pelo dono em 2027-01-02, com o aviso de
+   privacidade da página.
 5. A posse do e-mail é provada por um link de uso único cujo hash mora no próprio pedido, não em `auth_tokens`: aquela
    tabela exige uma conta, e aqui ainda não há nenhuma.
 
