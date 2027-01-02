@@ -1,9 +1,9 @@
 # Próximos passos (estado do projeto para a passagem de bastão, ADR-109)
 
 Atualizada em 2027-01-01. É o **único** arquivo de estado do projeto: quem chega lê, quem sai atualiza no mesmo PR.
-A **fila das tasks está no Linear** (time Dev), com prioridade e estado; aqui fica o que não é task: produção, `main`,
+A **fila das tasks está no [quadro do GitHub Projects](https://github.com/users/KalleoPinheiro/projects/2)** (privado; o Linear ficou só como histórico), com prioridade e estado; aqui fica o que não é task: produção, `main`,
 staging, migração e o que espera o dono ([`processo.md`](../../../docs/agents/processo.md) § 2). Curto, em lista,
-sem nome de fornecedor. O remoto, o Linear e as issues valem se divergirem; quem notar corrige aqui.
+sem nome de fornecedor. O remoto, o quadro e as issues valem se divergirem; quem notar corrige aqui.
 Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 [`docs/agents/handoff-outra-llm.md`](../../../docs/agents/handoff-outra-llm.md).
 
@@ -43,14 +43,14 @@ Dois agentes dividindo o trabalho: regras, armadilhas e divisão por domínio em
 
 ## Fila
 
-A fila está no Linear: time Dev, estados "Planejada/Brief" (pronta para pegar) e "Backlog", em ordem de prioridade.
-P0 vem antes de tudo; depois, P1 sem dependência passa na frente de P2 e P3. A condição de cada item (o que falta, quem destrava) fica na EST.
+A fila está no [quadro do GitHub Projects](https://github.com/users/KalleoPinheiro/projects/2): estados "Planejada/Brief" (pronta para pegar) e "Backlog", em ordem de prioridade.
+P0 vem antes de tudo; depois, P1 sem dependência passa na frente de P2 e P3. A condição de cada item (o que falta, quem destrava) fica na issue ou no rascunho do quadro. As chaves `DEV-N` e `EST-N` deste arquivo são do Linear; no quadro elas estão no campo Task.
 
 Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main` não andou e que o CI (incluindo a validação logada efêmera) está verde no HEAD.
 
 ## Fora da fila imediata
 
-- **Patrulha noturna** ([ADR-123](../../../docs/adr/123-patrulha-noturna.md)): depois do merge, as issues com o rótulo `patrulha` são a lista de manhã do que quebrou ou ficou instável na `main`. Ela só relata; corrigir é PR normal com `Fixes EST-N` e `Refs #N`.
+- **Patrulha noturna** ([ADR-123](../../../docs/adr/123-patrulha-noturna.md)): depois do merge, as issues com o rótulo `patrulha` são a lista de manhã do que quebrou ou ficou instável na `main`. Ela só relata; corrigir é PR normal com `Fixes #N`.
 - **EST-217** testes de propriedade com `fast-check` (`tests/propriedades/`): acharam e consertaram a corrida do Google Agenda (cancelar ou remarcar enquanto o evento é criado, AGE-RN-29) e a série semanal no horário de verão (AGE-RN-28). A gravação condicional por versão da consulta foi entregue depois em `DEV-238` (`#1168`, migração `0110`).
 - **DEV-258** (`#1204`): `tests/propriedades/lembretes.test.ts` pode falhar por sorteio (horário de verão que começa à meia-noite, ex.: Santiago). Defeito anterior ao lote da v0.19.0; reexecutar o shard e anotar na issue.
 - **#651**: P3 sem falha nova; volta se repetir (a `#650` fechou na v0.18.2).
@@ -71,5 +71,5 @@ Release seguinte: antes de mandar o passo a passo ao dono, confirmar que a `main
 - **Desligar o que sobrou da staging** (ADR-124, ações pós-merge; o ciclo de release verde sem staging já aconteceu com a v0.18.1): o projeto da staging na Vercel e a branch `staging` do Neon. A branch remota `staging` no GitHub já não existe.
 - Atualizar o proxy da borda em horário calmo e endurecer o SSH do VPS, conforme combinado (`#867` fechada em 2026-11-15; reabrir se ainda não foi feito).
 - P1 de segurança vem antes de tela, desempenho ou dívida. Mobile first. Cobertura: piso 90% global e 100% no
-  núcleo. A issue espelho fecha quando a EST vai para "Em produção". Homologação no board EST quer dizer na `main` e ainda não em
+  núcleo. A issue fecha no merge (`Fixes #N`) e a task vai para Homologação, que no quadro quer dizer na `main` e ainda não em
   produção.

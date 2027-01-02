@@ -50,7 +50,7 @@ linha, atualize também a origem. *Integridade* é o passo *Verificar a integrid
 | Dados | 2 clínicas; paciente real ainda não liberado | contagem de 2026-11-17 |
 | Não existe em produção | `docker-compose.glitchtip.yml`, `docker-compose.prod.yml`, `/etc/cron.d`, `/opt/estomasystech`, Caddy | registro de 2026-10-18 |
 
-**Antes de cadastrar paciente real:** parecer jurídico e art. 33 para Resend e Google (DEV-17, no Linear; a
+**Antes de cadastrar paciente real:** parecer jurídico e art. 33 para Resend e Google (DEV-17, no quadro do GitHub Projects; a
 issue espelho #376 foi fechada por engano da sincronia em 2026-12-31, a pendência **continua aberta**) e a
 restauração testada com foto (DEV-263).
 
@@ -951,7 +951,7 @@ docker compose up -d --wait app
 
 Faça o checkout da **tag que está em produção** antes do `up`. O compose exige o `BLIND_INDEX_PEPPER` (sem ele o `up`
 nem começa), e a busca por CPF e telefone só funciona com o de produção. Roteiro completo, com a prova das permissões e
-das fotos e o que registrar: DEV-263 no Linear.
+das fotos e o que registrar: DEV-263 (`#1212`).
 
 Sem `BACKUP_DB_CONTAINER`, o script usa o `db` e o volume `uploads` desse projeto compose.
 Abra `http://localhost:3100`, entre e confira a ficha de um paciente com evolução, anamnese e

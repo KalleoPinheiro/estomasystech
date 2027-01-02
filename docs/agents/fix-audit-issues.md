@@ -45,8 +45,7 @@ especificar → implementar → documentar → PR → merge → fechar issue.
 5. **Um commit semântico por issue** (`fix: <resumo> (#N)`) — ou um commit
    atômico por task se o `tlc-spec-driven` gerou `tasks.md` formal (o
    contrato dele exige isso). Em ambos os casos: cite a issue com `Refs #N`
-   (e a DEV com `Refs DEV-N`), nunca com palavra que fecha (`Closes`,
-   `Fixes`, `Resolves`), que pula a Homologação (ver
+   no commit; a palavra que fecha (`Fixes #N`) vai só na descrição do PR (ver
    `docs/agents/processo.md`, passo 3) — nunca um commit monolítico pro PR
    inteiro.
 6. **Atualizar a documentação viva** antes de abrir o PR:
@@ -72,9 +71,8 @@ especificar → implementar → documentar → PR → merge → fechar issue.
    achados reais em commit novo (nunca amend), registrar recusas com
    justificativa se algum apontamento não proceder.
 9. **Squash merge**: `gh pr merge <n> --squash`, sem reescrever a mensagem
-   e sem palavra que fecha nela. A issue espelho continua aberta e a DEV vai
-   para Homologação; não feche a issue à mão. Quem fecha é a integração do
-   Linear, quando a release move a DEV para "Em produção"
+   e sem palavra que fecha nela. O `Fixes #N` da descrição do PR fecha a issue e
+   o quadro leva a task para Homologação; a release a move para "Em produção"
    (`docs/agents/processo.md`, passos 4 e 5).
 10. **Registrar o handoff em `.specs/archive/handoff-2026.md`**: uma entrada
     no fim do arquivo (feature, o que mudou, gate final, branch/PR, next

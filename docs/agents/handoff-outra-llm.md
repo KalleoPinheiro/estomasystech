@@ -15,8 +15,8 @@ related:
 > **TL;DR.** Dois agentes de LLM trabalham no mesmo repositório, às vezes ao mesmo tempo. Este arquivo é o
 > que o segundo agente precisa para começar sem perguntar nada ao dono: estado, fluxo (ADR-109), regras para
 > não colidir, armadilhas técnicas, preferências do dono e a divisão da fila por domínio. A fila viva está no
-> Linear (time EST, [processo](processo.md)); o estado de produção, `main` e staging fica em
-> [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md). O remoto e o Linear valem se
+> GitHub Projects ([processo](processo.md)); o estado de produção, `main` e staging fica em
+> [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md). O remoto e o quadro valem se
 > divergirem deste texto.
 
 O repositório é **público**: nada de dado de paciente, segredo, IP, nome de container ou credencial em issue,
@@ -27,7 +27,7 @@ PR, commit ou doc. Os agentes são chamados aqui de **Agente A** (o que já trab
 
 1. [`AGENTS.md`](../../AGENTS.md): produto, comandos e as 8 regras invioláveis. É a fonte única; este arquivo não a repete.
 2. [ADR-109](../adr/109-fluxo-de-entrega-simplificado.md): o fluxo de entrega vigente.
-3. A fila no Linear (time EST, por prioridade; [processo](processo.md)) e [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md): estado de produção, `main` e staging e o que espera o dono.
+3. A fila no GitHub Projects (por prioridade; [processo](processo.md)) e [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md): estado de produção, `main` e staging e o que espera o dono.
 4. [`CONTEXT.md`](../../CONTEXT.md): glossário. Use os termos dele (ex.: "Plano de acompanhamento", não "pacote").
 5. O README do domínio que a issue toca, pela tabela "Mapa de contexto" do `AGENTS.md`.
 
@@ -47,7 +47,7 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
 ## 3. Fluxo de entrega (ADR-109) em uma tela
 
 1. **Branch curta a partir da `main` atualizada:** `feat/<slug>`, `fix/<slug>` ou `docs/<slug>`. Uma issue, uma sessão, um PR.
-2. **PR para a `main`, já pronto** (rascunho deixa "Gate do PR" e `ci` vermelhos de propósito). Descrição com `Fixes DEV-N` e `Refs #N`; commits sem `Fixes`/`Closes`.
+2. **PR para a `main`, já pronto** (rascunho deixa "Gate do PR" e `ci` vermelhos de propósito). Descrição com `Fixes #N`; commits sem `Fixes`/`Closes`.
    Changeset (`npm run changeset`) se tocar `src/`, `drizzle/` ou `Dockerfile`; `--empty` se nada muda para a clínica.
    Doc do domínio no mesmo PR quando o comportamento muda (regra 6).
 3. **O CI é o revisor:** typecheck, lint (Biome), cobertura (100% no núcleo, 90% global), integração com Postgres real,
@@ -65,7 +65,7 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
    `chore(release): vX.Y.Z`, staging verde nesse SHA, verificação de integridade, backup e o workflow **Release deploy**
    (dry_run antes, depois o real, com aprovação no Environment `producao`), deploy da tag no Coolify. Release só sai
    com mudança visível para a clínica.
-8. **Passagem de bastão:** a fila e o estado de cada task ficam no Linear (time EST); quem sai atualiza a EST e, no mesmo PR, o estado do projeto no `PROXIMOS-PASSOS.md` ([`processo.md`](processo.md) § 2).
+8. **Passagem de bastão:** a fila e o estado de cada task ficam no GitHub Projects; quem sai atualiza a issue e, no mesmo PR, o estado do projeto no `PROXIMOS-PASSOS.md` ([`processo.md`](processo.md) § 2).
 
 ## 4. Regras de divisão (para não colidir)
 
@@ -73,13 +73,13 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
 | --- | --- |
 | **Uma issue por agente por vez** | Termine (PR mergeado ou devolvido) antes de pegar outra. |
 | **Nunca o mesmo domínio ao mesmo tempo** | Domínio = linha do "Mapa de contexto" do `AGENTS.md`. Release/infra/CI/workflows contam como um domínio só. |
-| **Reservar antes de começar** | EST no Linear em "Em andamento" e comentário nela: `Assumida: <agente>, branch fix/est-<n>-<slug>, migração <número> (se houver)`. Sem reserva visível, não comece ([`processo.md`](processo.md) § 2). |
+| **Reservar antes de começar** | Comentário na issue: `Assumida: <agente>, branch fix/<n>-<slug>, migração <número> (se houver)`. Sem reserva visível, não comece ([`processo.md`](processo.md) § 2). |
 | **Número de migração** | Próximo livre = maior arquivo em `drizzle/` + reservas abertas nas issues. Reserve o número no mesmo comentário. |
 | **Arquivos globais** | `AGENTS.md`, `CONTEXT.md`, `.specs/STATE.md`, `PROXIMOS-PASSOS.md`, `package.json`, `drizzle/meta/*` e workflows: edite só o trecho seu e faça merge da `main` antes do push. |
 | **Publicação em curso** | Enquanto um agente prepara ou publica release (PR `chore(release)` aberto ou dono avisou), o outro **não mexe no GitHub**: sem push, merge, comentário ou issue, até o aviso de fim. |
 | **`main` congelada** | Quando o dono congelar a `main` (ex.: entre preparar e publicar uma release), abra PR mas não mergeie. |
-| **Linear e issues em dia** | A cada entrega: EST no estado certo e com o que foi feito. Crie a task pelo Linear (a issue espelho nasce sozinha); issue criada no GitHub vira EST em Triage: triar no mesmo dia, com prioridade (P0 Urgente para exposição ativa ou perda de dado, P1 Alta, P2 Média, P3 Baixa). |
-| **Homologação** | Estado da EST para "na `main`, ainda não em produção". A automação de PR do Linear leva a EST para cá no merge. Depois do deploy, para "Em produção", e a integração fecha a issue espelho. |
+| **Quadro e issues em dia** | A cada entrega: task no estado certo e com o que foi feito. Crie a issue no GitHub; ela entra no quadro em Triage: triar no mesmo dia, com prioridade (P0 Urgente para exposição ativa ou perda de dado, P1 Alta, P2 Média, P3 Baixa). |
+| **Homologação** | Estado da task para "na `main`, ainda não em produção". O merge do PR com `Fixes #N` fecha a issue e leva a task para cá. Depois do deploy, mova para "Em produção" no quadro. |
 | **Escopo de produto** | Decisão de produto não é do agente (regra 5): registre como pergunta aberta na issue. Escolha técnica dentro da issue você decide, documenta (ADR ou doc do domínio) e segue. |
 | **Teste existente** | Intocável (regra 8). Mudar só se o requisito mudou, com `TESTE-ALTERADO: <motivo>` no PR. |
 | **Autoria** | Commits com trailer `Co-authored-by:` do seu agente, para o dono saber quem fez o quê. |
@@ -117,7 +117,7 @@ RM-14 WhatsApp com template da Meta, RM-05 pagamento online e RM-17 TISS esperam
 - **Nunca `git add -A`**: `vitest --changed` cria `.tmp-migrate-*` na raiz. Adicione arquivo por arquivo.
 - PR criado com conflito não dispara o CI: faça merge da `main` na branch e push.
 - Auto-merge armado mergeia antes de um push de ajuste. Confira se o PR já entrou antes de pushar; senão o push recria a branch apagada.
-- Não use `Closes #N`: fechar a issue espelho leva a DEV direto para "Em produção". Use `Fixes DEV-N` + `Refs #N` só na descrição do PR: palavra que fecha num commit também pula Homologação.
+- Use `Fixes #N` só na descrição do PR que entrega a task inteira; entrega parcial e commits levam `Refs #N`.
 - "Impacto do diff" cancelado por run duplicado derruba o "Gate do PR": rerun resolve. Rerun não relê corpo nem variáveis do PR.
 - `pull_request_target` roda o workflow da **base**, não o do PR.
 
@@ -162,9 +162,9 @@ RM-14 WhatsApp com template da Meta, RM-05 pagamento online e RM-17 TISS esperam
 ## 8. Checklist de quem pega uma issue
 
 1. `git fetch origin main` e confira se há PR `chore(release)` aberto ou aviso de publicação. Se houver, espere.
-2. Confira se a issue e o domínio estão livres (comentários de reserva, EST em andamento, PRs abertos).
-3. Comente a reserva na issue (branch e, se houver, número de migração) e mova a EST para "Em andamento".
+2. Confira se a issue e o domínio estão livres (comentários de reserva, task em andamento, PRs abertos).
+3. Comente a reserva na issue (branch e, se houver, número de migração).
 4. Branch curta da `main`, implementação com testes, `npm run typecheck`, `npm run lint`, `npm run test:changed -- origin/main`.
 5. Changeset, doc do domínio, `PROXIMOS-PASSOS.md` atualizado.
-6. PR pronto para a `main` com `Fixes DEV-N` e `Refs #N` na descrição (commits só com `Refs`), auto-merge (squash). Classe 3: the-judge e pedido de clique com o link do job.
-7. Depois do merge: confira a EST em Homologação, comentários do CodeRabbit avaliados, reserva liberada na issue.
+6. PR pronto para a `main` com `Fixes #N` na descrição (commits só com `Refs`), auto-merge (squash). Classe 3: the-judge e pedido de clique com o link do job.
+7. Depois do merge: confira a task em Homologação, comentários do CodeRabbit avaliados, reserva liberada na issue.

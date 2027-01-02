@@ -1,9 +1,9 @@
 ---
-title: "Processo de trabalho dos agentes e tasks no Linear"
+title: "Processo de trabalho dos agentes e tasks no GitHub Projects"
 status: living
 audience: [agent, dev, po]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-12-18
+last_reviewed: 2027-01-02
 related:
   - AGENTS.md
   - docs/adr/109-fluxo-de-entrega-simplificado.md
@@ -11,12 +11,12 @@ related:
   - .specs/archive/handoff/PROXIMOS-PASSOS.md
 ---
 
-# Processo de trabalho dos agentes e tasks no Linear
+# Processo de trabalho dos agentes e tasks no GitHub Projects
 
 > **TL;DR.** Vale para qualquer LLM ou pessoa que trabalhe no repositório, sem nome de fornecedor. A seção
 > "Como trabalhamos" do [`AGENTS.md`](../../AGENTS.md) tem as regras em uma linha cada; aqui está como cumprir cada uma
-> (§ 1) e como as tasks andam no Linear e no GitHub (§ 2). O fluxo de git, CI e release continua o do
-> [ADR-109](../adr/109-fluxo-de-entrega-simplificado.md). Se este arquivo divergir do Linear ou do GitHub, o remoto vale
+> (§ 1) e como as tasks andam no quadro e nas issues do GitHub (§ 2). O fluxo de git, CI e release continua o do
+> [ADR-109](../adr/109-fluxo-de-entrega-simplificado.md). Se este arquivo divergir do GitHub, o remoto vale
 > e quem notar corrige aqui.
 
 ## 1. Regras de trabalho
@@ -33,106 +33,86 @@ Inspiradas em "How I use Claude Code to build apps", de Addy Osmani, e adotadas 
 | **Máquina de estado com fast-check** | Agenda, lembretes, sincronização com o Google Agenda e publicação têm estados e transições. Antes de consertar, reproduza o defeito de verdade (teste que falha, dado sintético ou log); depois escreva o teste de propriedade com `fast-check` que cobre a classe do defeito, não só o caso. |
 | **O que estava faltando?** | Quando algo falhar ou travar, responda essa pergunta na task e proponha transformar a resposta em regra: lint (Biome), check em `scripts/`, skill, ou lição em `.specs/LESSONS.md` pelo `lessons.py` da skill `tlc-spec-driven` (o arquivo é gerado, não edite à mão). Regra nova de processo entra neste arquivo e, se for para todo turno, em uma linha no `AGENTS.md`. |
 | **Contexto enxuto** | Um framework de spec só: `tlc-spec-driven`, em `.specs/` ([`planning.md`](planning.md)). Carregue só as skills que a tarefa usa. Instrução nova vai no `AGENTS.md` ou num arquivo linkado dele, nunca num arquivo por ferramenta. |
-| **Notas em dia** | Objetivo, decisões, o que falhou e o próximo passo ficam onde o próximo agente procura: a task no Linear (descrição e comentários), ADR ou `.specs/STATE.md` para decisão, `.specs/LESSONS.md` para lição, e o estado do projeto no [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md). |
+| **Notas em dia** | Objetivo, decisões, o que falhou e o próximo passo ficam onde o próximo agente procura: a issue da task (descrição e comentários), ADR ou `.specs/STATE.md` para decisão, `.specs/LESSONS.md` para lição, e o estado do projeto no [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md). |
 
 Os limites de risco não mudam: classe 3 espera o clique do dono no Environment `aprovacao-classe-3`, produção sai só
 pelo *Release deploy* com o clique dele, e nada de dado de paciente, segredo ou credencial em task, issue, PR ou doc (o
 repositório é público).
 
-## 2. Tasks no Linear
+## 2. Tasks no GitHub Projects
+
+Desde 2027-01-02 a fila mora no quadro privado [EstomaSysTech - Tasks](https://github.com/users/KalleoPinheiro/projects/2), por decisão
+do dono: o plano grátis do Linear chegou ao limite de tasks. O Linear (time Dev) guarda só o histórico das concluídas.
 
 ### Quem guarda o quê
 
 | Lugar | Guarda | Quem escreve |
 | --- | --- | --- |
-| **Linear, time Dev** | a fila: prioridade, estado, projeto, dependência ("bloqueada por") e a conversa da task | todo agente com o conector do Linear, e o dono |
-| **Issue do GitHub** | o espelho 1:1 da DEV, criado pela integração GitHub↔Linear; o PR cita com `Refs #N` e ela fecha sozinha quando a DEV chega a "Em produção" | a integração; agente sem o conector do Linear lê e comenta por aqui |
+| **Quadro** (privado) | a fila: estado, prioridade, frente e a chave antiga `DEV-N` (campo Task) | as automações do quadro, o dono e o agente com navegador ou acesso ao Projects |
+| **Issue do GitHub** (pública) | a task em si: descrição, conversa, reserva, dependência e labels | todo agente |
+| **Rascunho do quadro** (privado) | task que não pode ser pública: segurança, abuso, jurídico, pessoa real | o dono e o agente com acesso ao quadro |
 | **PR do GitHub** | o código, a evidência da entrega e a revisão | o agente que entrega |
 | **`PROXIMOS-PASSOS.md`** | o estado do projeto: versão em produção, o que está na `main` fora da produção, última migração e o que espera o dono | quem sai da sessão, no mesmo PR |
 
-Sem fila em arquivo: a ordem de trabalho é a do Linear (prioridade, depois a posição no quadro).
+O repositório é público e o quadro é privado. **Nunca converta um rascunho em issue** sem o sim do dono. Sem fila em
+arquivo: a ordem de trabalho é a do quadro (prioridade, depois a posição).
 
-### Estados da DEV
+### Estados
 
 | Estado | Quer dizer |
 | --- | --- |
-| Triage | chegou agora (issue nova no GitHub, achado da patrulha noturna); triar no mesmo dia |
-| Backlog | triada, com prioridade, ainda sem pronta para pegar (falta informação ou depende de outra) |
+| Triage | chegou agora (issue nova, achado da patrulha noturna); triar no mesmo dia |
+| Backlog | triada, com prioridade, ainda sem condição de pegar (falta informação ou depende de outra) |
 | Planejada/Brief | pronta para pegar: escopo claro, sem dependência aberta |
 | Em andamento | um agente pegou e há branch ou PR aberto |
 | Homologação | mergeada na `main`, ainda não em produção |
 | Em produção | numa versão publicada (tag na `main`) |
 | Canceled / Duplicate | não será feita / repetida de outra |
 
-"Na release" e "Em revisão (the-judge)" eram do fluxo antigo ([ADR-108](../adr/108-sincronia-obrigatoria-issue-linear-fila.md)) e foram removidos do time em 18 dez 2026.
+Prioridade: **P0** exposição ativa ou perda de dado (aja já), **P1** bug ou valor visível para a clínica e
+endurecimento sem vetor ativo, **P2** qualidade e infra que travam release, **P3** melhoria e dívida.
 
-Prioridade como no ADR-108 § 6: **P0** exposição ativa ou perda de dado (aja já), **P1** bug ou valor visível para a
-clínica e endurecimento sem vetor ativo, **P2** qualidade e infra que travam release, **P3** melhoria e dívida.
+### O que o quadro faz sozinho
+
+| Evento | Estado |
+| --- | --- |
+| issue aberta neste repositório | entra em Triage |
+| PR ligado à issue (`Fixes #N` na descrição) | Em andamento |
+| issue fechada (o merge do PR com `Fixes #N` fecha) | Homologação |
+
+Por isso a issue fechada quer dizer "na `main`", não "em produção". O resto (Backlog, Planejada/Brief, Em produção,
+Canceled, Duplicate, prioridade e frente) é mudado à mão no quadro.
 
 ### Ciclo de uma task
 
-1. **Criar.** Pelo Linear, no time Dev, com título que a clínica ou o dono entende, prioridade e domínio (label). A
-   integração cria a issue espelho no GitHub. Antes, procure no Linear se já existe (evita DEV e issue duplicadas).
-   Achado da patrulha noturna chega pelo GitHub e vira DEV em Triage sozinho.
-2. **Pegar.** Antes do primeiro commit: confira no Linear e nos comentários da issue espelho no GitHub (lá ficam as reservas feitas sem o conector) que
-   ninguém está nela, mova para "Em andamento" e comente
+1. **Criar.** Abra a issue neste repositório, com título que a clínica ou o dono entende e labels de prioridade
+   (`P1`, `P2`, `P3`) e domínio; ela entra no quadro sozinha. Antes, procure se já existe. Assunto que não pode ser
+   público vira rascunho no quadro, nunca issue.
+2. **Pegar.** Antes do primeiro commit, confira na issue que ninguém está nela e comente
    `Assumida: <agente>, branch <nome>, migração <número, se houver>`. Uma task por agente por vez.
-3. **Branch e PR.** Branch com o id da DEV (`fix/dev-213-sessao-soap`); o Linear mostra o nome sugerido em cada task.
-   PR para a `main` com, **só na descrição**, `Fixes DEV-N` (liga o PR à DEV e aciona a automação) e `Refs #N` (cita
-   a issue espelho sem fechá-la), mais a evidência da entrega. Na descrição, a issue espelho vai só com `Refs #N`,
-   nunca com `Closes #N`, `Fixes #N` ou afins. Nos commits e na mensagem do squash, nada de palavra
-   que fecha (`Fixes`, `Closes`, `Resolves` e afins) antes de `DEV-N` ou `#N`: use `Refs`. No merge do PR 1144 o
-   `Fixes DEV-216` no commit do squash levou a DEV direto para "Em produção"; o mesmo vale para `Closes #N` (fecha a
-   issue espelho). Ao fazer o squash pela API, não reescreva a mensagem: o padrão do repo usa a dos commits.
-4. **Merge.** A automação de PR do time move a DEV para **Homologação** no merge (PR aberto ou em rascunho leva a
-   "Em andamento"); a issue espelho continua aberta. Se a DEV cair em "Em produção" (issue fechada por `Closes #N`
-   ou à mão, ou palavra que fecha num commit), devolva para Homologação, reabra a issue e anote na DEV-216: a regra
-   do passo 3 está em teste desde 18 dez 2026.
-5. **Release.** O agente que conduz a publicação move as DEV do lote de Homologação para "Em produção" e põe a label
-   da versão (`vX.Y.Z`), depois de conferir a versão no ar. A integração fecha as issues espelho.
+3. **Branch e PR.** Branch com o número da issue (`fix/1238-busca-agenda`). PR para a `main` com `Fixes #N` **só na
+   descrição**, mais a evidência. PR que entrega só parte da task usa `Refs #N`: a issue fica aberta. Nos commits e na
+   mensagem do squash, só `Refs #N`. Task em rascunho: cite a chave `DEV-N`, se houver, sem descrever o assunto.
+4. **Merge.** A issue fecha e a task vai para Homologação. Não reabra a issue por isso.
+5. **Release.** Depois de conferir a versão no ar, o agente que conduz a publicação põe a label da versão (`vX.Y.Z`) nas
+   issues do lote, fecha as que ainda estiverem abertas e **só então** move o lote de Homologação para "Em produção":
+   fechar depois devolve a task para Homologação.
 
-Trabalho pequeno que nasceu sem task (ajuste de processo, dependência) também ganha DEV, para o quadro mostrar tudo o
-que está na `main` fora da produção.
+As tasks migradas em Homologação têm a issue ainda aberta (regra antiga): elas fecham no passo 5 do próximo release.
+Trabalho pequeno que nasceu sem task (ajuste de processo, dependência) também ganha issue.
 
-### Sem o conector do Linear
+### Sem acesso ao quadro
 
-Use o GitHub: leia a issue espelho, comente nela a reserva e o andamento (o comentário não vai para o Linear) e
-mencione no PR que a DEV não foi atualizada. O próximo agente com o conector acerta a DEV, e o agente da
-release confere essas DEV antes de montar o lote de Homologação.
+O `gh` das sessões de nuvem não alcança o Projects (a API dele é bloqueada ali). Use a issue: labels, comentário de
+reserva e `Fixes #N` bastam para o quadro andar. O que só se muda no quadro (prioridade, Planejada/Brief, "Em
+produção") fica pedido em comentário na issue; quem tem navegador com a conta do dono aplica.
 
-### Projetos por frente
+### Frentes e outros repositórios
 
-Decidido pelo dono em 2026-12-18: um projeto do Linear por frente de trabalho, sem projeto por release; a versão
-entra como label no fechamento. Frentes abertas: Processo dos agentes, Google Agenda em produção, LGPD go-live,
-Assinatura ICP-Brasil e Dívida técnica. Frente nova ganha projeto quando a primeira DEV dela nasce.
-
-### Configuração do Linear (passo do dono)
-
-A automação do Linear pelo PR e os estados do time são configurações que só o dono muda. Ligada por ele em 18 dez
-2026: PR aberto ou em rascunho leva a "Em andamento", merge para Homologação, PR fechado sem merge não muda nada.
-O Linear não tem opção para impedir que uma issue fechada no GitHub mova a DEV para "Em produção"; por isso o
-`Refs #N` do passo 3.
-
-### Orquestração multi-projeto (atualizado em 2026-12-18)
-
-O workspace do Linear ("Task board", slug `estomasystech`) tem **um único time: Dev (key `DEV`)** — o antigo
-EstomaSysTech/EST renomeado pelo dono; o antigo time Blog não existe mais. IDs de task são `DEV-N` (não `EST-N`).
-
-- **Um projeto do Linear por produto/frente**, nunca um time por projeto: `estomasystech`, `Blog` e
-  `still-void` (o design system), além das frentes já existentes (Processo dos agentes, LGPD go-live etc.).
-- **Initiatives**: `Produtos próprios` (estomasystech + still-void) e `Presença e conteúdo` (Blog).
-- **Labels de orquestração** (workspace): `repo:estomasystech`, `repo:blog`, `repo:still-void` e
-  `tipo:bug`, `tipo:feature`, `tipo:chore`, `tipo:conteudo`, `tipo:pesquisa`. Toda task nova leva projeto +
-  `repo:*` + `tipo:*`, além das labels de domínio já usadas neste repositório.
-- **Sync GitHub ↔ Linear**: `estomasystech` é bidirecional e o repositório padrão do time Dev;
-  `blog` e `still-void` (design system) são one-way na criação (GitHub → Linear), com
-  atualizações sincronizando nos dois sentidos. Task nova criada no Linear cai no repo padrão (este); para
-  blog/design system, abra a issue no GitHub do repo certo.
-- **Cycles de 1 semana** no time Dev, misturando os projetos conforme a capacidade; a view `Minha semana`
-  mostra o foco atual. Views salvas por projeto: `estomasystech`, `Blog` e `Design System` (esta mostra o projeto `still-void`).
-- **Conhecimento** (notas, trends, curadoria) vive no Obsidian, repo `obsidian-notes`, pasta
-  `segundo-cerebro/` — não é tracker de tarefas. Curadoria semanal de conteúdo alimenta blog e LinkedIn,
-  sempre com aprovação do dono antes de publicar.
+O campo Frente substitui os projetos do Linear: `estomasystech`, `still-void`, `Blog`, `LGPD go-live`,
+`Google Agenda em produção`, `Assinatura ICP-Brasil`, `Dívida técnica` e `Processo dos agentes`. Issue de `blog` ou
+`still-void` nasce no repositório certo e é adicionada ao quadro pelo link: a entrada automática só cobre este.
+Conhecimento (notas, trends, curadoria) vive no Obsidian, não no quadro.
 
 ## Memória compartilhada — segundo cérebro (Obsidian)
 
@@ -160,8 +140,8 @@ agentes podem rodar em máquinas remotas, CI ou outros ambientes sem clone local
   registre a atualização pendente (texto do hub + linha de diário) na descrição
   do PR deste projeto — nunca descarte a atualização.
 - **Nunca:** escrever em `segundo-cerebro/**` (zona exclusiva do Krypto,
-  somente leitura para os demais agentes); duplicar tarefas do Linear no vault
-  (tarefas vivem no Linear, team Dev — o vault só referencia IDs `DEV-N`);
+  somente leitura para os demais agentes); duplicar tasks no vault
+  (elas vivem no quadro e nas issues do GitHub — o vault só referencia `#N` ou a chave antiga `DEV-N`);
   commitar segredos ou dados de paciente/cliente; despejar transcrição de
   sessão — a memória é destilada (decisões, estado, aprendizados).
 - **Commits no vault:** prefixo `docs(wiki): ...`; `git pull --rebase` antes de
