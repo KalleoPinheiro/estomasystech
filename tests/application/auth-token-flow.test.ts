@@ -168,6 +168,28 @@ describe('Feature: Emissão e consumo de token de convite/reset', () => {
     });
   });
 
+  describe('Cenário: quem pediu o link (ADR-125)', () => {
+    it('Dado o pedido na tela de login ou o da equipe, Quando envia, Então só o primeiro vai como selfService', async () => {
+      const issue = new IssueAuthToken(tokens, email);
+      const input = {
+        account,
+        purpose: 'reset' as const,
+        appUrl: APP_URL,
+        nowMs: NOW,
+      };
+
+      await issue.execute(input);
+      await issue.issueAndTryDeliver(input);
+
+      expect(
+        email.sent.map(({ kind, selfService }) => ({ kind, selfService })),
+      ).toEqual([
+        { kind: 'access', selfService: true },
+        { kind: 'access', selfService: false },
+      ]);
+    });
+  });
+
   describe('Cenário: emitir reset (AUTH-10, AUTH-14)', () => {
     it('Dado propósito reset, Quando emitir, Então o assunto e a validade são os do reset', async () => {
       await new IssueAuthToken(tokens, email).execute({

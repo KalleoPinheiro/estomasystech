@@ -42,7 +42,8 @@ DEV-17.
    nada muda. Publicar a versão não liga o canal.
 3. Remetente `"Nome da clínica via EstomaSysTech" <endereço>`, com o nome limpo; resposta para o e-mail de contato.
 4. Teto por **dia UTC** em `rate_limit_windows`: 50 por clínica e 90 no total, ajustáveis. 20% de cada um é só de convite e
-   redefinição, para um lote de lembretes não impedir o acesso.
+   redefinição, para um lote de lembretes não impedir o acesso. Dessa fatia, a redefinição pedida na tela de login usa
+   até metade; a outra metade é de convite e link enviados pela equipe.
 5. Clínica suspensa não envia.
 
 ## Consequências
@@ -55,6 +56,7 @@ DEV-17.
 **Negativas / custos aceitos**
 
 - No teto, a confirmação daquele dia não é reenviada; o operador recebe o alerta de falhas de envio.
+- Gasta a parte da tela de login, a resposta não muda, e a pessoa pede o link ao administrador, como a tela já orienta.
 - O mesmo endereço recebe até 3 e-mails de acesso por dia pelo compartilhado. Envio recusado por um teto devolve a
   vaga dos outros, e pedido de redefinição que não sai mantém o link anterior valendo.
 - O dia do teto vira à meia-noite UTC (21 h em Brasília), e não à meia-noite da clínica: é como o

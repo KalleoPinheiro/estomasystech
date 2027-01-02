@@ -265,6 +265,42 @@ describe('Feature: canal de e-mail compartilhado', () => {
       expect(JSON.stringify(rows)).not.toContain('x.test');
     });
 
+    const reset = { ...access, selfService: true };
+
+    it('Dada a parte da tela de login gasta em duas empresas, Quando a equipe de qualquer uma convida, Então o convite sai', async () => {
+      turnOn();
+      const clinics = [await emailOf(CLINIC_A_ID), await emailOf(CLINIC_B_ID)];
+      const results = [];
+      for (const [index, email] of clinics.entries()) {
+        for (let i = 0; i < 9; i += 1) {
+          const to = `conta${index}${Math.floor(i / 3)}@x.test`;
+          results.push(
+            await email.send({ ...reset, to }).then(
+              () => 'saiu',
+              () => 'teto',
+            ),
+          );
+        }
+      }
+      // 5 por empresa e 9 no total (metade de 10 e de 18).
+      expect(results.filter((result) => result === 'saiu')).toHaveLength(9);
+
+      for (const [index, email] of clinics.entries()) {
+        await email.send({ ...access, to: `convidada${index}@x.test` });
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(11);
+    });
+
+    it('Dados convites da equipe, Quando gastam a fatia de acesso, Então a tela de login não passa do teto', async () => {
+      turnOn({ clinic: '10' });
+      const a = await emailOf(CLINIC_A_ID);
+      await a.send({ ...access, to: 'um@x.test' });
+      await a.send({ ...access, to: 'dois@x.test' });
+
+      await expect(a.send(reset)).rejects.toThrow('teto diário');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
     it('Dada falha ao devolver a vaga, Quando o teto recusa, Então o erro é o do teto', async () => {
       turnOn({ total: '1' });
       const a = await emailOf(CLINIC_A_ID);
