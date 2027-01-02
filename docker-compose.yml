@@ -44,6 +44,11 @@ services:
       # canal da plataforma fica desativado e o bootstrap devolve o link em inviteUrl.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
+      # Canal compartilhado das clínicas sem canal próprio (ADR-125). Vazio = desligado.
+      SHARED_EMAIL_API_KEY: ${SHARED_EMAIL_API_KEY:-}
+      SHARED_EMAIL_ADDRESS: ${SHARED_EMAIL_ADDRESS:-}
+      SHARED_EMAIL_DAILY_LIMIT: ${SHARED_EMAIL_DAILY_LIMIT:-}
+      SHARED_EMAIL_CLINIC_DAILY_LIMIT: ${SHARED_EMAIL_CLINIC_DAILY_LIMIT:-}
       # Libera POST /api/auth/bootstrap enquanto a instalação não tem nenhuma conta.
       ESTOMASYSTECH_BOOTSTRAP_TOKEN: ${ESTOMASYSTECH_BOOTSTRAP_TOKEN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}

@@ -120,6 +120,7 @@ export class IssueAuthToken {
   ): Promise<void> {
     try {
       await this.email.send({
+        kind: 'access',
         to: input.account.email,
         subject: SUBJECT_BY_PURPOSE[input.purpose],
         text: `${INTRO_BY_PURPOSE[input.purpose]}\n\n${link}\n\n${VALIDITY_BY_PURPOSE[input.purpose]}`,
