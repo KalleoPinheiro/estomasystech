@@ -95,6 +95,9 @@ test("Hoje do Admin em 360 x 740: a próxima consulta inteira fica acima da barr
     endHour: number;
     minGapMinutes: number;
   }
+  // Antes de abrir a grade: se falharem, a grade das outras specs segue intacta.
+  const patient = await createPatient(request, { fullName: `Paciente Proxima ${unique()}` });
+  const professional = await createProfessional(request);
   const { config } = await apiGet<{ config: Schedule }>(request, "/api/settings/schedule");
   await apiPut(request, "/api/settings/schedule", {
     ...config,
@@ -102,16 +105,15 @@ test("Hoje do Admin em 360 x 740: a próxima consulta inteira fica acima da barr
     startHour: 0,
     endHour: 24,
   });
-  const patient = await createPatient(request, { fullName: `Paciente Proxima ${unique()}` });
-  const professional = await createProfessional(request);
   const today = todayInClinic();
   // Último horário do dia: a consulta ainda está por vir e o «Próximo atendimento» aparece.
   const appointment = await createAppointment(request, {
     patientId: patient.id,
     professionalId: professional.id,
-    startsAt: `${today}T23:29:00-03:00`,
-    endsAt: `${today}T23:59:00-03:00`,
-    procedure: "Troca de curativo",
+    startsAt: `${today}T23:30:00-03:00`,
+    endsAt: new Date(new Date(`${today}T23:30:00-03:00`).getTime() + 30 * 60_000).toISOString(),
+    // Texto longo no destaque não pode empurrar a lista para baixo da barra.
+    procedure: "Curativo com desbridamento, troca de bolsa de colostomia e orientação à família sobre a pele",
     priceCents: 10000,
   }).finally(() => apiPut(request, "/api/settings/schedule", config));
   try {

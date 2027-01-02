@@ -35,10 +35,13 @@ function DayHighlights({ today }: { today: AppointmentDto[] }) {
               href={`/pacientes/${next.patientId}`}
               className="hover:underline"
             >
-              {`${next.patientName} · ${formatTime(next.startsAt)}`}
+              {/* `span`: o link é `inline-flex` no celular, e o corte não age nele. */}
+              <span className="wrap-anywhere max-sm:line-clamp-2">
+                {`${next.patientName} · ${formatTime(next.startsAt)}`}
+              </span>
             </Link>
           </p>
-          <p className="text-ink-2 text-sm">{`Procedimento: ${next.procedure}`}</p>
+          <p className="wrap-anywhere text-ink-2 text-sm max-sm:line-clamp-1">{`Procedimento: ${next.procedure}`}</p>
         </div>
       )}
     </div>
