@@ -1,0 +1,25 @@
+▲ Next.js 16.5.2
+- Local:         http://localhost:3000
+- Network:       http://192.0.2.2:3000
+✓ Ready in 159ms
+✓ Running next.config.ts took 88ms
+⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+{"time":"2027-01-02T09:49:36.488Z","level":"error","msg":"Convite: falha ao enviar e-mail (conta 25b54d35-5d4b-4187-bd4b-c8abcf68d769)","requestId":"d174bbc8-a2a4-44f4-9a6d-f9725b7e9aa6","error":{"name":"TypeError","message":"fetch failed","cause":{"name":"Error","message":"getaddrinfo ENOTFOUND api.resend.com","stack":"    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)","code":"ENOTFOUND"}}}
+{"time":"2027-01-02T09:49:39.974Z","level":"info","msg":"web-vital","requestId":"c1d45c6f-7a9d-408f-beac-ccb0c31dbde7","metric":"FCP","value":420,"rating":"good","route":"/pacientes","width":350,"role":"company_admin"}
+{"time":"2027-01-02T09:49:39.974Z","level":"info","msg":"web-vital","requestId":"c1d45c6f-7a9d-408f-beac-ccb0c31dbde7","metric":"TTFB","value":242.3,"rating":"good","route":"/pacientes","width":350,"role":"company_admin"}
+{"time":"2027-01-02T09:49:39.979Z","level":"info","msg":"web-vital","requestId":"72bac31f-d32a-48f8-9a77-9a0e7c1a8f1b","metric":"CLS","value":0,"rating":"good","route":"/pacientes","width":350,"role":"company_admin"}
+{"time":"2027-01-02T09:49:39.979Z","level":"info","msg":"web-vital","requestId":"72bac31f-d32a-48f8-9a77-9a0e7c1a8f1b","metric":"LCP","value":420,"rating":"good","route":"/pacientes","width":350,"role":"company_admin"}
+{"time":"2027-01-02T09:49:40.804Z","level":"info","msg":"web-vital","requestId":"ef6d0226-2009-4ffb-a287-0f49b075ca0f","metric":"FCP","value":176,"rating":"good","route":"/faturamento","width":350,"role":"company_admin"}
+{"time":"2027-01-02T09:49:40.806Z","level":"info","msg":"web-vital","requestId":"ef6d0226-2009-4ffb-a287-0f49b075ca0f","metric":"TTFB","value":46,"rating":"good","route":"/faturamento","width":350,"role":"company_admin"}
+{"time":"2027-01-02T09:49:40.806Z","level":"info","msg":"web-vital","requestId":"ef6d0226-2009-4ffb-a287-0f49b075ca0f","metric":"LCP","value":176,"rating":"good","route":"/faturamento","width":350,"role":"company_admin"}
+{"time":"2027-01-02T09:49:40.823Z","level":"info","msg":"web-vital","requestId":"3aea8283-f0f3-4dbf-9deb-6b8bda746283","metric":"INP","value":56,"rating":"good","route":"/faturamento","width":350,"role":"company_admin"}
+{"time":"2027-01-02T09:49:40.823Z","level":"info","msg":"web-vital","requestId":"3aea8283-f0f3-4dbf-9deb-6b8bda746283","metric":"CLS","value":0,"rating":"good","route":"/faturamento","width":350,"role":"company_admin"}
+{"time":"2027-01-02T09:49:43.085Z","level":"info","msg":"web-vital","requestId":"6c02214a-3434-48c0-a185-bdc4a1dcdf23","metric":"FCP","value":292,"rating":"good","route":"/pacientes","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T09:49:43.085Z","level":"info","msg":"web-vital","requestId":"6c02214a-3434-48c0-a185-bdc4a1dcdf23","metric":"TTFB","value":65.1,"rating":"good","route":"/pacientes","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T09:49:43.094Z","level":"info","msg":"web-vital","requestId":"ae056864-5249-4abb-97a3-9710ed6116eb","metric":"CLS","value":0.003,"rating":"good","route":"/pacientes","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T09:49:43.094Z","level":"info","msg":"web-vital","requestId":"ae056864-5249-4abb-97a3-9710ed6116eb","metric":"LCP","value":292,"rating":"good","route":"/pacientes","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T09:49:44.409Z","level":"info","msg":"web-vital","requestId":"11b6ff3c-d2c6-4e9b-b5cb-732c85b4fd21","metric":"FCP","value":276,"rating":"good","route":"/faturamento","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T09:49:44.409Z","level":"info","msg":"web-vital","requestId":"11b6ff3c-d2c6-4e9b-b5cb-732c85b4fd21","metric":"TTFB","value":63.6,"rating":"good","route":"/faturamento","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T09:49:44.409Z","level":"info","msg":"web-vital","requestId":"11b6ff3c-d2c6-4e9b-b5cb-732c85b4fd21","metric":"LCP","value":276,"rating":"good","route":"/faturamento","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T09:49:44.425Z","level":"info","msg":"web-vital","requestId":"e6daeb25-f7e3-47bf-98ca-57e8d718b034","metric":"INP","value":88,"rating":"good","route":"/faturamento","width":1300,"role":"company_admin"}
+{"time":"2027-01-02T09:49:44.425Z","level":"info","msg":"web-vital","requestId":"e6daeb25-f7e3-47bf-98ca-57e8d718b034","metric":"CLS","value":0,"rating":"good","route":"/faturamento","width":1300,"role":"company_admin"}
