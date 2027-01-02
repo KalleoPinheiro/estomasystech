@@ -1,5 +1,34 @@
 # estomasystech
 
+## 0.20.0
+
+### Minor Changes
+
+- 7a2910e: No celular, a Agenda abre no dia de hoje. No computador ela continua abrindo no mês, e a visão que você escolher continua valendo.
+- 95ae8a3: A nova consulta abre no próximo horário de atendimento, com a hora sempre em 24h, e avisa quando a data e a hora já passaram. A Agenda ganha a busca por paciente e mostra a consulta cancelada com selo, sem precisar mexer no filtro. No celular, os indicadores da tela Hoje ocupam a largura toda, a consulta do dia não fica atrás da barra inferior, as abas do prontuário mostram setas quando há mais para ver e Desativar pesa menos que as outras ações do paciente.
+- 2079bbd: Concluir a consulta mostra o valor, o pagamento e a referência da fatura, ou por que não há fatura (pro bono e plano de acompanhamento). Repasses abre no mês atual, e quem atende sozinha vê primeiro o que recebeu e o que falta receber das faturas do mês.
+- b933d13: A consulta de hoje e o detalhe da consulta na Agenda ganham o link "Registrar evolução", que abre a evolução do paciente já ligada àquela consulta. O detalhe mostra o nome do profissional e, no celular, o botão de registrar fica sempre ao alcance.
+- bc649a8: Quem atende sozinha agora vê um menu mais curto, com as telas do dia a dia à mão e o resto em "Mais", e a tela Repasses passa a se chamar Recebimentos. A tela Hoje mostra o que falta deixar do seu jeito (horários, procedimentos e e-mail) sem impedir o atendimento. Quando outra profissional entra na equipe, o menu completo volta sozinho.
+- 3c0f27d: Página pública para a profissional autônoma pedir acesso, com confirmação do e-mail. A página nasce fechada: só abre quando quem administra o sistema liga a configuração própria dela.
+- 52bec89: Plataforma: nova tela "Pedidos de acesso", onde quem administra o sistema aprova ou recusa o pedido de uma profissional autônoma. Aprovar cria a conta e envia o convite, ou devolve o link para copiar quando o e-mail está desligado.
+- d7afaa9: Ao registrar um pagamento, dá para informar o dia em que ele entrou (hoje já vem preenchido). Em Repasses, quem atende sozinha vê também o recebido pelo dia do pagamento, mesmo de faturas de outros meses.
+- cb79418: Quem não tem canal de e-mail próprio pode enviar convites, redefinições de senha e lembretes pelo EstomaSysTech, quando a plataforma liga esse canal. Configurações e Contas mostram por onde o e-mail sai, e o convite da empresa nova chega por e-mail.
+
+### Patch Changes
+
+- 11c60dc: Quem atende sozinha agora é avisada em Recebimentos quando ainda deve repasse a uma colega que saiu da equipe. Foto ou pedido do titular que chega com o sistema aberto sobe ao menu ao trocar de tela ou voltar para a aba, sem recarregar. Os primeiros passos ocultados podem voltar pela tela Configurações, e quem usa o teclado não perde mais o lugar ao ocultá-los ou ao abrir uma tela de "Mais".
+- 1554585: Página pública de pedido de acesso: ajuste de limites e validação, e mensagem clara quando não dá para receber pedidos no momento.
+- 74b344b: A trilha de auditoria passa a guardar o id da conta em vez do e-mail; a tela de Auditoria continua mostrando o e-mail. Depois da atualização, todos entram de novo uma vez.
+- e9ed336: Aviso de privacidade atualizado (v4): diz quais dados vão ao serviço de e-mail, que ele os guarda nos Estados Unidos e que a base legal dessa transferência está em revisão jurídica. Não pede novo aceite; avise seus pacientes da mudança.
+- 85731f6: O nome, o telefone ou o e-mail digitado na busca de paciente deixa de aparecer no endereço dos pedidos ao sistema, em todas as telas. Na lista de Pacientes, a busca começa a partir da segunda letra.
+- 6a0eeca: A agenda do mês no tablet mostra a semana inteira: a coluna de sábado saía cortada na borda da tela.
+- 38bf0f3: Na pausa de almoço e no horário de cada profissional, a hora agora é digitada e mostrada sempre em 24h (13:30), em qualquer navegador. Hora incompleta ou que não existe não é salva.
+- 151315e: No celular, a busca por paciente da Agenda e a nova consulta cabem na tela mesmo com nomes longos, e a situação da consulta (inclusive Cancelada) fica sempre à vista. Ao registrar um pagamento, a data com ano digitado errado é recusada, e a janela aberta antes da meia-noite grava o dia mostrado. A consulta do dia, na tela Hoje, aparece acima da barra inferior também para o Admin.
+- 5393806: As ações da ficha do paciente seguem a mesma matriz de papéis da API, e a evolução ligada a uma consulta confere se a consulta é do paciente.
+- bb84d1f: A rotação da chave de dados passa a cobrir todos os dados cifrados, inclusive o segundo fator, o e-mail da clínica e o Google Agenda, e o comando confere o banco inteiro antes de liberar a retirada da chave anterior.
+- 7d2a438: Em Contas, quando o convite não sai por e-mail, o aviso só diz que o e-mail está desativado se a clínica não tiver canal de e-mail.
+- 8c9cd84: Ajuste interno no limite diário do e-mail enviado pelo EstomaSysTech: convites e links enviados pela equipe têm vagas próprias.
+
 ## 0.19.1
 
 A 0.19.0 não chegou a ser publicada: o que ela trazia sai nesta versão e está repetido aqui.
