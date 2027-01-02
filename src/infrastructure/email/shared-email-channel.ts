@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   type EmailGateway,
   type EmailKind,
@@ -6,7 +7,10 @@ import {
 } from '@/application/ports/email-gateway';
 import type { Clinic } from '@/domain/clinic/clinic';
 import { SharedRateLimiter } from '@/lib/auth/rate-limit';
+import { logError } from '@/lib/log-error';
 import { logger } from '@/lib/observability/logger';
+import { getDb } from '../persistence/drizzle/db';
+import { DrizzleRateLimitStore } from '../persistence/drizzle/drizzle-rate-limit-store';
 import { ResendEmailGateway } from './resend-email-gateway';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -15,6 +19,8 @@ const DEFAULT_DAILY_LIMIT = 90;
 const DEFAULT_CLINIC_DAILY_LIMIT = 50;
 /** Parte do teto só de convite e senha: um lote de lembretes não a consome. */
 const ACCESS_SHARE = 0.2;
+/** "Esqueci a senha" não exige login: uma conta só não gasta a fatia de acesso das outras. */
+const ACCESS_PER_RECIPIENT = 3;
 const SENDER_NAME_MAX_LENGTH = 60;
 const BARE_ADDRESS = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
@@ -101,10 +107,40 @@ function limiterFor(name: string, max: number): SharedRateLimiter {
   return created;
 }
 
-/** Fatia do teto de cada tipo; as duas somam o teto, e cada uma tem ao menos 1. */
+/** Fatia do teto de cada tipo; as duas somam o teto. Com teto 1, só o acesso envia. */
 function shareOf(limit: number, kind: EmailKind): number {
   const access = Math.max(1, Math.floor(limit * ACCESS_SHARE));
-  return kind === 'access' ? access : Math.max(1, limit - access);
+  return kind === 'access' ? access : limit - access;
+}
+
+interface Quota {
+  name: string;
+  key: string;
+  max: number;
+}
+
+/** O contador guarda o resumo do endereço, não o endereço. */
+const recipientKey = (to: string): string =>
+  createHash('sha256').update(to.trim().toLowerCase()).digest('hex');
+
+/** Devolve a vaga de um envio recusado por outro teto. */
+async function release({ name, key }: Quota): Promise<void> {
+  try {
+    const store = new DrizzleRateLimitStore(await getDb());
+    await store.hit(`${name}:${key}`, DAY_MS, Date.now(), -1);
+  } catch (error) {
+    logError(`Canal compartilhado: falha ao devolver a vaga (${name})`, error);
+  }
+}
+
+/** Ocupa uma vaga em cada teto, na ordem; o primeiro que recusa devolve as anteriores. */
+async function reserve(quotas: Quota[]): Promise<boolean> {
+  for (const [index, { name, key, max }] of quotas.entries()) {
+    if (max > 0 && (await limiterFor(name, max).allow(key))) continue;
+    await Promise.all(quotas.slice(0, index).map(release));
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -126,7 +162,7 @@ class SharedEmailGateway implements EmailGateway {
 
   async send(message: EmailMessage): Promise<void> {
     const kind = message.kind ?? 'notice';
-    if (!(await this.withinQuota(kind))) {
+    if (!(await reserve(this.quotas(kind, message.to)))) {
       throw new SharedEmailQuotaError(this.clinicId, kind);
     }
     await this.gateway.send({
@@ -135,18 +171,29 @@ class SharedEmailGateway implements EmailGateway {
     });
   }
 
-  private async withinQuota(kind: EmailKind): Promise<boolean> {
+  private quotas(kind: EmailKind, to: string): Quota[] {
     const { clinicDailyLimit, dailyLimit } = this.config;
-    return (
-      (await limiterFor(
-        `shared-email-clinic-${kind}`,
-        shareOf(clinicDailyLimit, kind),
-      ).allow(this.clinicId)) &&
-      (await limiterFor(
-        `shared-email-total-${kind}`,
-        shareOf(dailyLimit, kind),
-      ).allow('all'))
-    );
+    const shared = [
+      {
+        name: `shared-email-clinic-${kind}`,
+        key: this.clinicId,
+        max: shareOf(clinicDailyLimit, kind),
+      },
+      {
+        name: `shared-email-total-${kind}`,
+        key: 'all',
+        max: shareOf(dailyLimit, kind),
+      },
+    ];
+    if (kind !== 'access') return shared;
+    return [
+      {
+        name: 'shared-email-recipient',
+        key: recipientKey(to),
+        max: ACCESS_PER_RECIPIENT,
+      },
+      ...shared,
+    ];
   }
 }
 

@@ -55,6 +55,8 @@ DEV-17.
 **Negativas / custos aceitos**
 
 - No teto, a confirmação daquele dia não é reenviada; o operador recebe o alerta de falhas de envio.
+- O mesmo endereço recebe até 3 e-mails de acesso por dia pelo compartilhado. Envio recusado por um teto devolve a
+  vaga dos outros, e pedido de redefinição que não sai mantém o link anterior valendo.
 - A janela do teto são 24 h a partir do primeiro envio, não o dia do calendário.
 - Ligar vale para todas as clínicas sem canal de uma vez, com os pacientes que elas já têm.
 

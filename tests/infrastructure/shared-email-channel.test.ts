@@ -17,6 +17,7 @@ import {
   sharedSender,
 } from '@/infrastructure/email/shared-email-channel';
 import { getDb } from '@/infrastructure/persistence/drizzle/db';
+import { DrizzleRateLimitStore } from '@/infrastructure/persistence/drizzle/drizzle-rate-limit-store';
 import * as schema from '@/infrastructure/persistence/drizzle/schema';
 import { clinicScope, systemScope } from '@/lib/auth/tenant-scope';
 import {
@@ -67,6 +68,8 @@ describe('Feature: canal de e-mail compartilhado', () => {
   beforeEach(async () => {
     await clearEmailChannels();
     await (await getDb()).delete(schema.rateLimitWindows);
+    vi.stubEnv('SHARED_EMAIL_API_KEY', '');
+    vi.stubEnv('SHARED_EMAIL_ADDRESS', '');
     fetchMock = stubProviderFetch();
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -213,6 +216,67 @@ describe('Feature: canal de e-mail compartilhado', () => {
       await b.send(access);
 
       expect(fetchMock).toHaveBeenCalledTimes(5);
+    });
+
+    it('Dado o teto total atingido, Quando a empresa B tenta, Então a vaga dela não é gasta', async () => {
+      turnOn({ total: '5', clinic: '5' });
+      const a = await emailOf(CLINIC_A_ID);
+      const b = await emailOf(CLINIC_B_ID);
+      for (let i = 0; i < 4; i += 1) await a.send(notice);
+      for (let i = 0; i < 6; i += 1) {
+        await expect(b.send(notice)).rejects.toThrow('teto diário');
+      }
+
+      turnOn({ total: '50', clinic: '5' });
+      const later = await emailOf(CLINIC_B_ID);
+      for (let i = 0; i < 4; i += 1) await later.send(notice);
+
+      await expect(later.send(notice)).rejects.toThrow('teto diário');
+      expect(fetchMock).toHaveBeenCalledTimes(8);
+    });
+
+    it.each([{ clinic: '1' }, { total: '1' }])(
+      'Dado teto %j, Quando envia, Então só um acesso sai, e nenhum aviso',
+      async (limits) => {
+        turnOn(limits);
+        const a = await emailOf(CLINIC_A_ID);
+
+        await expect(a.send(notice)).rejects.toThrow('teto diário');
+        await a.send(access);
+        await expect(a.send(access)).rejects.toThrow('teto diário');
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('Dado o mesmo endereço, Quando recebe 3 e-mails de acesso, Então o 4º falha, escrito de outro jeito também, e outra pessoa recebe', async () => {
+      turnOn();
+      const a = await emailOf(CLINIC_A_ID);
+      for (let i = 0; i < 3; i += 1) await a.send(access);
+
+      await expect(
+        a.send({ ...access, to: ' PACIENTE@x.test' }),
+      ).rejects.toThrow('teto diário');
+      await a.send({ ...access, to: 'outra@x.test' });
+
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+      const rows = await (await getDb()).select().from(schema.rateLimitWindows);
+      expect(JSON.stringify(rows)).not.toContain('x.test');
+    });
+
+    it('Dada falha ao devolver a vaga, Quando o teto recusa, Então o erro é o do teto', async () => {
+      turnOn({ total: '1' });
+      const a = await emailOf(CLINIC_A_ID);
+      await a.send(access);
+      const real = DrizzleRateLimitStore.prototype.hit;
+      vi.spyOn(DrizzleRateLimitStore.prototype, 'hit').mockImplementation(
+        function (this: DrizzleRateLimitStore, ...args) {
+          if (args[3] === -1) return Promise.reject(new Error('banco fora'));
+          return real.apply(this, args);
+        },
+      );
+
+      await expect(a.send(access)).rejects.toThrow('teto diário');
     });
 
     it('Dado o teto de acesso atingido, Quando emite um convite, Então devolve o link como não entregue', async () => {
