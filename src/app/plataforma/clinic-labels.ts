@@ -35,6 +35,9 @@ export function emailChannelLabel(channel: PlatformEmailChannelDto): {
   label: string;
   status: string;
 } {
+  if (channel.shared) {
+    return { label: 'E-mail: plataforma', status: 'completed' };
+  }
   if (!channel.configured) {
     return { label: 'E-mail: sem canal', status: 'cancelled' };
   }

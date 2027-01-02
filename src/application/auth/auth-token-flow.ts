@@ -84,8 +84,8 @@ export class IssueAuthToken {
 
   /**
    * Só emite, sem tentar enviar: o link volta para quem o gerou repassar à mão.
-   * Usado no convite do primeiro admin de uma clínica nova (C2, #265), que
-   * ainda não tem canal de e-mail.
+   * Usado no convite do primeiro admin de uma clínica nova (C2, #265) com o
+   * canal compartilhado desligado.
    */
   issue(input: IssueAuthTokenInput): Promise<string> {
     return this.persist(input);

@@ -106,3 +106,20 @@ export function sendInvite(
 ): Promise<AccessLinkResult> {
   return issueAccessLink(services, account, 'invite');
 }
+
+/**
+ * Convite do primeiro admin de uma clínica nova: ela ainda não tem canal
+ * próprio, então sai pelo compartilhado (ADR-125). Desligado, só emite o link,
+ * sem tentar enviar.
+ */
+export async function issueNewClinicInvite(
+  services: InviteServices,
+  account: UserAccount,
+): Promise<AccessLinkResult> {
+  if (await services.email.isEnabled()) return sendInvite(services, account);
+  const inviteUrl = await new IssueAuthToken(
+    services.authTokens,
+    services.email,
+  ).issue({ account, purpose: 'invite', appUrl: appUrlFromEnv() });
+  return { delivered: false, inviteUrl };
+}

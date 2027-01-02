@@ -28,6 +28,14 @@ const PROVIDER_OPTIONS: { value: EmailProvider; label: string }[] = [
 const NO_CHANNEL_MESSAGE =
   'Nenhum canal configurado — e-mails automáticos, convites e redefinições não são enviados por esta clínica.';
 
+const SHARED_CHANNEL_MESSAGE =
+  'Os e-mails desta clínica saem pelo EstomaSysTech, com o nome dela no remetente e um limite por dia. Para usar o seu próprio endereço, configure um canal abaixo.';
+
+const REMOVE_MESSAGE =
+  'Remover o canal de e-mail? A clínica deixa de enviar e-mails automáticos, convites e redefinições.';
+const REMOVE_TO_SHARED_MESSAGE =
+  'Remover o canal de e-mail? Os e-mails da clínica passam a sair pelo EstomaSysTech, com um limite por dia.';
+
 type TestOutcome = Pick<
   EmailChannelDto,
   'lastStatus' | 'lastStatusAt' | 'lastError'
@@ -56,6 +64,7 @@ export function EmailChannelSection() {
 function EmailChannelCard() {
   const { data, error, refresh } = useApiQuery<{
     channel: EmailChannelDto | null;
+    shared?: true;
   }>(ENDPOINT);
 
   return (
@@ -74,6 +83,7 @@ function EmailChannelCard() {
         <EmailChannelForm
           key={`${data.channel?.sender ?? ''}:${data.channel?.secretLast4 ?? ''}`}
           channel={data.channel}
+          shared={data.shared ?? false}
           onChanged={refresh}
         />
       )}
@@ -83,9 +93,12 @@ function EmailChannelCard() {
 
 function EmailChannelForm({
   channel,
+  shared,
   onChanged,
 }: {
   channel: EmailChannelDto | null;
+  /** O compartilhado está ligado: sem canal próprio, a clínica envia por ele (ADR-125). */
+  shared: boolean;
   onChanged: () => void;
 }) {
   const { toast } = useToast();
@@ -132,7 +145,10 @@ function EmailChannelForm({
 
   return (
     <div className="flex flex-col gap-4">
-      {!channel && (
+      {!channel && shared && (
+        <p className="text-sm">{SHARED_CHANNEL_MESSAGE}</p>
+      )}
+      {!channel && !shared && (
         <p className="font-medium text-sm text-warning">{NO_CHANNEL_MESSAGE}</p>
       )}
       {actionError && <ErrorAlert message={actionError} />}
@@ -154,7 +170,7 @@ function EmailChannelForm({
               </Button>
             }
             title="Remover canal de e-mail"
-            description="Remover o canal de e-mail? A clínica deixa de enviar e-mails automáticos, convites e redefinições."
+            description={shared ? REMOVE_TO_SHARED_MESSAGE : REMOVE_MESSAGE}
             confirmLabel="Remover canal"
             variant="danger"
             onConfirm={remove}
