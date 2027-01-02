@@ -103,7 +103,8 @@ UE, adequação recíproca Brasil ↔ UE como base e cláusulas-padrão da ANPD 
 sai cifrado (`age`) para um bucket R2 com jurisdição **UE** ([ADR-040](../adr/040-backup-cifrado-no-coolify-para-o-r2-na-ue.md)). **Pendência jurídica
 (bloqueia cadastrar paciente real):** a conferência da adequação na fonte primária, o mecanismo
 para Resend e Google Agenda (fora da UE) e a revisão jurídica dos cinco textos (aviso, TCLE, imagem, parceiro, direitos do titular; hoje `LEGAL_REVIEW_PENDING`, [ADR-030](../adr/030-textos-lgpd-ligados-sem-revisao-juridica.md)) e a ato da ANPD, na
-[#216](https://github.com/KalleoPinheiro/estomasystech/issues/216).
+[#216](https://github.com/KalleoPinheiro/estomasystech/issues/216). Exceção decidida pelo dono em 2027-01-02: o canal de
+e-mail compartilhado pode ser ligado antes do parecer ([ADR-125](../adr/125-canal-de-email-compartilhado.md), adendo).
 
 Decisões do dono em 2026-10-12 ([#313](https://github.com/KalleoPinheiro/estomasystech/issues/313),
 `.specs/STATE.md` AD-033):

@@ -67,6 +67,30 @@ DEV-17.
 - O Resend também desconta da cota o e-mail **recebido** na conta: não ligar recebimento nela.
 - Ligar vale para todas as clínicas sem canal de uma vez, com os pacientes que elas já têm.
 
+## Adendo (2027-01-02): ligar antes do parecer jurídico
+
+**Decisão do dono, 2027-01-02:** o canal pode ser ligado em produção antes do parecer da DEV-17
+([#376](https://github.com/KalleoPinheiro/estomasystech/issues/376)). Vale só para este canal: as demais condições do
+[ADR-030](./030-textos-lgpd-ligados-sem-revisao-juridica.md) para dado real não mudam.
+
+**O que já se sabia ao decidir** (conferido em 2027-01-02):
+
+- O Resend [guarda os dados nos Estados Unidos](https://resend.com/docs/knowledge-base/downloading-documents); a
+  [região de envio](https://resend.com/docs/dashboard/domains/regions) não muda isso.
+- Ele [não assina as cláusulas-padrão da ANPD](https://resend.com/docs/knowledge-base/downloading-documents). O contrato
+  padrão dele traz as cláusulas da União Europeia; se isso serve ao art. 33 da LGPD é pergunta para o parecer.
+- O canal leva nome e e-mail de paciente nos lembretes, sem procedimento nem motivo (COM-RN-01 e COM-RN-02).
+
+**O que rever quando o parecer sair:**
+
+1. O mecanismo do art. 33 para o Resend. Sem mecanismo aceito: desligar o canal ou trocar de provedor.
+2. A seção 5 do aviso de privacidade, que diz que os prestadores fora da União Europeia só são usados com os mecanismos
+   do art. 33. Hoje isso não está confirmado para o Resend.
+3. O registro de operadores do [ADR-018](./018-transferencia-internacional-ue.md).
+
+**Como desligar:** no Coolify, apagar `SHARED_EMAIL_API_KEY` e dar *Restart* no app. A clínica sem canal próprio volta a
+não enviar, e o convite volta a mostrar o link. O que já foi enviado continua guardado no Resend.
+
 ## Relacionado
 
 - [ADR-018](./018-transferencia-internacional-ue.md) — transferência internacional de dados.
