@@ -1,4 +1,10 @@
 import type { UserRole } from '@/domain/auth/user-role';
+import type { SoloModeDto } from '@/lib/dto';
+import {
+  type StaffMenuItem,
+  soloPending,
+  staffPageLabel,
+} from '@/lib/staff-menu';
 import { STAFF_PAGES, type StaffPage } from '@/lib/staff-pages';
 
 /**
@@ -50,10 +56,12 @@ export function bottomNavFor(role: UserRole | null): readonly BottomNavItem[] {
 
 export interface MoreGroup {
   title: string;
-  pages: readonly StaffPage[];
+  pages: readonly StaffMenuItem[];
 }
 
-const MORE_LAYOUT: readonly { title: string; hrefs: readonly string[] }[] = [
+type MoreLayout = readonly { title: string; hrefs: readonly string[] }[];
+
+const MORE_LAYOUT: MoreLayout = [
   {
     title: 'Atendimento',
     hrefs: [
@@ -77,19 +85,59 @@ const MORE_LAYOUT: readonly { title: string; hrefs: readonly string[] }[] = [
   { title: 'Conta', hrefs: ['/configuracoes', '/minha-conta'] },
 ];
 
+/** A mesma divisão do menu curto de quem atende sozinha (DEV-273). */
+const SOLO_MORE_LAYOUT: MoreLayout = [
+  {
+    title: 'Seu trabalho',
+    hrefs: [
+      '/faturamento',
+      '/repasses',
+      '/procedimentos',
+      '/materiais',
+      '/relatorios',
+    ],
+  },
+  {
+    title: 'De vez em quando',
+    hrefs: [
+      '/triagem',
+      '/parceiros',
+      '/profissionais',
+      '/auditoria',
+      '/pedidos-titular',
+    ],
+  },
+  { title: 'Conta', hrefs: ['/configuracoes', '/minha-conta'] },
+];
+
 /**
  * Grupos da tela "Mais": tudo que o papel pode abrir e que não está na barra
- * inferior dele. Grupo sem item some.
+ * inferior dele. Grupo sem item some. Para quem atende sozinha, o que está
+ * esperando por ela vem primeiro (DEV-273).
  */
 export function moreGroupsFor(
   role: UserRole | null,
   can: (api: string) => boolean,
+  solo?: SoloModeDto | null,
 ): MoreGroup[] {
   const inBar = new Set(bottomNavFor(role).map((item) => item.href));
-  return MORE_LAYOUT.map(({ title, hrefs }) => ({
+  const pending = solo ? soloPending(solo) : [];
+  const raised = new Set<string>(pending.map(({ href }) => href));
+  const layout = solo ? SOLO_MORE_LAYOUT : MORE_LAYOUT;
+  const groups = layout.map(({ title, hrefs }) => ({
     title,
     pages: STAFF_PAGES.filter(
-      (p) => hrefs.includes(p.href) && !inBar.has(p.href) && can(p.api),
-    ),
-  })).filter((group) => group.pages.length > 0);
+      (p) =>
+        hrefs.includes(p.href) &&
+        !inBar.has(p.href) &&
+        !raised.has(p.href) &&
+        can(p.api),
+    ).map((p) => ({
+      href: p.href,
+      label: staffPageLabel(p, Boolean(solo)),
+    })),
+  }));
+  return [{ title: 'Esperando você', pages: pending }, ...groups].filter(
+    (group) => group.pages.length > 0,
+  );
 }

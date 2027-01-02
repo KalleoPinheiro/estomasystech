@@ -1,8 +1,9 @@
-import { Card } from '@still-void/ui/react';
+import { Badge, Card } from '@still-void/ui/react';
 import Link from 'next/link';
 import { LogoutButton } from '@/components/logout-button';
 import { PageHeader } from '@/components/page-header';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { getSoloMode } from '@/lib/server/data/practice';
 import { requireStaffPage } from '@/lib/server/session';
 import { canRoleAccess } from '@/lib/staff-pages';
 import { moreGroupsFor } from '@/lib/staff-shortcuts';
@@ -14,8 +15,13 @@ import { moreGroupsFor } from '@/lib/staff-shortcuts';
  * já sai no HTML, sem chamada de API nem salto de layout depois da hidratação.
  */
 export default async function MorePage() {
-  const { role } = await requireStaffPage({ next: '/mais' });
-  const groups = moreGroupsFor(role, (api) => canRoleAccess(api, role));
+  const session = await requireStaffPage({ next: '/mais' });
+  const { role } = session;
+  const groups = moreGroupsFor(
+    role,
+    (api) => canRoleAccess(api, role),
+    await getSoloMode(session),
+  );
 
   return (
     <div>
@@ -35,9 +41,17 @@ export default async function MorePage() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="flex min-h-12 items-center px-4 font-medium"
+                      className="flex min-h-12 items-center gap-2 px-4 font-medium"
                     >
                       {item.label}
+                      {item.count && (
+                        <Badge
+                          variant="secondary"
+                          aria-label={`${item.count} esperando você`}
+                        >
+                          {item.count}
+                        </Badge>
+                      )}
                     </Link>
                   </li>
                 ))}

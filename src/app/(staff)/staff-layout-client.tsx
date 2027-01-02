@@ -76,7 +76,9 @@ export function SidebarIdentity() {
             >
               {data.account.email}
             </span>
-            <span className="block truncate">{data.account.roleLabel}</span>
+            <span className="block truncate">
+              {data.solo ? 'Conta principal' : data.account.roleLabel}
+            </span>
           </p>
         </div>
       )}
@@ -90,7 +92,7 @@ export function StaffLayoutClient({
   initialVersion,
   initialTriageCount,
 }: StaffLayoutClientProps) {
-  useStaffDocumentTitle();
+  useStaffDocumentTitle(Boolean(initialIdentity?.solo));
   return (
     // defaultOpen=false: o default da lib é `true` (pensado pro rail de
     // desktop, que fica visível independente de `open`) — sem essa prop,

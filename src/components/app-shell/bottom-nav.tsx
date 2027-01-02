@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { TriagePhotoDto } from '@/lib/dto';
 import { useStaffAccess, useStaffIdentity } from '@/lib/staff-access';
-import { bottomNavFor } from '@/lib/staff-shortcuts';
+import { soloPending } from '@/lib/staff-menu';
+import { bottomNavFor, MORE_HREF } from '@/lib/staff-shortcuts';
 import { useApiQuery } from '@/lib/use-api-query';
 
 function isActive(pathname: string, href: string) {
@@ -26,6 +27,21 @@ function TriageCount({ initial }: { initial?: number }) {
   return (
     <Badge variant="secondary" aria-label={`${count} fotos para avaliar`}>
       {count}
+    </Badge>
+  );
+}
+
+/** No menu curto, o que espera por ela fica sob «Mais»: a barra avisa (DEV-273). */
+function MorePending() {
+  const solo = useStaffIdentity()?.identity?.solo;
+  const total = (solo ? soloPending(solo) : []).reduce(
+    (sum, item) => sum + (item.count ?? 0),
+    0,
+  );
+  if (total === 0) return null;
+  return (
+    <Badge variant="secondary" aria-label={`${total} esperando você`}>
+      {total}
     </Badge>
   );
 }
@@ -68,6 +84,7 @@ export function BottomNav({ triageCount }: { triageCount?: number }) {
               >
                 <span className="truncate">{item.label}</span>
                 {item.triageCount && <TriageCount initial={triageCount} />}
+                {item.href === MORE_HREF && <MorePending />}
               </Link>
             </li>
           );

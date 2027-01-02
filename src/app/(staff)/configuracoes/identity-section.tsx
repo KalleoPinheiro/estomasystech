@@ -10,7 +10,7 @@ import {
   DEFAULT_CLINIC_THEME,
 } from '@/domain/clinic/clinic-identity';
 import type { SidebarIdentityDto } from '@/lib/dto';
-import { useStaffAccess } from '@/lib/staff-access';
+import { useStaffAccess, useStaffIdentity } from '@/lib/staff-access';
 import { CLINIC_THEME_EVENT, resolveThemeMode } from '@/lib/theme';
 import { useApiQuery } from '@/lib/use-api-query';
 import { useSavableForm } from '@/lib/use-savable-form';
@@ -74,6 +74,7 @@ function IdentityUnavailable() {
 function IdentityForm({ initial }: { initial: ClinicTheme }) {
   const canEdit = useStaffAccess()('/api/settings/clinic-identity');
   const prefersDark = usePrefersDark();
+  const solo = Boolean(useStaffIdentity()?.identity?.solo);
   const { draft, setDraft, saveError, save } = useSavableForm<ClinicTheme>({
     endpoint: '/api/settings/clinic-identity',
     initialValue: initial,
@@ -91,9 +92,9 @@ function IdentityForm({ initial }: { initial: ClinicTheme }) {
     <Card as="section" className="p-5">
       <h2 className="mb-1 font-semibold text-lg">Identidade visual</h2>
       <p className="mb-4 text-ink-3 text-sm">
-        Cor e tema padrão do sistema para toda a equipe. Cada aparelho pode
-        trocar entre claro e escuro pelo botão do menu; a cor é sempre a da
-        clínica.
+        {solo
+          ? 'Cor e tema padrão do seu sistema. Cada aparelho pode trocar entre claro e escuro pelo botão do menu.'
+          : 'Cor e tema padrão do sistema para toda a equipe. Cada aparelho pode trocar entre claro e escuro pelo botão do menu; a cor é sempre a da clínica.'}
         {!canEdit && ' Só o Admin de Empresa altera.'}
       </p>
       {saveError && <ErrorAlert message={saveError} />}

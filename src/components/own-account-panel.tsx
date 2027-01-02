@@ -13,6 +13,7 @@ import {
 import { SafeForm } from '@/components/safe-form';
 import { MIN_PASSWORD_LENGTH } from '@/domain/auth/password-policy';
 import { apiFetch } from '@/lib/client';
+import { useStaffIdentity } from '@/lib/staff-access';
 import { useApiQuery } from '@/lib/use-api-query';
 
 interface OwnAccount {
@@ -68,12 +69,14 @@ export function OwnAccountPanel() {
 }
 
 function AvatarCard({ account }: { account: OwnAccount }) {
+  const solo = Boolean(useStaffIdentity()?.identity?.solo);
   const [url, setUrl] = useState<string | null | undefined>(undefined);
   return (
     <Card as="section" className="p-5">
       <h2 className="mb-1 font-semibold text-lg">Foto</h2>
       <p className="mb-4 text-ink-3 text-sm">
-        Aparece para a equipe da clínica. Sem foto, mostramos as suas iniciais.
+        {solo ? 'Aparece no seu menu.' : 'Aparece para a equipe da clínica.'}{' '}
+        Sem foto, mostramos as suas iniciais.
       </p>
       <IdentityImageField
         kind="avatar"
@@ -194,6 +197,8 @@ function MfaCard({
   onChanged: () => void;
 }) {
   const { policy, enrolled } = account.mfa;
+  // Quem atende sozinha é a própria administradora: o pedido vai ao suporte.
+  const solo = Boolean(useStaffIdentity()?.identity?.solo);
   return (
     <Card>
       <div className="p-4">
@@ -207,8 +212,10 @@ function MfaCard({
         ) : enrolled ? (
           <>
             <p className="mt-1 text-ink-3 text-sm">
-              Ativo. Se perder o celular, entre com um código de recuperação ou
-              peça ao administrador da clínica para redefinir o segundo fator.
+              Ativo. Se perder o celular, entre com um código de recuperação ou{' '}
+              {solo
+                ? 'fale com o suporte do EstomaSysTech.'
+                : 'peça ao administrador da clínica para redefinir o segundo fator.'}
             </p>
             <DisableOwnMfa role={account.role} onDone={onChanged} />
           </>
