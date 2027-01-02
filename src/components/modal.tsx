@@ -38,6 +38,10 @@ interface ModalProps {
  * Esse botão fica em `position: absolute` no canto superior direito, fora do
  * fluxo: o cabeçalho reserva a faixa dele à direita para um título longo
  * quebrar a linha em vez de passar por baixo do X (#1092).
+ *
+ * `grid-cols-1` (coluna `minmax(0, 1fr)`): o `DialogContent` é um grid, e a
+ * coluna automática crescia até o maior texto sem quebra, com a janela mais
+ * larga que o celular (DEV-275).
  */
 export function Modal({ title, onClose, children }: ModalProps) {
   const [previouslyFocused] = useState<HTMLElement | null>(() =>
@@ -64,7 +68,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
       <DialogContent
         aria-modal="true"
         closeLabel="Fechar"
-        className="max-h-[90vh] overflow-y-auto shadow-none"
+        className="max-h-[90vh] grid-cols-1 overflow-y-auto shadow-none"
       >
         {/* `pr-8` reserva a faixa do botão Fechar, que o pacote posiciona em
             absoluto no canto (#1092); o título quebra a linha antes dele. */}

@@ -79,7 +79,13 @@ function SelectedPatient({
       <span data-patient-picker-selected className="min-w-0 truncate">
         {knownName ?? data?.fullName ?? 'Paciente selecionado'}
       </span>
-      <Button type="button" size="sm" variant="link" onClick={onClear}>
+      <Button
+        type="button"
+        size="sm"
+        variant="link"
+        className="shrink-0"
+        onClick={onClear}
+      >
         Trocar
       </Button>
     </div>
@@ -126,7 +132,7 @@ function SearchResults({
           <Button
             type="button"
             variant="ghost"
-            className="w-full justify-start text-left"
+            className="wrap-anywhere h-auto w-full justify-start whitespace-normal py-2 text-left"
             onClick={() => onPick(patient)}
           >
             {patient.fullName}

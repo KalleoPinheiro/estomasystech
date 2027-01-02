@@ -7,6 +7,7 @@ import {
 import { PayInvoice } from '@/application/billing/pay-invoice';
 import { type Invoice, PAYMENT_METHODS } from '@/domain/billing/invoice';
 import type { InvoiceRepository } from '@/domain/billing/invoice-repository';
+import { isPaymentDateTooOld } from '@/domain/billing/payment-date';
 import { ValidationError } from '@/domain/shared/errors';
 
 /** Pagador distinto do paciente (#326): nome e CPF juntos, ou nenhum dos dois. */
@@ -72,6 +73,11 @@ function toPaidAt(paidAt: string | undefined): Date | undefined {
   const date = new Date(paidAt);
   if (date > new Date()) {
     throw new ValidationError('A data do pagamento não pode ser futura');
+  }
+  if (isPaymentDateTooOld(date)) {
+    throw new ValidationError(
+      'A data do pagamento deve ser a partir de 01/01/2000',
+    );
   }
   return date;
 }

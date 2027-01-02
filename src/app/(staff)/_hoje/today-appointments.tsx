@@ -18,11 +18,18 @@ function DayHighlights({ today }: { today: AppointmentDto[] }) {
   const next = nextAppointment(today, new Date());
   const counts = dayCounts(today);
 
+  // Rótulo e contagem na mesma linha: no celular, cada linha a menos aqui tira a
+  // 1ª consulta de baixo da barra inferior (DEV-275).
   return (
-    <div data-day-highlights className="mb-3 border-border border-b pb-3">
+    <div data-day-highlights className="mb-1 border-border border-b pb-2">
+      <div className="flex flex-wrap justify-between gap-x-3 text-ink-3 text-xs">
+        {next && <p>Próximo atendimento</p>}
+        <p data-day-counts>
+          {`${counts.completed} de ${counts.total} concluídas`}
+        </p>
+      </div>
       {next && (
         <div data-next-appointment>
-          <p className="text-ink-3 text-xs">Próximo atendimento</p>
           <p className="font-semibold">
             <Link
               href={`/pacientes/${next.patientId}`}
@@ -34,9 +41,6 @@ function DayHighlights({ today }: { today: AppointmentDto[] }) {
           <p className="text-ink-2 text-sm">{`Procedimento: ${next.procedure}`}</p>
         </div>
       )}
-      <p className="mt-2 text-ink-3 text-sm" data-day-counts>
-        {`${counts.completed} de ${counts.total} concluídas`}
-      </p>
     </div>
   );
 }
