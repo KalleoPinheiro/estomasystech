@@ -8,6 +8,7 @@ import type { Fluxo } from './tipos';
 export const FLUXOS = {
   'agenda-e-celular': () => import('./agenda-e-celular'),
   'busca-e-data-do-pagamento': () => import('./busca-e-data-do-pagamento'),
+  'busca-de-paciente': () => import('./busca-de-paciente'),
   'cadastro-de-paciente': () => import('./cadastro-de-paciente'),
   'ajustes-de-quem-atende-sozinha': () =>
     import('./ajustes-de-quem-atende-sozinha'),

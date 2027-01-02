@@ -125,7 +125,10 @@ function buildRouter({
     if (url.startsWith('/api/partners')) {
       return jsonResponse(partners);
     }
-    if (url.startsWith('/api/patients') && method === 'GET') {
+    if (
+      url === '/api/patients/search' ||
+      (url.startsWith('/api/patients') && method === 'GET')
+    ) {
       return jsonResponse(patients);
     }
     return jsonResponse(null, false);
@@ -218,8 +221,10 @@ describe('Feature: PatientsPage', () => {
 
       await waitFor(() => {
         expect(
-          fetchMock.mock.calls.some(([url]) =>
-            String(url).includes('search=Zzz'),
+          fetchMock.mock.calls.some(
+            ([url, init]) =>
+              url === '/api/patients/search' &&
+              String(init?.body).includes('"search":"Zzz"'),
           ),
         ).toBe(true);
       });
@@ -230,7 +235,7 @@ describe('Feature: PatientsPage', () => {
   });
 
   describe('Cenário: busca', () => {
-    it('Dado texto digitado na busca, Quando o debounce expira, Então refaz a busca com o parâmetro search', async () => {
+    it('Dado texto digitado na busca, Quando o debounce expira, Então refaz a busca com o termo no corpo', async () => {
       const fetchMock = mockFetch(buildRouter({ patients: [patientFixture] }));
 
       await renderPatientsPage();
@@ -245,8 +250,10 @@ describe('Feature: PatientsPage', () => {
 
       await waitFor(() => {
         expect(
-          fetchMock.mock.calls.some(([url]) =>
-            String(url).includes('search=Maria'),
+          fetchMock.mock.calls.some(
+            ([url, init]) =>
+              url === '/api/patients/search' &&
+              String(init?.body).includes('"search":"Maria"'),
           ),
         ).toBe(true);
       });
@@ -257,8 +264,7 @@ describe('Feature: PatientsPage', () => {
         buildRouter({
           patients: [patientFixture],
           extra: ({ url, init }) => {
-            const method = init?.method ?? 'GET';
-            if (url.startsWith('/api/patients') && method === 'GET') {
+            if (url === '/api/patients/search' && init?.method === 'POST') {
               // A montagem não busca (a 1ª página veio do servidor); a busca
               // nunca resolve — só precisamos observar o estado "em voo".
               return { ok: true, json: () => new Promise<never>(() => {}) };

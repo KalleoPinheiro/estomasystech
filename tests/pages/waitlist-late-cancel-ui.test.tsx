@@ -417,7 +417,11 @@ describe('Feature: Lista de espera na agenda', () => {
         path: '/api/options/procedures',
         respond: () => ok([{ id: 'proc-1', name: 'Curativo', active: true }]),
       },
-      { path: '/api/patients', respond: () => ok(patients) },
+      {
+        method: 'POST',
+        path: '/api/patients/search',
+        respond: () => ok(patients),
+      },
     ]);
     renderWithToast(
       <WaitlistPanel
@@ -461,7 +465,9 @@ describe('Feature: Lista de espera na agenda', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(
-      JSON.parse(calls.filter((c) => c.method === 'POST')[1].body ?? '{}'),
+      JSON.parse(
+        calls.filter((c) => c.url === '/api/waitlist')[1].body ?? '{}',
+      ),
     ).toEqual({
       patientId: 'pat-1',
       procedureId: 'proc-1',

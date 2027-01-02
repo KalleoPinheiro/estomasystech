@@ -36,6 +36,11 @@ import { consumeSignatureReturn } from './signature-return';
 /** URL da lista sem busca: a 1ª página que o servidor já leu corresponde a ela. */
 const LIST_URL = '/api/patients';
 
+/** Busca digitada: o termo vai no corpo, nunca na URL (PRO-RN-32). */
+const SEARCH_URL = '/api/patients/search';
+
+const MIN_SEARCH_LENGTH = 2;
+
 const SEARCH_DEBOUNCE_MS = 300;
 
 interface PatientsTableProps {
@@ -246,12 +251,15 @@ export function PatientsClient({ initialPage, partners }: PatientsClientProps) {
 
   useEffect(() => {
     const handle = setTimeout(
-      () => setDebouncedSearch(search),
+      () => setDebouncedSearch(search.trim()),
       SEARCH_DEBOUNCE_MS,
     );
     return () => clearTimeout(handle);
   }, [search]);
 
+  // Uma letra só ainda não é busca: a lista segue inteira, como no seletor.
+  const searchTerm =
+    debouncedSearch.length < MIN_SEARCH_LENGTH ? undefined : debouncedSearch;
   const {
     items: patients,
     hasMore,
@@ -260,13 +268,14 @@ export function PatientsClient({ initialPage, partners }: PatientsClientProps) {
     refresh,
     loadMore,
   } = useCursorPagedQuery<PatientDto>(
-    `${LIST_URL}${debouncedSearch ? `?search=${encodeURIComponent(debouncedSearch)}` : ''}`,
+    searchTerm ? SEARCH_URL : LIST_URL,
     PAGE_SIZE,
     initialPage && { baseUrl: LIST_URL, ...initialPage },
+    searchTerm,
   );
   const error = actionError ?? loadError;
-  const emptyMessage = debouncedSearch
-    ? `Nenhum paciente encontrado para "${debouncedSearch}".`
+  const emptyMessage = searchTerm
+    ? `Nenhum paciente encontrado para "${searchTerm}".`
     : 'Nenhum paciente cadastrado.';
 
   const handleSubmit = async (values: PatientFormValues) => {
