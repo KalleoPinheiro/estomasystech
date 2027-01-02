@@ -1,6 +1,6 @@
 ## O que muda
 
-<!-- Uma ou duas frases; linke a task (`Fixes DEV-N`), a issue espelho (`Refs #N`) e o roadmap (`RM-NN`) quando houver. -->
+<!-- Uma ou duas frases; linke a task (`Fixes #N`, ou `Refs #N` se a entrega é parcial) e o roadmap (`RM-NN`) quando houver. -->
 
 ## Como validar
 
