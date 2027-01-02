@@ -51,6 +51,7 @@ export class ResendEmailGateway implements EmailGateway {
         to: [message.to],
         subject: message.subject,
         text: withPrivacyFooter(message.text),
+        ...(message.replyTo ? { reply_to: message.replyTo } : {}),
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -85,7 +86,8 @@ export const EMAIL_PROVIDER_GATEWAYS: Record<
 /**
  * Canal da **plataforma** (ADR-011): só as contas sem clínica (super admin)
  * usam, e é opcional — sem `RESEND_API_KEY`/`EMAIL_FROM` o gateway é o nulo,
- * também em produção. Nenhum e-mail de clínica sai por aqui.
+ * também em produção. Nenhum e-mail de clínica sai por aqui: o da clínica sem
+ * canal próprio usa `sharedEmailGateway` (ADR-125), com outra credencial.
  */
 export function platformEmailGateway(): EmailGateway {
   const config = resendConfigFromEnv();

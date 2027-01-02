@@ -3,7 +3,7 @@ title: "Integração: Resend (e-mail transacional)"
 status: living
 audience: [dev, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2026-10-10
+last_reviewed: 2027-01-02
 ---
 
 # Resend (e-mail transacional)
@@ -31,10 +31,12 @@ ela o bootstrap devolve o link de convite em `inviteUrl`. Domínio: [acesso](../
 | --- | --- | --- | --- |
 | chave da clínica | por clínica, opcional | a clínica cria a conta no Resend e verifica o domínio dela | `re_…`, gravada cifrada em `clinic_channels` ([ADR-011](../../adr/011-canal-de-comunicacao-por-clinica.md)) |
 | `RESEND_API_KEY` | opcional | painel Resend da plataforma → API Keys | `re_…` — só contas sem clínica (Super Admin) |
+| `SHARED_EMAIL_API_KEY` | opcional | painel Resend da plataforma, chave só de envio | `re_…` — clínicas sem canal próprio ([ADR-125](../../adr/125-canal-de-email-compartilhado.md)) |
+| `SHARED_EMAIL_ADDRESS` | com `SHARED_EMAIL_API_KEY` | domínio verificado no Resend | só o endereço, sem nome |
 | `EMAIL_FROM` | com `RESEND_API_KEY` | domínio verificado no Resend | `"EstomaSysTech <nao-responda@suaclinica.com>"` |
 
 Qual chave sai: o e-mail de uma clínica sai **só** pela chave dela (`clinic_channels`, lida no primeiro
-envio do request); sem canal, não sai. O escopo de sistema usa `RESEND_API_KEY`/`EMAIL_FROM`.
+envio do request); sem canal, sai pelo compartilhado (`SHARED_EMAIL_*`), se ligado, ou não sai. O escopo de sistema usa `RESEND_API_KEY`/`EMAIL_FROM`.
 Desde a C2 ([#265](https://github.com/KalleoPinheiro/estomasystech/issues/265)), o job de lembretes e o
 "esqueci a senha" também saem pelo canal da clínica de cada envio.
 
@@ -60,7 +62,8 @@ Timeout de 10 s. Qualquer status fora de `2xx` vira erro com os primeiros 300 ca
 
 | Situação | Comportamento | Visível para |
 | --- | --- | --- |
-| clínica sem canal | gateway nulo: nada sai, nem pela chave da plataforma | quem chamou (`delivered: false`) |
+| clínica sem canal, compartilhado desligado | gateway nulo: nada sai, nem pela chave da plataforma | quem chamou (`delivered: false`) |
+| teto diário do compartilhado atingido | `SharedEmailQuotaError` antes de chamar o Resend | quem chamou (link no convite; `failed` no cron) e o alerta de falhas de envio |
 | chave da clínica não decifra (chave de dados trocada sem `_PREVIOUS`) | gateway nulo e `logError` com o id da clínica, sem a chave | log do servidor |
 | sem `RESEND_API_KEY` em produção | canal da plataforma desativado; o app sobe | — |
 | sem credenciais fora de produção | `NullEmailGateway`: loga destinatário mascarado (`fu***@x.com`) e assunto; do corpo, só o link `/definir-senha` — nunca o texto (CWE-532). Com `NODE_ENV=production` nem o link sai | log do servidor |

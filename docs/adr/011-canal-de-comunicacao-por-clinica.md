@@ -11,6 +11,7 @@ last_reviewed: 2026-10-10
 - **Data:** 2026-10-10
 - **Status:** aceito (decisão do dono do produto na discovery [`.design/canal-por-clinica.md`](../../.design/canal-por-clinica.md); issue [#264](https://github.com/KalleoPinheiro/vitta-flow/issues/264))
 - **Domínios afetados:** comunicação, acesso
+- **Emendado por:** [ADR-125](./125-canal-de-email-compartilhado.md) — a clínica sem canal pode enviar pela conta da plataforma, com teto
 - **Emenda:** [ADR-004](./004-remocao-google-oauth-autenticacao.md) — o provedor de e-mail transacional deixa de ser obrigatório em produção
 
 ## Contexto

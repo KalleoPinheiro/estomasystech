@@ -2119,9 +2119,9 @@ export const commissionPayoutItems = pgTable(
 );
 
 /**
- * Janelas de rate limit compartilhadas entre réplicas (issue #77) — só para
- * os endpoints de autenticação. Tabela de sistema, sem `clinic_id`: a chave é
- * `<limite>:<ip>`, anterior a qualquer sessão.
+ * Janelas de rate limit compartilhadas entre réplicas (issue #77): limites
+ * por IP ou por clínica e o teto diário do canal de e-mail compartilhado
+ * (ADR-125). Tabela de sistema, sem `clinic_id`: a chave é `<limite>:<sujeito>`.
  */
 export const rateLimitWindows = pgTable(
   'rate_limit_windows',
@@ -2138,8 +2138,8 @@ export const rateLimitWindows = pgTable(
 
 /**
  * Canal de comunicação de uma clínica (C1, ADR-011): a credencial com que os
- * e-mails dela saem. Sem linha, a clínica não envia — nunca cai na conta da
- * plataforma. A chave fica cifrada com a chave de dados (ADR-006) e nunca
+ * e-mails dela saem. Sem linha, vale o canal compartilhado, se ligado (ADR-125);
+ * senão, a clínica não envia. A chave fica cifrada com a chave de dados (ADR-006) e nunca
  * volta por API; `secret_last4` é o que a tela mostra.
  */
 export const clinicChannels = pgTable(

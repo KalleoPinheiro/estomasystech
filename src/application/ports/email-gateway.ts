@@ -1,12 +1,22 @@
 import { logger } from '@/lib/observability/logger';
 import { maskEmail } from '@/lib/redact';
 
+/**
+ * `access` = convite e redefinição de senha; `notice` = o resto. Só o canal
+ * compartilhado distingue: cada tipo tem a própria fatia do teto (ADR-125).
+ */
+export type EmailKind = 'access' | 'notice';
+
 export interface EmailMessage {
   /** Destinatário único — convite e reset são sempre 1:1 com uma conta. */
   to: string;
   subject: string;
   /** Corpo em texto puro; o link é a única informação essencial. */
   text: string;
+  /** Ausente = `notice`. */
+  kind?: EmailKind;
+  /** Para onde vai a resposta; ausente = o próprio remetente. */
+  replyTo?: string;
 }
 
 export interface EmailGateway {

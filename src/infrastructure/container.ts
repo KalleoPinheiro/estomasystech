@@ -90,6 +90,7 @@ import {
   EMAIL_PROVIDER_GATEWAYS,
   platformEmailGateway,
 } from './email/resend-email-gateway';
+import { sharedEmailGateway } from './email/shared-email-channel';
 import { SharpImageProcessor } from './images/sharp-image-processor';
 import { scopeDbToClinic } from './persistence/drizzle/clinic-scoped-pool';
 import type { AppDb } from './persistence/drizzle/db';
@@ -382,12 +383,13 @@ function calendarGatewayFor(
 
 /**
  * Canal de e-mail da clínica, lido do banco no primeiro uso (ADR-011). Sem
- * canal — ou com a chave que não decifra — a clínica não envia: o gateway é o
- * nulo, nunca o da plataforma. Sem cache entre requests: cada escopo resolve a
+ * canal, vale o compartilhado, desligado por padrão (ADR-125). Canal próprio
+ * com a chave que não decifra desativa o envio: nunca troca de conta sozinho. Sem cache entre requests: cada escopo resolve a
  * própria credencial (a reincidência da issue #74 fica impossível).
  */
 async function clinicEmailGateway(
   channels: ClinicChannelRepository,
+  clinics: ClinicRepository,
   clinicId: string,
 ): Promise<EmailGateway> {
   let channel: Awaited<ReturnType<ClinicChannelRepository['find']>>;
@@ -402,7 +404,7 @@ async function clinicEmailGateway(
     return new NullEmailGateway();
   }
   if (!channel) {
-    return new NullEmailGateway();
+    return sharedEmailGateway(clinicId, () => clinics.findById(clinicId));
   }
   return EMAIL_PROVIDER_GATEWAYS[channel.provider]({
     apiKey: channel.apiKey,
@@ -412,12 +414,15 @@ async function clinicEmailGateway(
 
 function emailGatewayFor(
   channels: ClinicChannelRepository,
+  clinics: ClinicRepository,
   clinicId: string | null,
 ): EmailGateway {
   if (clinicId === null) {
     return platformEmailGateway();
   }
-  return new LazyEmailGateway(() => clinicEmailGateway(channels, clinicId));
+  return new LazyEmailGateway(() =>
+    clinicEmailGateway(channels, clinics, clinicId),
+  );
 }
 
 /**
@@ -512,8 +517,9 @@ export async function getRepositories(tenant: TenantScope): Promise<Services> {
     tenant.clinicId,
     cipher,
   );
+  const clinics = new DrizzleClinicRepository(db, cipher, currentBlindIndex);
   return {
-    clinics: new DrizzleClinicRepository(db, cipher, currentBlindIndex),
+    clinics,
     patients: new DrizzlePatientRepository(
       db,
       tenant.clinicId,
@@ -599,7 +605,7 @@ export async function getRepositories(tenant: TenantScope): Promise<Services> {
     jobRuns: new DrizzleJobRunRepository(db),
     calendar: calendarGatewayFor(db, tenant.clinicId),
     clinicChannels,
-    email: emailGatewayFor(clinicChannels, tenant.clinicId),
+    email: emailGatewayFor(clinicChannels, clinics, tenant.clinicId),
     transactions: new DrizzleTransactionManager(
       rawDb,
       tenant.clinicId,

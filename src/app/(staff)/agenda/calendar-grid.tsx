@@ -165,7 +165,8 @@ function CalendarDesktop(props: {
     <>
       <PendingClosureNote />
       <div className="overflow-x-auto">
-        <Card className="min-w-[840px] overflow-hidden">
+        {/* 700 px cabem em 768 e em 1024 com o menu: com mais, o sábado saía cortado. */}
+        <Card className="min-w-[700px] overflow-hidden">
           <div className="grid grid-cols-7 border-border border-b bg-bg">
             {WEEKDAY_LABELS.map((label) => (
               <div

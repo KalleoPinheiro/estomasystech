@@ -91,27 +91,40 @@ export class IssueAuthToken {
     return this.persist(input);
   }
 
-  /** Devolve o link gerado — o chamador decide se ele pode ser exposto. */
+  /**
+   * Envia e só então grava: se o envio falha, o link anterior continua valendo.
+   * "Esqueci a senha" não exige login, então um pedido recusado não pode matar
+   * o link que a pessoa já recebeu. Devolve o link gerado.
+   */
   async execute(input: IssueAuthTokenInput): Promise<string> {
-    const inviteUrl = await this.persist(input);
-    await this.deliver(input, inviteUrl);
-    return inviteUrl;
+    const { link, save } = this.prepare(input);
+    await this.deliver(input, link);
+    await save();
+    return link;
   }
 
   /** Invalida os anteriores do mesmo propósito, persiste o novo e devolve o link. */
   private async persist(input: IssueAuthTokenInput): Promise<string> {
+    const { link, save } = this.prepare(input);
+    await save();
+    return link;
+  }
+
+  /** O link e a gravação dele, que fica para quem chama. */
+  private prepare(input: IssueAuthTokenInput) {
     const nowMs = input.nowMs ?? Date.now();
     const { token, secret } = AuthToken.issue({
       accountId: input.account.id,
       purpose: input.purpose,
       nowMs,
     });
-    // Invalidar os irmãos e inserir o novo token numa única unidade atômica
-    // (issue #50) — duas emissões concorrentes não deixam dois links válidos.
-    await this.tokens.replaceUnused(token, new Date(nowMs));
-
     const base = input.appUrl.replace(/\/$/, '');
-    return `${base}/definir-senha?token=${secret}`;
+    return {
+      link: `${base}/definir-senha?token=${secret}`,
+      // Invalidar os irmãos e inserir o novo token numa única unidade atômica
+      // (issue #50) — duas emissões concorrentes não deixam dois links válidos.
+      save: () => this.tokens.replaceUnused(token, new Date(nowMs)),
+    };
   }
 
   private async deliver(
@@ -120,6 +133,7 @@ export class IssueAuthToken {
   ): Promise<void> {
     try {
       await this.email.send({
+        kind: 'access',
         to: input.account.email,
         subject: SUBJECT_BY_PURPOSE[input.purpose],
         text: `${INTRO_BY_PURPOSE[input.purpose]}\n\n${link}\n\n${VALIDITY_BY_PURPOSE[input.purpose]}`,
