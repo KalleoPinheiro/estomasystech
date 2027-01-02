@@ -1,6 +1,7 @@
 import { Button, CardSkeleton } from '@still-void/ui/react';
 import { Suspense } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { isPhoneRequest } from '@/lib/server/phone-request';
 import { requireStaffPage } from '@/lib/server/session';
 import { AgendaData } from './agenda-data';
 import { parseAgendaQuery } from './agenda-range';
@@ -21,7 +22,10 @@ export default async function AgendaPage({
   searchParams: Promise<AgendaSearchParams>;
 }) {
   const session = await requireStaffPage({ next: '/agenda' });
-  const { query, entry } = parseAgendaQuery(await searchParams);
+  const { query, entry } = parseAgendaQuery(
+    await searchParams,
+    await isPhoneRequest(),
+  );
 
   return (
     <Suspense fallback={<AgendaSkeleton />}>

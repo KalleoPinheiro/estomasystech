@@ -17,8 +17,8 @@ import { dayKey } from './calendar-days';
 
 export type AgendaView = 'month' | 'week' | 'day';
 
-const VIEW_PARAM: Record<AgendaView, string | null> = {
-  month: null,
+const VIEW_PARAM: Record<AgendaView, string> = {
+  month: 'mes',
   week: 'semana',
   day: 'dia',
 };
@@ -159,6 +159,8 @@ export interface AgendaQuery {
   statuses: readonly AppointmentStatus[];
   /** Filtro por profissional; `''` = todos. */
   professionalId: string;
+  /** Pedido de celular: sem visão na URL, o padrão é o Dia (AGE-RN-35). */
+  phone?: true;
 }
 
 /** O que a URL leva além do estado: recall de 1 clique e link do Google Agenda. */
@@ -177,23 +179,30 @@ type SearchParams = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
-/** Visão pedida na URL; valor ausente ou desconhecido cai no mês (padrão). */
-function parseView(value: string | undefined): AgendaView {
-  return (
-    (Object.keys(VIEW_PARAM) as AgendaView[]).find(
-      (view) => VIEW_PARAM[view] !== null && VIEW_PARAM[view] === value,
-    ) ?? 'month'
+/**
+ * Visão pedida na URL; valor ausente ou desconhecido cai no padrão: o mês, ou o
+ * Dia no celular (AGE-RN-35). Link só com `dia` nasceu no mês do computador e
+ * segue abrindo o mês.
+ */
+function parseView(params: SearchParams, phone: boolean): AgendaView {
+  const value = first(params.visao);
+  const asked = (Object.keys(VIEW_PARAM) as AgendaView[]).find(
+    (view) => VIEW_PARAM[view] === value,
   );
+  return asked ?? (phone && !first(params.dia) ? 'day' : 'month');
 }
 
 /**
- * Lê `?visao=semana|dia`, `?dia=AAAA-MM-DD`, `?status=` e `?profissional=`
+ * Lê `?visao=mes|semana|dia`, `?dia=AAAA-MM-DD`, `?status=` e `?profissional=`
  * (#551, AGE-FLT-04): link compartilhado e recarregar mantêm o recorte, e a URL
  * é a única fonte da seleção. Valor inválido cai no padrão sem erro. O link do
  * Google Agenda (`?consulta=<id>&em=<início ISO>`, #217) abre o mês da consulta
  * quando a URL não traz `dia`; `em` inválido é ignorado.
  */
-export function parseAgendaQuery(params: SearchParams): {
+export function parseAgendaQuery(
+  params: SearchParams,
+  phone = false,
+): {
   query: AgendaQuery;
   entry: AgendaEntry;
 } {
@@ -208,10 +217,11 @@ export function parseAgendaQuery(params: SearchParams): {
     clinicDayCell(consultation ? new Date(consultation.startsAt) : new Date());
   return {
     query: {
-      view: parseView(first(params.visao)),
+      view: parseView(params, phone),
       anchor: dayKey(anchor),
       statuses: parseStatusFilter(first(params.status) ?? null),
       professionalId: first(params.profissional) ?? '',
+      ...(phone ? { phone: true as const } : {}),
     },
     entry: {
       consultation,
@@ -242,13 +252,13 @@ function isDefaultAnchor(view: AgendaView, anchor: Date): boolean {
 /**
  * Link da agenda para `query`. O padrão deixa a URL limpa: mês sem `visao`,
  * período de hoje sem `dia`, status padrão sem `status`, todos os profissionais
- * sem `profissional`. Recall e link do Google não são levados adiante.
+ * sem `profissional`. No celular a visão vai sempre na URL, porque lá o padrão é
+ * outro. Recall e link do Google não são levados adiante.
  */
 export function agendaHref(query: AgendaQuery): string {
   const params = new URLSearchParams();
-  const view = VIEW_PARAM[query.view];
-  if (view) {
-    params.set('visao', view);
+  if (query.phone || query.view !== 'month') {
+    params.set('visao', VIEW_PARAM[query.view]);
   }
   const anchor = parseDayKey(query.anchor);
   if (anchor && !isDefaultAnchor(query.view, anchor)) {
