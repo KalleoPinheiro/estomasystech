@@ -241,6 +241,7 @@ Auditoria é **entrada** de planejamento, nunca pedido de trabalho por si só.
 | [`agents/domain.md`](agents/domain.md) | glossário e ADRs |
 | [`agents/planning.md`](agents/planning.md) | onde vive cada tipo de plano; os dois logs de decisão |
 | [`agents/processo.md`](agents/processo.md) | regras de trabalho de qualquer agente (prova, página de decisão, revisão com refutação, eventos, fast-check) e o ciclo de uma task no GitHub Projects |
+| [`agents/memoria-github-projects.md`](agents/memoria-github-projects.md) | bloco pronto para qualquer LLM atualizar a própria memória: a fila saiu do Linear para o GitHub Projects |
 | [`agents/issue-tracker.md`](agents/issue-tracker.md) | tasks em issues do GitHub, com a fila no GitHub Projects |
 | [`agents/triage-labels.md`](agents/triage-labels.md) | labels de triagem |
 | [`agents/fix-audit-issues.md`](agents/fix-audit-issues.md) | pipeline de correção de achados |

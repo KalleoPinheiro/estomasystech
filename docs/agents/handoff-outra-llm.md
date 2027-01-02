@@ -42,7 +42,7 @@ o fluxo antigo, com release aberta, vagas e handoff por issue. **Não siga.** Va
 | `main` | Liberada. Nada na `main` fora da produção. |
 | Em andamento (Agente A) | Automação da verificação de integridade pré-release (scripts de produção e workflow). Domínio reservado: release/infra. |
 | Última migração | `drizzle/0106_catalogo-versao.sql`. A próxima livre é `0107`, a reservar (ver § 4). |
-| Pós-release da v0.16.0 | Mover as EST para "Em produção" (a integração fecha #1090 e #1092; feche à mão se ficarem abertas). |
+| Pós-release da v0.16.0 | Fechar #1090 e #1092 se ainda estiverem abertas e só então mover as tasks para "Em produção" no quadro. |
 
 ## 3. Fluxo de entrega (ADR-109) em uma tela
 

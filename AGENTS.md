@@ -137,7 +137,7 @@ Leia **uma** linha. Desça para a terceira coluna só se a segunda não bastar.
 ## Agent skills
 
 [Issues](docs/agents/issue-tracker.md) · [triagem e labels](docs/agents/triage-labels.md) · [glossário e ADRs](docs/agents/domain.md) ·
-[planejamento](docs/agents/planning.md) · [processo e tasks](docs/agents/processo.md) · [corrigir achados de auditoria](docs/agents/fix-audit-issues.md)
+[planejamento](docs/agents/planning.md) · [processo e tasks](docs/agents/processo.md) · [atualizar a sua memória: Linear → GitHub Projects](docs/agents/memoria-github-projects.md) · [corrigir achados de auditoria](docs/agents/fix-audit-issues.md)
 
 <!-- BEGIN:nextjs-agent-rules -->
 

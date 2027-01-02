@@ -256,6 +256,6 @@ reporta PASS em `.specs/features/<fase>/validation.md`.
 | Sub-tarefas | sub-issues da épica no GitHub — nunca linhas novas aqui |
 | Campos do GitHub Project | `Horizon` (Now/Next/Later/Entregue), `Status` (os 5 valores acima), `Quarter`, `Domain` (os 9 de [`domains/`](./domains/)) |
 | Mudança de status | no PR que muda o estado: edita a linha aqui **e** o campo no Project |
-| Jira / Linear | mesmo contrato: `RM-NN` no título do epic; o link do epic vai na coluna `issue` |
+| Jira ou outra ferramenta externa | mesmo contrato: `RM-NN` no título do epic; o link do epic vai na coluna `issue` |
 | Notion | só leitura (embed do Project); nunca fonte |
 | Novo id | próximo número livre; ids não são reaproveitados, item abandonado vira `descartado` |
