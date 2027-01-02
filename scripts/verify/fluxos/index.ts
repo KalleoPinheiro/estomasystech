@@ -20,6 +20,7 @@ export const FLUXOS = {
   'email-pela-plataforma': () => import('./email-pela-plataforma'),
   'evolucao-da-consulta': () => import('./evolucao-da-consulta'),
   'ficha-do-paciente': () => import('./ficha-do-paciente'),
+  'hora-24h-configuracoes': () => import('./hora-24h-configuracoes'),
   'ligar-cadastro-profissional': () => import('./ligar-cadastro-profissional'),
   'menu-e-campos': () => import('./menu-e-campos'),
   'modo-atende-sozinha': () => import('./modo-atende-sozinha'),
