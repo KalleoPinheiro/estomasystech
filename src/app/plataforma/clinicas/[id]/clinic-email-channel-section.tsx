@@ -26,8 +26,17 @@ export function ClinicEmailChannelSection({
       <div>
         <StatusBadge status={status} label={label} />
       </div>
-      <p className="text-ink-2 text-sm">Provedor: {provider}</p>
-      <p className="text-ink-2 text-sm">{lastTest}</p>
+      {channel.shared ? (
+        <p className="text-ink-2 text-sm">
+          A clínica não tem canal próprio: os e-mails dela saem pela conta da
+          plataforma, com teto diário.
+        </p>
+      ) : (
+        <>
+          <p className="text-ink-2 text-sm">Provedor: {provider}</p>
+          <p className="text-ink-2 text-sm">{lastTest}</p>
+        </>
+      )}
     </Card>
   );
 }

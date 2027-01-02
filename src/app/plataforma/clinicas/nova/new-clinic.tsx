@@ -59,9 +59,9 @@ interface CreatedClinic {
 
 /**
  * Nova clínica (B4, Journey 3): nome, CNPJ, contato e e-mail do primeiro admin
- * obrigatórios; responsável técnico opcional. A clínica nova ainda não tem
- * canal de e-mail, então o convite nunca sai por e-mail: a tela mostra o link
- * para o super admin repassar ao admin (C2, #265).
+ * obrigatórios; responsável técnico opcional. O convite sai pelo
+ * canal compartilhado, se ligado (ADR-125); quando não sai, a tela mostra o
+ * link para o super admin repassar ao admin (C2, #265).
  */
 export function NewClinic() {
   const [created, setCreated] = useState<CreatedClinic | null>(null);
@@ -81,23 +81,29 @@ function BackToClinics() {
 }
 
 function CreatedClinicResult({ created }: { created: CreatedClinic }) {
+  const { email, delivered, inviteUrl } = created.admin;
   return (
     <>
       <PageHeader
         leading={<BackToClinics />}
         title="Clínica criada"
-        description={`${created.clinic.name} foi criada. Repasse o convite ao primeiro admin, ${created.admin.email}.`}
+        description={
+          delivered
+            ? `${created.clinic.name} foi criada. O convite foi enviado para ${email}.`
+            : `${created.clinic.name} foi criada. Repasse o convite ao primeiro admin, ${email}.`
+        }
       />
       <Card as="section" className="flex flex-col gap-4 p-5">
-        {created.admin.inviteUrl && (
+        {inviteUrl && (
           <AccessLinkField
-            url={created.admin.inviteUrl}
+            url={inviteUrl}
             label="Link de convite do primeiro admin"
           />
         )}
         <p className="text-ink-3 text-sm">
-          Envie este link ao administrador da clínica. Ele vale por 24 horas e
-          só pode ser usado uma vez.
+          {delivered
+            ? 'O link do convite vale por 24 horas e só pode ser usado uma vez. Se não chegar, reenvie pela tela da clínica.'
+            : 'Envie este link ao administrador da clínica. Ele vale por 24 horas e só pode ser usado uma vez.'}
         </p>
         <div>
           <Link

@@ -65,6 +65,10 @@ export function sharedEmailConfigFromEnv(): SharedEmailConfig | null {
   };
 }
 
+/** A clínica sem canal próprio envia pela plataforma? As telas dizem por onde o e-mail sai. */
+export const isSharedEmailOn = (): boolean =>
+  sharedEmailConfigFromEnv() !== null;
+
 /**
  * "Nome da empresa via EstomaSysTech" com o endereço da plataforma. O nome é
  * texto digitado: sai sem o que fecharia as aspas, abriria outro endereço ou

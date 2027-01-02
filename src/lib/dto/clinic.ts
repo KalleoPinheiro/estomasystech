@@ -91,15 +91,19 @@ export interface PlatformEmailChannelDto {
   provider: EmailProvider | null;
   lastStatus: ChannelTestStatus | null;
   lastStatusAt: string | null;
+  /** Sem canal próprio, mas envia pelo compartilhado (ADR-125). */
+  shared?: true;
 }
 
 export const toPlatformEmailChannelDto = (
   status: ClinicChannelStatus | null,
+  shared = false,
 ): PlatformEmailChannelDto => ({
   configured: status !== null,
   provider: status?.provider ?? null,
   lastStatus: status?.lastStatus ?? null,
   lastStatusAt: status?.lastStatusAt?.toISOString() ?? null,
+  ...(status === null && shared ? { shared: true as const } : {}),
 });
 
 /** Clínica vista pela plataforma (B4): cadastro, se ele está completo e o estado (B5). */
@@ -135,9 +139,13 @@ export interface PlatformClinicDetailDto extends PlatformClinicDto {
 export const toPlatformClinicDetailDto = (
   clinic: Clinic,
   emailStatus: ClinicChannelStatus | null,
+  sharedEmail = false,
 ): PlatformClinicDetailDto => ({
   ...toPlatformClinicDto(clinic),
-  emailChannel: toPlatformEmailChannelDto(emailStatus),
+  emailChannel: toPlatformEmailChannelDto(
+    emailStatus,
+    sharedEmail && !clinic.isSuspended,
+  ),
 });
 
 /** Linha da lista de clínicas da plataforma. */
@@ -159,6 +167,7 @@ export const toPlatformClinicSummaryDto = (
   clinic: Clinic,
   adminStatus: AdminStatus,
   emailStatus: ClinicChannelStatus | null,
+  sharedEmail = false,
 ): PlatformClinicSummaryDto => ({
   id: clinic.id,
   name: clinic.name,
@@ -172,7 +181,10 @@ export const toPlatformClinicSummaryDto = (
   registrationComplete: clinic.isRegistrationComplete(),
   status: clinic.status,
   adminStatus,
-  emailChannel: toPlatformEmailChannelDto(emailStatus),
+  emailChannel: toPlatformEmailChannelDto(
+    emailStatus,
+    sharedEmail && !clinic.isSuspended,
+  ),
   createdAt: clinic.createdAt.toISOString(),
 });
 

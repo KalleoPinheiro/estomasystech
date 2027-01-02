@@ -58,6 +58,19 @@ const accountRoleLabel = (role: AccountRole | string): string =>
 
 type EmailChannelState = 'configured' | 'none' | 'unknown';
 
+interface EmailChannelData {
+  channel: unknown | null;
+  /** Sem canal próprio, o convite sai pela plataforma (ADR-125). */
+  shared?: true;
+}
+
+const emailChannelState = (
+  data: EmailChannelData | null,
+): EmailChannelState => {
+  if (!data) return 'unknown';
+  return data.channel || data.shared ? 'configured' : 'none';
+};
+
 /** O convite sai por e-mail só com canal; sem ele a tela devolve o link (ACE-RN-33). */
 const INVITE_HINT: Record<EmailChannelState, string> = {
   configured:
@@ -105,14 +118,10 @@ export function AccountsSection() {
   const { data: professionals } =
     useApiQuery<ProfessionalDto[]>('/api/professionals');
   const can = useStaffAccess();
-  const { data: channelData } = useApiQuery<{ channel: unknown | null }>(
+  const { data: channelData } = useApiQuery<EmailChannelData>(
     can('/api/settings/email-channel') ? '/api/settings/email-channel' : null,
   );
-  const emailChannel: EmailChannelState = channelData
-    ? channelData.channel
-      ? 'configured'
-      : 'none'
-    : 'unknown';
+  const emailChannel = emailChannelState(channelData);
   const [creating, setCreating] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);

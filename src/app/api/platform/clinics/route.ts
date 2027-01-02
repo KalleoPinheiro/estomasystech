@@ -1,7 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { IssueAuthToken } from '@/application/auth/auth-token-flow';
-import { appUrlFromEnv } from '@/application/auth/send-invite';
+import { issueNewClinicInvite } from '@/application/auth/send-invite';
 import { CreateClinic } from '@/application/platform/create-clinic';
 import { getRepositories } from '@/infrastructure/container';
 import { handleRequest } from '@/lib/api-response';
@@ -40,9 +39,9 @@ export async function GET(request: NextRequest) {
 /**
  * Cria a clínica, o primeiro `company_admin` e os eventos de auditoria da
  * criação numa única transação (#243) — falha na auditoria desfaz tudo junto,
- * inclusive o cadastro profissional da autônoma (DEV-255) — e só então emite o convite do admin. A clínica nova ainda não
- * tem canal de e-mail (ADR-011), então o convite nunca é enviado: o link volta
- * na resposta para o super admin repassar à mão (C2, #265).
+ * inclusive o cadastro profissional da autônoma (DEV-255) — e só então emite o convite do admin, pelo canal compartilhado
+ * se ele estiver ligado (ADR-125). Quando não sai, o link volta na resposta
+ * para o super admin repassar à mão (C2, #265).
  */
 export async function POST(request: NextRequest) {
   const guard = requireStaffSession(request);
@@ -80,20 +79,17 @@ export async function POST(request: NextRequest) {
       },
     );
 
-    const { authTokens, email } = await getRepositories(clinicScope(clinic.id));
-    const inviteUrl = await new IssueAuthToken(authTokens, email).issue({
-      account: admin,
-      purpose: 'invite',
-      appUrl: appUrlFromEnv(),
-    });
+    const invite = await issueNewClinicInvite(
+      await getRepositories(clinicScope(clinic.id)),
+      admin,
+    );
     return {
       clinic: toPlatformClinicDto(clinic),
       admin: {
         ...toUserAccountDto(admin),
         role: admin.role,
         clinicId: admin.clinicId,
-        delivered: false,
-        inviteUrl,
+        ...invite,
       },
     };
   });

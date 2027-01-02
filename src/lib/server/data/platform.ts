@@ -2,6 +2,7 @@ import 'server-only';
 import { adminStatusOf } from '@/application/platform/clinic-overview';
 import { ManageClinicAdmins } from '@/application/platform/manage-clinic-admins';
 import { getRepositories } from '@/infrastructure/container';
+import { isSharedEmailOn } from '@/infrastructure/email/shared-email-channel';
 import { actorIdsOf } from '@/lib/audit-actor';
 import { nextAuditCursor } from '@/lib/audit-cursor';
 import type { Session } from '@/lib/auth/session';
@@ -44,6 +45,7 @@ export async function listPlatformClinics(
         clinic,
         adminStatusOf(admins),
         emailStatus,
+        isSharedEmailOn(),
       );
     }),
   );
@@ -60,6 +62,7 @@ export async function loadPlatformClinicDetail(
   return toPlatformClinicDetailDto(
     clinic,
     await services.clinicChannels.findStatus('email'),
+    isSharedEmailOn(),
   );
 }
 

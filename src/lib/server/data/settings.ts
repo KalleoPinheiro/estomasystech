@@ -6,6 +6,7 @@ import type { UserAccount } from '@/domain/auth/user-account';
 import type { Professional } from '@/domain/professional/professional';
 import { DEFAULT_SCHEDULE_CONFIG } from '@/domain/scheduling/schedule-config';
 import { getRepositories } from '@/infrastructure/container';
+import { isSharedEmailOn } from '@/infrastructure/email/shared-email-channel';
 import { isPhotoStorageAvailable } from '@/infrastructure/storage/unavailable-photo-storage';
 import { accountManager } from '@/lib/auth/account-manager';
 import { googleCalendarOAuthConfigFromEnv } from '@/lib/auth/google-calendar-oauth';
@@ -62,10 +63,10 @@ export async function loadScheduleSettings(session: Session) {
   };
 }
 
-/** `GET /api/settings/email-channel`: `{ channel: null }` sem canal (C3). */
+/** `GET /api/settings/email-channel`: `{ channel: null }` sem canal (C3); `shared` só com o compartilhado ligado (ADR-125). */
 export async function loadEmailChannel(
   session: Session,
-): Promise<{ channel: EmailChannelDto | null }> {
+): Promise<{ channel: EmailChannelDto | null; shared?: true }> {
   const clinicId = writeClinicId(session);
   const { clinicChannels, email } = await getRepositories(writeScope(session));
   const channel = await new ManageEmailChannel(
@@ -73,7 +74,10 @@ export async function loadEmailChannel(
     email,
     clinicId,
   ).find();
-  return { channel: channel ? toEmailChannelDto(channel) : null };
+  return {
+    channel: channel ? toEmailChannelDto(channel) : null,
+    ...(isSharedEmailOn() ? { shared: true as const } : {}),
+  };
 }
 
 /** `GET /api/accounts`: contas que o papel da sessão enxerga (#184). */

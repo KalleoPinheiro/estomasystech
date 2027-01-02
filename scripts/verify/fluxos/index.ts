@@ -15,6 +15,7 @@ export const FLUXOS = {
   'concluir-pro-bono': () => import('./concluir-pro-bono'),
   'cortes-de-tela': () => import('./cortes-de-tela'),
   'dinheiro-do-atendimento': () => import('./dinheiro-do-atendimento'),
+  'email-pela-plataforma': () => import('./email-pela-plataforma'),
   'evolucao-da-consulta': () => import('./evolucao-da-consulta'),
   'ficha-do-paciente': () => import('./ficha-do-paciente'),
   'ligar-cadastro-profissional': () => import('./ligar-cadastro-profissional'),
