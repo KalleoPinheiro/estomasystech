@@ -2,12 +2,24 @@ import { Card } from '@still-void/ui/react';
 import Link from 'next/link';
 import { MetricCard } from '@/components/metric-card';
 import type { PayoutStatementDto, SoloResultDto } from '@/lib/dto';
-import { formatCurrency, monthLabelPtBr } from '@/lib/format';
+import { formatCurrency, monthLabelPtBr, shiftMonth } from '@/lib/format';
 
 const PAYOUTS_ID = 'fechamento-de-repasses';
+const NOTICE_LINK =
+  'mt-1 inline-flex min-h-11 items-center font-medium text-accent-ink text-sm hover:underline';
+
+/** Mês já fechado para a colega não aceita outro fechamento. */
+const canStillClose = (row: PayoutStatementDto) => !row.closedPayout;
 
 /** Colega desativada com sessão já liberada: o valor é dela e ainda não foi pago. */
-function OwedToColleagues({ rows }: { rows: readonly PayoutStatementDto[] }) {
+function OwedToColleagues({
+  rows,
+  period,
+}: {
+  rows: readonly PayoutStatementDto[];
+  period: string;
+}) {
+  const nextMonth = shiftMonth(period, 1);
   return (
     <Card as="section" aria-labelledby="repasse-a-pagar" className="p-5">
       <h2 id="repasse-a-pagar" className="font-semibold text-lg">
@@ -24,12 +36,22 @@ function OwedToColleagues({ rows }: { rows: readonly PayoutStatementDto[] }) {
       <p className="mt-2 text-ink-3 text-sm">
         Os valores do seu resultado não descontam este repasse.
       </p>
-      <Link
-        href={`#${PAYOUTS_ID}`}
-        className="mt-1 inline-flex min-h-11 items-center font-medium text-accent-ink text-sm hover:underline"
-      >
-        Ir para o fechamento
-      </Link>
+      {rows.some((row) => row.closedPayout) && (
+        <div className="mt-2 text-ink-3 text-sm">
+          <p>
+            Valor liberado depois do fechamento de {monthLabelPtBr(period)}{' '}
+            entra no fechamento seguinte.
+          </p>
+          <Link href={`/repasses?month=${nextMonth}`} className={NOTICE_LINK}>
+            Ir para {monthLabelPtBr(nextMonth)}
+          </Link>
+        </div>
+      )}
+      {rows.some(canStillClose) && (
+        <Link href={`#${PAYOUTS_ID}`} className={NOTICE_LINK}>
+          Ir para o fechamento
+        </Link>
+      )}
     </Card>
   );
 }
@@ -59,9 +81,10 @@ export function SoloResult({
   const month = monthLabelPtBr(period);
   const invoicesOf = `das faturas de ${month.toLowerCase()}`;
   const owed = rows.filter((row) => !row.active && row.payableCents > 0);
+  const closable = owed.some(canStillClose);
   return (
     <div className="flex flex-col gap-6">
-      {owed.length > 0 && <OwedToColleagues rows={owed} />}
+      {owed.length > 0 && <OwedToColleagues rows={owed} period={period} />}
       <section aria-labelledby="resultado-do-mes" data-solo-result>
         <h2 id="resultado-do-mes" className="mb-3 font-semibold text-lg">
           Seu resultado em {month}
@@ -100,13 +123,13 @@ export function SoloResult({
         </Link>
       </section>
 
-      <details id={PAYOUTS_ID} data-solo-payouts open={owed.length > 0}>
+      <details id={PAYOUTS_ID} data-solo-payouts open={closable}>
         <summary className="flex min-h-11 cursor-pointer items-center font-medium text-ink-2 text-sm hover:underline">
           Ver fechamento e histórico de repasses
         </summary>
         <p className="mb-3 text-ink-3 text-sm">
           O repasse é a parte de cada profissional quando há equipe.{' '}
-          {owed.length > 0
+          {closable
             ? 'O valor de quem saiu da equipe fica em aberto até você registrar o pagamento aqui.'
             : 'Atendendo sozinha, você não precisa fechar repasse para receber.'}
         </p>

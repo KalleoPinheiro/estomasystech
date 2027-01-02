@@ -4,6 +4,7 @@ import { Badge, headerClasses, Icon, Skeleton } from '@still-void/ui/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  type FocusEvent,
   type ReactNode,
   useEffect,
   useLayoutEffect,
@@ -57,22 +58,31 @@ function MoreItems({
 
 /**
  * A pendência que chega com a tela aberta tira o link dela de «Mais» e o põe no
- * menu: se o foco estava nele, vai junto.
+ * menu. Se o foco estava justo nele, vai junto; se não, ninguém mexe no foco.
  */
-function useFocusFollowsRaisedItem(pathname: string, insideMore: boolean) {
+function useFocusFollowsRaisedItem() {
   const nav = useRef<HTMLElement>(null);
-  const seen = useRef({ pathname, insideMore });
+  const focused = useRef<HTMLAnchorElement | null>(null);
+  // Sem dependências: só depois do commit dá para ver que o link focado saiu.
   useEffect(() => {
-    const before = seen.current;
-    seen.current = { pathname, insideMore };
-    const moved =
-      before.pathname === pathname && before.insideMore !== insideMore;
-    if (!moved || document.activeElement !== document.body) return;
+    const link = focused.current;
+    if (!link || link.isConnected) return;
+    focused.current = null;
+    if (document.activeElement !== document.body) return;
     nav.current
-      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.querySelector<HTMLElement>(`a[href="${link.getAttribute('href')}"]`)
       ?.focus({ preventScroll: true });
-  }, [pathname, insideMore]);
-  return nav;
+  });
+  return {
+    ref: nav,
+    onFocus: ({ target }: FocusEvent<HTMLElement>) => {
+      focused.current = target instanceof HTMLAnchorElement ? target : null;
+    },
+    onBlur: ({ target }: FocusEvent<HTMLElement>) => {
+      // Trocar de janela também dispara `blur`, mas o foco continua no link.
+      if (document.activeElement !== target) focused.current = null;
+    },
+  };
 }
 
 /**
@@ -91,7 +101,7 @@ export function StaffNav() {
   const loading = state?.loading ?? false;
   const { main, more } = staffMenuFor(can, state?.identity?.solo);
   const insideMore = more.some((item) => isActive(pathname, item.href));
-  const nav = useFocusFollowsRaisedItem(pathname, insideMore);
+  const keepFocus = useFocusFollowsRaisedItem();
 
   // Até saber o papel, reserva o espaço do menu em vez de mostrar 6 itens e
   // depois acrescentar o resto, o que empurrava a barra toda (#482).
@@ -121,7 +131,7 @@ export function StaffNav() {
     ));
 
   return (
-    <nav ref={nav} className={NAV_LIST}>
+    <nav {...keepFocus} className={NAV_LIST}>
       {links(main)}
       {more.length > 0 && (
         <MoreItems insideMore={insideMore}>{links(more)}</MoreItems>

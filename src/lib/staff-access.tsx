@@ -47,6 +47,7 @@ function SoloPendingRefresh({
 }) {
   const pathname = usePathname();
   const readFor = useRef(pathname);
+  const lastRead = useRef(0);
   const latest = useRef(onRead);
   useEffect(() => {
     latest.current = onRead;
@@ -58,9 +59,11 @@ function SoloPendingRefresh({
       // Quem recebe é a função do momento do pedido: se o servidor refizer o
       // layout no meio, a resposta atrasada não passa por cima do dado novo.
       const deliver = latest.current;
+      lastRead.current += 1;
+      const id = lastRead.current;
       apiFetch<SidebarIdentityDto>(IDENTITY_API).then(
         (identity) => {
-          if (!cancelled) deliver(identity);
+          if (!cancelled && id === lastRead.current) deliver(identity);
         },
         () => undefined,
       );
@@ -104,10 +107,8 @@ export function StaffIdentityProvider({
     base: SidebarIdentityDto;
     identity: SidebarIdentityDto;
   } | null>(null);
-  const identity =
-    reread && reread.base === initialIdentity
-      ? reread.identity
-      : (initialIdentity ?? data);
+  const seed = initialIdentity ?? data;
+  const identity = reread && reread.base === seed ? reread.identity : seed;
   const value: StaffIdentityState = {
     identity,
     role: (identity?.account?.role as UserRole | undefined) ?? null,
@@ -115,11 +116,9 @@ export function StaffIdentityProvider({
   };
   return (
     <StaffIdentityContext.Provider value={value}>
-      {initialIdentity?.solo && (
+      {seed?.solo && (
         <SoloPendingRefresh
-          onRead={(fresh) =>
-            setReread({ base: initialIdentity, identity: fresh })
-          }
+          onRead={(fresh) => setReread({ base: seed, identity: fresh })}
         />
       )}
       {children}

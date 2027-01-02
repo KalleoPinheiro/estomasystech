@@ -123,6 +123,29 @@ describe('Feature: repasse devido a colega desativada (DEV-273)', () => {
     expect(screen.queryByText(/você não precisa fechar repasse/)).toBeNull();
   });
 
+  it('Dado o mês já fechado para a colega, Quando abre, Então aponta o fechamento seguinte e não manda registrar aqui', () => {
+    const { container } = open(
+      row({}),
+      row({
+        ...colleague,
+        payableCents: 4_000,
+        closedPayout: {} as PayoutStatementDto['closedPayout'],
+      }),
+    );
+
+    expect(
+      screen.getByRole('region', { name: 'Repasse a pagar' }),
+    ).toHaveTextContent(/R\$\s40,00/);
+    expect(
+      screen.getByRole('link', { name: 'Ir para Janeiro de 2027' }),
+    ).toHaveAttribute('href', '/repasses?month=2027-01');
+    expect(
+      screen.queryByRole('link', { name: 'Ir para o fechamento' }),
+    ).toBeNull();
+    expect(screen.queryByText(/registrar o pagamento aqui/)).toBeNull();
+    expect(container.querySelector('details')).not.toHaveAttribute('open');
+  });
+
   it('Dado nada devido a quem saiu, Quando abre, Então não há aviso e o quadro segue recolhido', () => {
     const { container } = open(
       row({}),
@@ -212,6 +235,43 @@ describe('Feature: pendência que chega com o sistema aberto (DEV-273)', () => {
     expect(screen.queryByLabelText('7 esperando você')).toBeNull();
   });
 
+  it('Dadas duas voltas à aba, Quando a resposta antiga chega por último, Então vale a mais nova', async () => {
+    let old: (value: unknown) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        old = resolve;
+      }),
+    );
+    render(shell(soloIdentity()));
+    setVisibility('visible');
+    fetchMock.mockResolvedValue(answer(soloIdentity(2)));
+    setVisibility('visible');
+    await screen.findByLabelText('2 esperando você');
+    await act(async () => old(answer(soloIdentity(0))));
+
+    expect(screen.getByLabelText('2 esperando você')).toBeVisible();
+  });
+
+  it('Dada a identidade que o servidor não leu, Quando a busca a recupera e ela troca de tela, Então também relê', async () => {
+    const withoutSeed = (
+      <StaffIdentityProvider>
+        <StaffNav />
+      </StaffIdentityProvider>
+    );
+    fetchMock.mockResolvedValueOnce(answer(soloIdentity()));
+    const { rerender } = render(withoutSeed);
+    await screen.findByRole('link', { name: 'Recebimentos' });
+
+    fetchMock.mockResolvedValue(answer(soloIdentity(1)));
+    nav.pathname = '/agenda';
+    rerender(
+      <StaffIdentityProvider>
+        <StaffNav />
+      </StaffIdentityProvider>,
+    );
+    expect(await screen.findByLabelText('1 esperando você')).toBeVisible();
+  });
+
   it('Dada a equipe com mais gente, Quando troca de tela, Então não há chamada nova', () => {
     const team = identityFor('company_admin');
     const { rerender } = render(shell(team));
@@ -277,6 +337,31 @@ describe('Feature: o teclado não perde o lugar (DEV-273)', () => {
 
     await screen.findByLabelText('1 esperando você');
     expect(agenda).toHaveFocus();
+  });
+
+  it('Dado o foco em Triagem a partir de outra tela, Quando a foto chega, Então o foco vai junto', async () => {
+    nav.pathname = '/agenda';
+    render(shell(soloIdentity()));
+    (screen.getByText('Mais').closest('details') as HTMLDetailsElement).open =
+      true;
+    triageLink().focus();
+    fetchMock.mockResolvedValue(answer(soloIdentity(1)));
+    setVisibility('visible');
+
+    await screen.findByLabelText('1 esperando você');
+    await waitFor(() => expect(triageLink()).toHaveFocus());
+  });
+
+  it('Dado que o menu não tinha o foco, Quando a foto chega em Triagem, Então ele não o pega', async () => {
+    nav.pathname = '/triagem';
+    render(shell(soloIdentity()));
+    triageLink().focus();
+    triageLink().blur();
+    fetchMock.mockResolvedValue(answer(soloIdentity(1)));
+    setVisibility('visible');
+
+    await screen.findByLabelText('1 esperando você');
+    expect(document.body).toHaveFocus();
   });
 
   it('Dado o aviso da equipe, Quando diz «Entendi», Então o foco vai para o conteúdo', () => {

@@ -115,7 +115,11 @@ const fluxo: Fluxo = {
     await pelaTecla(mostrar);
     const irParaHoje = page.getByRole('link', { name: 'Ir para Hoje' });
     await expect(irParaHoje).toBeFocused();
-    await irParaHoje.press('Enter');
+    await page.goBack();
+    await expect(passos).toBeVisible();
+    await page.goForward();
+    await page.locator('#conteudo-principal').getByRole('heading', { name: 'Configurações' }).waitFor();
+    await page.goto('/');
     await expect(passos).toBeVisible();
     await print('primeiros-passos-de-volta');
 

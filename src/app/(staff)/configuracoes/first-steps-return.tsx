@@ -2,6 +2,7 @@
 
 import { Button } from '@still-void/ui/react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   FIRST_STEPS_HIDDEN_COOKIE,
@@ -22,6 +23,7 @@ export function FirstStepsReturn() {
     () => isRememberedOnDevice(FIRST_STEPS_HIDDEN_COOKIE),
     () => false,
   );
+  const router = useRouter();
   const [restored, setRestored] = useState(false);
   const link = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
@@ -54,6 +56,8 @@ export function FirstStepsReturn() {
       onClick={() => {
         rememberOnDevice(FIRST_STEPS_HIDDEN_COOKIE, null);
         setRestored(true);
+        // Sem isto, o «Voltar» do navegador traria a Hoje guardada, sem o cartão.
+        router.refresh();
       }}
     >
       Mostrar os primeiros passos na tela Hoje
