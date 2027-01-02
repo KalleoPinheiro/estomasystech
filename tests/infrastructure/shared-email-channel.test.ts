@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import {
   afterEach,
   beforeAll,
@@ -303,6 +304,74 @@ describe('Feature: canal de e-mail compartilhado', () => {
 
       expect(second.delivered).toBe(false);
       expect(second.inviteUrl).toContain('/definir-senha?token=');
+    });
+  });
+
+  describe('Scenario: o teto vale por dia UTC, como a cota do Resend', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const at = (iso: string | number) =>
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(iso) });
+
+    it('Dado o lote de ontem às 8h, Quando o de hoje começa segundos mais cedo, Então sai inteiro', async () => {
+      turnOn({ clinic: '5' });
+      const a = await emailOf(CLINIC_A_ID);
+      at('2027-01-05T11:00:03Z');
+      for (let i = 0; i < 4; i += 1) await a.send(notice);
+
+      at('2027-01-06T11:00:01Z');
+      for (let i = 0; i < 4; i += 1) await a.send(notice);
+
+      await expect(a.send(notice)).rejects.toThrow('teto diário');
+      expect(fetchMock).toHaveBeenCalledTimes(8);
+    });
+
+    it('Dado o teto gasto às 20h de Brasília, Quando passa das 21h, Então volta a enviar', async () => {
+      turnOn({ clinic: '1' });
+      const a = await emailOf(CLINIC_A_ID);
+      at('2027-01-05T23:00:00Z');
+      await a.send(access);
+      at('2027-01-05T23:59:59Z');
+      await expect(a.send(access)).rejects.toThrow('teto diário');
+
+      at('2027-01-06T00:00:00Z');
+      await a.send(access);
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('Dados horários quaisquer em 3 dias, Então cada dia UTC envia o que foi pedido, até o teto', async () => {
+      const start = Date.parse('2027-01-05T00:00:00Z');
+      const limit = 4;
+      turnOn({ clinic: '5' });
+      const a = await emailOf(CLINIC_A_ID);
+      await fc.assert(
+        fc.asyncProperty(
+          fc.array(fc.integer({ min: 0, max: 3 * 24 * 60 - 1 }), {
+            maxLength: 18,
+          }),
+          async (minutes) => {
+            await (await getDb()).delete(schema.rateLimitWindows);
+            const asked = [0, 0, 0];
+            const sent = [0, 0, 0];
+            for (const minute of [...minutes].sort((x, y) => x - y)) {
+              const day = Math.floor(minute / (24 * 60));
+              at(start + minute * 60_000);
+              asked[day] += 1;
+              await a.send(notice).then(
+                () => {
+                  sent[day] += 1;
+                },
+                () => undefined,
+              );
+            }
+            expect(sent).toEqual(asked.map((n) => Math.min(n, limit)));
+          },
+        ),
+        { numRuns: 20 },
+      );
     });
   });
 

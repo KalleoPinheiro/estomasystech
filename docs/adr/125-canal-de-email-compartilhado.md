@@ -41,7 +41,7 @@ DEV-17.
 2. Variáveis próprias (`SHARED_EMAIL_API_KEY`, `SHARED_EMAIL_ADDRESS`), nunca `RESEND_API_KEY`/`EMAIL_FROM`. Sem elas
    nada muda. Publicar a versão não liga o canal.
 3. Remetente `"Nome da clínica via EstomaSysTech" <endereço>`, com o nome limpo; resposta para o e-mail de contato.
-4. Teto por dia em `rate_limit_windows`: 50 por clínica e 90 no total, ajustáveis. 20% de cada um é só de convite e
+4. Teto por **dia UTC** em `rate_limit_windows`: 50 por clínica e 90 no total, ajustáveis. 20% de cada um é só de convite e
    redefinição, para um lote de lembretes não impedir o acesso.
 5. Clínica suspensa não envia.
 
@@ -57,7 +57,12 @@ DEV-17.
 - No teto, a confirmação daquele dia não é reenviada; o operador recebe o alerta de falhas de envio.
 - O mesmo endereço recebe até 3 e-mails de acesso por dia pelo compartilhado. Envio recusado por um teto devolve a
   vaga dos outros, e pedido de redefinição que não sai mantém o link anterior valendo.
-- A janela do teto são 24 h a partir do primeiro envio, não o dia do calendário.
+- O dia do teto vira à meia-noite UTC (21 h em Brasília), e não à meia-noite da clínica: é como o
+  [Resend conta a cota](https://resend.com/docs/knowledge-base/account-quotas-and-limits). Pelo dia de Brasília, um dia
+  do provedor somaria dois tetos nossos e passaria de 100; por 24 h a partir do primeiro envio (a primeira versão), o
+  lote das 8 h podia cair no teto do lote da véspera. Dois lotes em volta da virada somam até 180 em minutos, mas em
+  dois dias do provedor.
+- O Resend também desconta da cota o e-mail **recebido** na conta: não ligar recebimento nela.
 - Ligar vale para todas as clínicas sem canal de uma vez, com os pacientes que elas já têm.
 
 ## Relacionado

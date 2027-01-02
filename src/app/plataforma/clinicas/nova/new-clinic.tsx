@@ -160,7 +160,7 @@ function NewClinicForm({
       <PageHeader
         leading={<BackToClinics />}
         title="Nova clínica"
-        description="Ao criar, você recebe o link de convite do primeiro Admin de Empresa para repassar a ele."
+        description="O convite do primeiro Admin de Empresa sai por e-mail quando o envio está ligado; se não sair, o link aparece aqui para você repassar a ele."
       />
       <Card as="section" className="p-5">
         <SafeForm onSubmit={handleSubmit} className="flex flex-col gap-4">

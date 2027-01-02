@@ -101,6 +101,52 @@ describe('Feature: telas com o canal compartilhado ligado', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    [{ channel: null, shared: true }, 'O e-mail não saiu'],
+    [{ channel: CHANNEL }, 'O e-mail não saiu'],
+    [{ channel: null }, 'E-mail desativado nesta clínica'],
+  ])(
+    'Dado o canal %j, Quando o convite não sai, Então o aviso diz "%s"',
+    async (channel, notice) => {
+      mockApi({
+        '/api/settings/email-channel': channel,
+        '/api/accounts': [
+          {
+            id: 'c1',
+            email: 'nova@x.test',
+            role: 'atendente',
+            active: true,
+            passwordSet: false,
+            professionalId: null,
+          },
+        ],
+        '/api/accounts/c1/resend-invite': {
+          delivered: false,
+          inviteUrl: 'https://app.test/definir-senha?token=t',
+        },
+      });
+      asAdmin(<AccountsSection />);
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Reenviar convite' }),
+      );
+
+      expect(
+        await screen.findByText(`${notice} — envie o link manualmente.`),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('Quando abre Nova clínica, Então diz que o convite sai por e-mail e que o link é a reserva', () => {
+    renderWithToast(<NewClinicPage />);
+
+    expect(
+      screen.getByText(
+        /sai por e-mail quando o envio está ligado; se não sair/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('Quando a plataforma vê a clínica, Então mostra "plataforma" e esconde provedor e teste', () => {
     const channel = {
       configured: false,
