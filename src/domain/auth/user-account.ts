@@ -47,7 +47,8 @@ export const LINK_ONLY_ADMIN =
 export const ACCOUNT_ALREADY_LINKED =
   'A sua conta já está ligada a um cadastro profissional.';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Mesma regra de sempre (algo@algo.algo), escrita para ler o texto uma vez só. */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/;
 
 /** E-mail de login na forma gravada (trim + minúsculas); inválido lança. */
 export function normalizeAccountEmail(raw: string): string {
