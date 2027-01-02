@@ -3,7 +3,7 @@ title: "Runbook de produção"
 status: living
 audience: [dev, ops, agent]
 owner: "@KalleoPinheiro"
-last_reviewed: 2027-01-01
+last_reviewed: 2027-01-02
 ---
 
 # Runbook de produção
@@ -27,7 +27,7 @@ linha, atualize também a origem. *Integridade* é o passo *Verificar a integrid
 | --- | --- | --- |
 | URL | `https://estomasystech.kalleopinheiro.com.br` (DNS no Registro.br, sem curinga) | fumaça, 2027-01-01 |
 | Versão em produção | **`v0.19.1`** = commit `9e46128e`, publicada em 2027-01-01 pelo *Release deploy*. Rollback: `redeploy` para `ae18084c` (`v0.18.2`) | run [53147057044](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53147057044) |
-| Na `main`, sem publicar | nada que mude o app. A `v0.19.0` não foi publicada: parou no backup em 2026-12-31 (§ 0.1) e foi revertida pela fumaça em 2027-01-01, por changeset pendente na `main` (§ 3.1); saiu dentro da `v0.19.1` | runs [53041496150](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53041496150) e [53140118676](https://github.com/KalleoPinheiro/estomasystech/actions/runs/53140118676) |
+| Na `main`, sem publicar | a **`v0.20.0`**, à espera do *Release deploy*: migrações `0111` e `0112`, as duas aditivas; rollback `redeploy` para `9e46128e` (`v0.19.1`). Nenhuma variável nova: o canal de e-mail compartilhado e a página `/pedir-acesso` saem desligados. Lote em [`PROXIMOS-PASSOS.md`](../../.specs/archive/handoff/PROXIMOS-PASSOS.md) | `CHANGELOG.md` e `drizzle/` |
 | Como se publica | workflow *Release deploy* com um clique do dono no *Environment* `producao` (§ 3.1). Auto Deploy do Coolify **desligado** | preflight do run da v0.19.1 |
 | Servidor | Hetzner `ubuntu-8gb-fsn1-1` (Alemanha), Ubuntu 26.04 LTS, 8 GB de RAM, 4 GB de swap | registro de 2026-10-18 |
 | Firewall | **Cloud Firewall da Hetzner** `firewall-1`: entrada só em 22, 80 e 443. O `ufw` do servidor está **inativo**, de propósito: porta publicada pelo Docker passa por fora dele (§ 2) | dono, 2026-12-31 |
