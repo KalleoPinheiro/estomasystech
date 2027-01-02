@@ -82,7 +82,8 @@ DEV-17.
   padrão dele traz as cláusulas da União Europeia; se isso serve ao art. 33 da LGPD é pergunta para o parecer.
 - O canal leva nome e e-mail de paciente e a data e a hora da consulta nos lembretes, sem procedimento nem motivo (COM-RN-01 e COM-RN-02).
 
-**Condição para ligar:** o aviso de privacidade corrigido já publicado em produção.
+**Condição para ligar:** o aviso de privacidade `v4`, que diz onde o Resend guarda os dados e que a base legal está
+em revisão, já publicado em produção. Texto aprovado pelo dono em 2027-01-02.
 
 **O que rever quando o parecer sair:**
 
