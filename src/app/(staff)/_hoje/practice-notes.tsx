@@ -2,10 +2,11 @@
 
 import { Button, Card, Icon } from '@still-void/ui/react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { MAIN_CONTENT_ID } from '@/components/app-shell/skip-link';
 import {
-  deviceCookie,
   FIRST_STEPS_HIDDEN_COOKIE,
+  rememberOnDevice,
   WAS_SOLO_COOKIE,
 } from '@/lib/practice-cookies';
 import type { FirstSteps } from '@/lib/server/data/first-steps';
@@ -36,14 +37,12 @@ const STEPS: readonly {
   },
 ];
 
-function remember(name: string, value: string | null) {
-  // biome-ignore lint/suspicious/noDocumentCookie: a Cookie Store API ainda falta em navegadores que a equipe usa
-  document.cookie = deviceCookie(name, value);
-}
-
 /** Guarda neste aparelho que ela atende sozinha, para avisar quando a equipe crescer. */
 export function RememberSolo({ professionalId }: { professionalId: string }) {
-  useEffect(() => remember(WAS_SOLO_COOKIE, professionalId), [professionalId]);
+  useEffect(
+    () => rememberOnDevice(WAS_SOLO_COOKIE, professionalId),
+    [professionalId],
+  );
   return null;
 }
 
@@ -66,13 +65,35 @@ export function TeamGrewNotice() {
         size="sm"
         className="mt-3"
         onClick={() => {
-          remember(WAS_SOLO_COOKIE, null);
+          rememberOnDevice(WAS_SOLO_COOKIE, null);
           setDismissed(true);
+          // O botão some: sem destino, o teclado voltaria ao início da página.
+          document
+            .getElementById(MAIN_CONTENT_ID)
+            ?.focus({ preventScroll: true });
         }}
       >
         Entendi
       </Button>
     </Card>
+  );
+}
+
+/** No lugar do cartão, até ela sair da tela: segura o foco e diz onde ele volta. */
+function FirstStepsHiddenNote() {
+  const note = useRef<HTMLParagraphElement>(null);
+  useEffect(() => note.current?.focus({ preventScroll: true }), []);
+  return (
+    <p ref={note} tabIndex={-1} className="mb-6 text-ink-3 text-sm">
+      Primeiros passos ocultos neste aparelho. Para ver de novo, abra{' '}
+      <Link
+        href="/configuracoes"
+        className="font-medium text-accent-ink hover:underline"
+      >
+        Configurações
+      </Link>
+      .
+    </p>
   );
 }
 
@@ -85,7 +106,7 @@ export function FirstStepsCard({
   professionalId: string;
 }) {
   const [hidden, setHidden] = useState(false);
-  if (hidden) return null;
+  if (hidden) return <FirstStepsHiddenNote />;
   const left = STEPS.filter((step) => !steps[step.key]).length;
   return (
     <Card as="section" aria-labelledby="primeiros-passos" className="mb-6 p-5">
@@ -124,7 +145,7 @@ export function FirstStepsCard({
         variant="ghost"
         className="mt-2"
         onClick={() => {
-          remember(FIRST_STEPS_HIDDEN_COOKIE, professionalId);
+          rememberOnDevice(FIRST_STEPS_HIDDEN_COOKIE, professionalId);
           setHidden(true);
         }}
       >

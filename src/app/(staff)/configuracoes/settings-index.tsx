@@ -4,6 +4,7 @@ import { Card } from '@still-void/ui/react';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { useStaffAccess, useStaffIdentity } from '@/lib/staff-access';
+import { FirstStepsReturn } from './first-steps-return';
 import { LegacyAnchorRedirect } from './legacy-anchor-redirect';
 import { SETTINGS_SECTIONS } from './sections';
 
@@ -17,7 +18,7 @@ import { SETTINGS_SECTIONS } from './sections';
  */
 export function SettingsIndex() {
   const can = useStaffAccess();
-  const individual = useStaffIdentity()?.identity?.individual;
+  const identity = useStaffIdentity()?.identity;
   const sections = SETTINGS_SECTIONS.filter(
     (section) => !section.api || can(section.api),
   );
@@ -37,7 +38,7 @@ export function SettingsIndex() {
                   {section.label}
                 </Link>
                 <p className="mt-1 text-ink-3 text-sm">
-                  {individual && section.slug === 'dados'
+                  {identity?.individual && section.slug === 'dados'
                     ? 'Seu nome, CPF e COREN, como saem nos documentos.'
                     : section.summary}
                 </p>
@@ -46,6 +47,7 @@ export function SettingsIndex() {
           ))}
         </ul>
       </nav>
+      {identity?.solo && <FirstStepsReturn />}
     </div>
   );
 }

@@ -9,6 +9,8 @@ export const FLUXOS = {
   'agenda-e-celular': () => import('./agenda-e-celular'),
   'busca-e-data-do-pagamento': () => import('./busca-e-data-do-pagamento'),
   'cadastro-de-paciente': () => import('./cadastro-de-paciente'),
+  'ajustes-de-quem-atende-sozinha': () =>
+    import('./ajustes-de-quem-atende-sozinha'),
   'auditoria-por-id-da-conta': () => import('./auditoria-por-id-da-conta'),
   'concluir-pro-bono': () => import('./concluir-pro-bono'),
   'cortes-de-tela': () => import('./cortes-de-tela'),
