@@ -1,4 +1,5 @@
 ---
+"estomasystech": patch
 ---
 
-Canal de e-mail compartilhado, desligado até ser configurado na plataforma.
+A agenda do mês no tablet mostra a semana inteira: a coluna de sábado saía cortada na borda da tela.
