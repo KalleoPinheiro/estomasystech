@@ -86,7 +86,7 @@ test("primeiro paciente do processo, cadastrado pela tela, é achado por nome, C
   const buscar = async (termo: string): Promise<void> => {
     const resposta = page.waitForResponse((r) => {
       const url = new URL(r.url());
-      return url.pathname === "/api/patients" && url.searchParams.get("search") === termo;
+      return url.pathname === "/api/patients/search" && r.request().postDataJSON()?.search === termo;
     });
     await conteudo.getByRole("searchbox").fill(termo);
     expect((await resposta).status(), `busca por «${termo}»`).toBe(200);
