@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { createPatient } from '../../../e2e/support/api';
+import { shown } from '../../../e2e/support/patient-name';
 import type { Fluxo } from './tipos';
 
 /** DEV-269: a busca de paciente funciona igual com o termo no corpo do pedido, fora da URL. */
@@ -23,7 +24,10 @@ const fluxo: Fluxo = {
       .fill(sufixo);
     expect((await resposta).ok()).toBe(true);
     await expect(
-      page.locator('#conteudo-principal').getByText(new RegExp(sufixo)).first(),
+      page
+        .locator('#conteudo-principal')
+        .getByText(shown(paciente.fullName))
+        .first(),
     ).toBeVisible();
     await print('lista-de-pacientes');
 
